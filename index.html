@@ -152,9 +152,239 @@
     const recharge = 480
     let spell = null,
       cooldown = 0
+    // The approach to Ares shares the duels' input, physics and combat clock.
+    let route = null
+    const gateX = 2390,
+      worldWidth = 2480
+    function enemy(x, y, kind, left, right) {
+      const max = { guard: 58, shade: 26, wing: 20 }[kind]
+      return {
+        x,
+        y,
+        home: y,
+        kind,
+        left,
+        right,
+        max,
+        hp: max,
+        inv: 0,
+        dir: -1,
+        step: 0,
+        rest: 24,
+        wind: 0,
+        swing: 0,
+      }
+    }
+    function startRoute() {
+      platforms = [
+        [0, 223, 520],
+        [134, 166, 109],
+        [265, 110, 110],
+        [395, 165, 72],
+        [555, 178, 101],
+        [699, 223, 322],
+        [800, 169, 103],
+        [915, 119, 92],
+        [1053, 179, 136],
+        [1190, 131, 186],
+        [1178, 223, 345],
+        [1396, 172, 78],
+        [1567, 184, 96],
+        [1702, 133, 98],
+        [1840, 184, 91],
+        [1968, 223, 512],
+        [2010, 160, 91],
+        [2170, 106, 108],
+        [2280, 165, 60],
+      ]
+      const enemies = [
+        enemy(222, 223, 'shade', 145, 285),
+        enemy(427, 223, 'guard', 338, 498),
+        enemy(754, 176, 'wing', 705, 855),
+        enemy(926, 223, 'shade', 826, 997),
+        enemy(1288, 131, 'guard', 1206, 1360),
+        enemy(1469, 223, 'shade', 1350, 1504),
+        enemy(1745, 133, 'wing', 1690, 1830),
+        enemy(2040, 223, 'shade', 1980, 2090),
+        enemy(2225, 223, 'guard', 2150, 2310),
+      ]
+      route = {
+        camera: 0,
+        enemies,
+        guards: enemies.filter((e) => e.kind === 'guard'),
+        chests: [
+          { x: 320, y: 110, type: 'strength' },
+          { x: 772, y: 223, type: 'heal' },
+          { x: 1090, y: 78, type: 'secret' },
+          { x: 1490, y: 223, type: 'health' },
+          { x: 2020, y: 160, type: 'heal' },
+        ],
+        hidden: true,
+        safe: 65,
+        notice: 'Derrota a los tres guardianes marcados',
+        timer: 215,
+        hint: false,
+        transition: 0,
+      }
+      platforms.sort((a, b) => a[1] - b[1])
+    }
+    function announce(text, time = 115) {
+      route.notice = text
+      route.timer = time
+    }
+    function remaining() {
+      return route.guards.filter((e) => e.hp)
+    }
+    function nearest(range = Infinity, vertical = Infinity) {
+      let best = null,
+        dist = Infinity
+      for (const e of route.enemies) {
+        if (!e.hp) continue
+        const dx = Math.abs(hero.x - e.x),
+          dy = Math.abs(hero.y - e.y)
+        if (dx >= range || dy >= vertical) continue
+        const d = dx + dy * 0.8
+        if (d < dist) {
+          best = e
+          dist = d
+        }
+      }
+      return best
+    }
+    function openChest(chest) {
+      chest.open = true
+      burst(chest.x, chest.y - 12, gold, 28)
+      sound(460, 0.5, 0.13, 'sine', 1250)
+      switch (chest.type) {
+        case 'strength':
+          hero.power += 3
+          announce('Fuerza del Tártaro  ·  +3 daño')
+          break
+        case 'health':
+          hero.max += 20
+          hero.hp += 20
+          announce('Corazón de obsidiana  ·  +20 vida máxima')
+          break
+        case 'secret':
+          hero.reach += 16
+          hero.power += 2
+          announce('Secreto  ·  +16 alcance  y  +2 daño', 155)
+          break
+        case 'heal':
+          hero.hp = Math.min(hero.max, hero.hp + 30)
+          cooldown = 0
+          announce('Néctar  ·  +30 vida y poder recargado')
+      }
+    }
+    function stepRoute(stopped) {
+      const r = route,
+        h = hero
+      if (r.timer) r.timer--
+      if (h.y > 242) {
+        h.hp = Math.max(0, h.hp - 8)
+        Object.assign(h, { x: r.safe, y: 223, inv: 80, dash: 0, vy: 0, jumps: 2 })
+        echoes = []
+        shake = 3
+        beep(70)
+        if (!h.hp) {
+          endTime = 40
+          return
+        }
+        announce('Lava  ·  −8 vida. Usa el doble salto', 100)
+      }
+      if (h.y === 223 && !h.vy) {
+        for (const [x, y, w] of platforms) {
+          if (y === 223 && h.x >= x + 20 && h.x <= x + w - 20) r.safe = h.x
+        }
+      }
+      const target = Math.min(worldWidth - 480, Math.max(0, h.x - 191))
+      r.camera += (target - r.camera) * 0.17
+      if (!r.hint && h.x > 463) {
+        r.hint = true
+        announce('Salta dos veces para cruzar la lava', 125)
+      }
+      for (const chest of r.chests) {
+        if (chest.open || (chest.type === 'secret' && r.hidden)) continue
+        if (Math.abs(h.x - chest.x) < 20 && Math.abs(h.y - chest.y) < 16) openChest(chest)
+      }
+      if (h.x >= gateX - 18 && h.y === 223) {
+        if (!remaining().length) {
+          r.transition = 45
+          sound(210, 1, 0.28, 'sine', 820)
+          return
+        }
+        announce('Portal cerrado  ·  Busca los rombos dorados', 55)
+      }
+      for (const e of r.enemies) {
+        if (!e.hp) continue
+        if (e.inv) e.inv--
+        if (stopped || Math.abs(e.x - h.x) > 340) continue
+        const dx = h.x - e.x,
+          dy = h.y - e.y
+        if (e.rest) e.rest--
+        if (e.swing) e.swing--
+        if (e.wind) {
+          if (!--e.wind) {
+            e.swing = 10
+            e.rest = e.kind === 'guard' ? 66 : 88
+            if (e.kind === 'wing') {
+              const d = Math.hypot(dx, dy) || 1
+              shots.push({ x: e.x, y: e.y - 18, vx: (dx * 2.35) / d, vy: (dy * 2.35) / d })
+              beep(180)
+            } else if (Math.abs(dx) < 49 && Math.abs(dy) < 36 && dx * e.dir > -8)
+              hurt(e.kind === 'guard' ? 12 : 8)
+          }
+          continue
+        }
+        if (e.swing || e.inv) continue
+        if (e.kind === 'wing') {
+          e.dir = Math.sign(dx) || 1
+          e.y = e.home + sin(frame * 0.06 + e.x * 0.01) * 13
+          if (!e.rest && Math.abs(dx) < 176) e.wind = 29
+          continue
+        }
+        if (Math.abs(dx) < 144 && Math.abs(dy) < 43) {
+          e.dir = Math.sign(dx) || e.dir
+          e.run = Math.abs(dx) > 31
+          if (!e.rest && !e.run) e.wind = 22
+        } else {
+          e.run = true
+          if (e.x <= e.left || e.x >= e.right) e.dir = e.x <= e.left ? 1 : -1
+        }
+        if (e.run) {
+          e.step += 0.19
+          e.x = Math.max(e.left, Math.min(e.right, e.x + e.dir * (Math.abs(dx) < 116 ? 1 : 0.48)))
+        }
+      }
+      if (!stopped) {
+        for (const s of shots) {
+          s.x += s.vx
+          s.y += s.vy
+          if (Math.abs(s.x - h.x) < 14 && Math.abs(s.y - h.y + 16) < 19) {
+            hurt(8)
+            s.spent = true
+          }
+        }
+        shots = shots.filter((s) => !s.spent && s.y > 0 && s.y < 230 && Math.abs(s.x - h.x) < 390)
+      }
+    }
+    function breakSeal() {
+      if (route.hidden && Math.abs(hero.x - 962) < hero.reach && Math.abs(hero.y - 119) < 35) {
+        route.hidden = false
+        platforms.unshift([1035, 78, 100])
+        burst(962, 99, '#73ffe9', 32)
+        sound(330, 0.8, 0.2, 'triangle', 1150)
+        announce('¡Pasadizo secreto!  ·  Salta hacia la luz')
+      }
+    }
     function invoke() {
       if (spell || cooldown || endTime || mode !== 'play') return
-      hero.dir = Math.sign(boss.x - hero.x) || 1
+      const foe = route ? nearest(245) : boss
+      if (!foe && id !== 1) {
+        announce('Acércate a un enemigo para usar el poder', 70)
+        return
+      }
+      if (foe) hero.dir = Math.sign(foe.x - hero.x) || 1
       spell = {
         age: 0,
         x: hero.x,
@@ -163,7 +393,9 @@
         originY: hero.y - 25,
         dir: hero.dir,
         trail: [],
-        target: boss.x,
+        foe: foe || hero,
+        target: foe?.x ?? hero.x,
+        base: route ? foe?.y : 223,
       }
       cooldown = recharge
       burst(hero.x, hero.y - 18, cast[id][1], 18)
@@ -172,8 +404,8 @@
       sound(tone * 1.5, 1.2, 0.11, 'sine', tone * 3)
       if (id === 1) boss.run = false
     }
-    function damageBoss(amount, melee = false) {
-      const b = boss
+    function damageEnemy(b, amount, melee = false) {
+      if (!b.hp) return
       b.hp = Math.max(0, b.hp - amount)
       b.inv = 8
       burst(b.x, b.y - 23, cast[id][1])
@@ -186,7 +418,16 @@
       }
       shake = melee && hero.style !== 2 ? 3 : 5
       freeze = melee && hero.style !== 2 ? 2 : 4
-      if (!b.hp) {
+      if (!b.hp && route) {
+        burst(b.x, b.y - 18, gold, 24)
+        if (b.kind === 'guard') {
+          const count = 3 - remaining().length
+          announce(
+            count === 3 ? '¡Portal abierto!  ·  Avanza hacia Ares' : 'Sello de Ares  ·  ' + count + ' / 3',
+          )
+          sound(510, 0.7, 0.15, 'sine', 1020)
+        }
+      } else if (!b.hp) {
         endTime = 44
         freeze = 6
         shake = 7
@@ -202,8 +443,9 @@
       const s = spell,
         age = ++s.age
       if (id === 0 && age === 20) {
-        s.target = boss.x
-        damageBoss(36)
+        if (route) s.base = s.foe.y
+        s.target = s.foe.x
+        damageEnemy(s.foe, 36)
         sound(110, 0.85, 0.4, 'triangle', 24)
       }
       if (id === 1 && age % 30 === 0) sound(860, 0.14, 0.08, 'sine', 430)
@@ -212,12 +454,12 @@
           const u = age / 54
           s.trail.unshift([s.x, s.y])
           s.trail.length = Math.min(16, s.trail.length)
-          s.x = s.originX + (boss.x - s.originX) * u
-          s.y = s.originY + (boss.y - 24 - s.originY) * u - Math.sin(u * PI) * Math.min(60, s.originY * 0.46)
+          s.x = s.originX + (s.foe.x - s.originX) * u
+          s.y = s.originY + (s.foe.y - 24 - s.originY) * u - Math.sin(u * PI) * Math.min(60, s.originY * 0.46)
         }
         if (age === 54) {
-          s.y = boss.y - 24
-          damageBoss(48)
+          s.y = s.foe.y - 24
+          damageEnemy(s.foe, 48)
           burst(s.x, s.y, '#daffff', 32)
           sound(600, 0.65, 0.16, 'triangle', 80)
         }
@@ -226,6 +468,7 @@
     function select(n) {
       if (mode === 'win' || mode === 'lost') {
         mode = 'menu'
+        route = null
         return
       }
       if (mode === 'menu') {
@@ -239,6 +482,11 @@
         hero.hp = Math.min(hero.max, hero.hp + 25)
         level++
       } else return
+      resetFight()
+      if (!level) startRoute()
+    }
+    function resetFight() {
+      route = null
       Object.assign(hero, {
         x: 65,
         y: 223,
@@ -292,7 +540,7 @@
         if (['Enter', 'j', ' '].includes(k)) select(focus)
         return
       }
-      if (endTime) return
+      if (endTime || route?.transition) return
       if (k === 'l') invoke()
       if (k === ' ' && hero.jumps) {
         burst(hero.x, hero.y, cast[id][1], 7)
@@ -359,13 +607,13 @@
         })
       }
     }
-    function hurt() {
+    function hurt(amount = 14 + level * 2) {
       if (hero.inv || endTime || (spell && id === 0)) return
       shake = 5
       freeze = 3
       hero.hurt = 12
       combo = comboTime = 0
-      hero.hp = Math.max(0, hero.hp - 14 - level * 2)
+      hero.hp = Math.max(0, hero.hp - amount)
       hero.inv = 54
       burst(hero.x, hero.y - 16, '#ff4960')
       beep(70)
@@ -385,9 +633,18 @@
       ],
     ]
     function update() {
-      let near = Math.max(0, Math.min(1, (220 - Math.abs(boss.x - hero.x)) / 134))
-      zoom += (1 + near * 0.27 + (endTime ? 0.1 : 0) - zoom) * 0.07
-      center += ((hero.x + boss.x) * 0.5 - center) * 0.073
+      if (route?.transition) {
+        if (!--route.transition) {
+          hero.hp = Math.min(hero.max, hero.hp + 30)
+          resetFight()
+        }
+        return
+      }
+      if (!route) {
+        let near = Math.max(0, Math.min(1, (220 - Math.abs(boss.x - hero.x)) / 134))
+        zoom += (1 + near * 0.27 + (endTime ? 0.1 : 0) - zoom) * 0.07
+        center += ((hero.x + boss.x) * 0.5 - center) * 0.073
+      }
       if (freeze) {
         freeze--
         return
@@ -427,7 +684,7 @@
         h.step += 0.29
       }
       if (h.dash) echoes.push({ ...h, t: 10 })
-      h.x = Math.max(11, Math.min(469, h.x + (h.dash ? 8 * h.dir : move * h.speed)))
+      h.x = Math.max(11, Math.min(route ? worldWidth - 11 : 469, h.x + (h.dash ? 8 * h.dir : move * h.speed)))
       h.vy += 0.32
       for (let [x, y, w] of platforms)
         if (h.x >= x && h.x <= x + w && h.y <= y && h.y + h.vy >= y) {
@@ -437,8 +694,12 @@
           h.jumps = 2
         }
       h.y += h.vy
+      if (route && h.y < 68) {
+        h.y = 68
+        h.vy = 0
+      }
       let dx = h.x - b.x
-      if (!stopped) {
+      if (!route && !stopped) {
         b.dir = Math.sign(dx) || 1
         b.charge = (frame + 45 - level * 15) % (95 - level * 15)
         b.cast = b.charge < 12
@@ -450,7 +711,8 @@
           b.x = Math.max(15, Math.min(465, b.x - b.dir * 2))
         if (level === 2) b.y = 195 + 28 * Math.cos(frame / 36)
       }
-      dx = h.x - b.x
+      const foe = route ? nearest(h.reach + 12, 44) : b
+      dx = foe ? h.x - foe.x : Infinity
       if (held.has('j') && !h.cd && !h.dash) {
         h.cd = h.delay
         h.wind = Math.min(4, Math.floor(h.delay / 4))
@@ -460,10 +722,15 @@
       if (h.wind && !--h.wind) {
         h.slash = 11
         beep(195 + h.style * 80)
-        if (Math.abs(dx) < h.reach && Math.abs(h.y - b.y) < 44) {
+        if (route) breakSeal()
+        if (foe && Math.abs(dx) < h.reach && Math.abs(h.y - foe.y) < 44) {
           h.dir = -Math.sign(dx) || h.dir
-          damageBoss(h.power, true)
+          damageEnemy(foe, h.power, true)
         }
+      }
+      if (route) {
+        stepRoute(stopped)
+        return
       }
       if (stopped || endTime) return
       if (b.cast && b.charge === 2 && Math.abs(dx) < 39 && Math.abs(h.y - b.y) < 35) hurt()
@@ -925,7 +1192,11 @@
     }
     function sky() {
       const arena = mode === 'menu' || mode === 'gift' ? 0 : level
-      const shift = mode === 'menu' || mode === 'gift' ? 0 : (240 - hero.x) * 0.05
+      const shift = route
+        ? sin(route.camera * 0.002) * 16
+        : mode === 'menu' || mode === 'gift'
+          ? 0
+          : (240 - hero.x) * 0.05
       function drawLayer(img, k) {
         c.drawImage(img, -30 + Math.round(shift * k * 2) / 2, 0, 540, 270)
       }
@@ -944,17 +1215,19 @@
         drawLayer(citadel, 0.55)
         ravens()
       }
-      drawLayer(ruins, 1)
-      c.save()
-      c.translate(shift, 0)
-      banner(57, 49, 1)
-      banner(423, 49, -1)
-      for (let x of [40, 440]) {
-        box(x - 2, 177, 4, 47, dark)
-        poly(brass, x - 8, 174, x + 8, 174, x, 183)
-        fire(x, 174, 1.4)
-      }
-      c.restore()
+      if (!route) {
+        drawLayer(ruins, 1)
+        c.save()
+        c.translate(shift, 0)
+        banner(57, 49, 1)
+        banner(423, 49, -1)
+        for (let x of [40, 440]) {
+          box(x - 2, 177, 4, 47, dark)
+          poly(brass, x - 8, 174, x + 8, 174, x, 183)
+          fire(x, 174, 1.4)
+        }
+        c.restore()
+      } else routeScenery()
       for (let j = 0; j < 86; j++) {
         let x = ((j * 83 + tick * 0.17) % 510) - 15,
           y = 226 - ((j * 37 + tick * (0.16 + 0.07 * (j % 4))) % 205)
@@ -977,6 +1250,10 @@
           gem(x + d, y + 9, 3, brass)
           gem(x + d, y + 9, 1.6, gold)
         }
+        return
+      }
+      if (route) {
+        bridge(x, w)
         return
       }
       for (let i = 0; i < 480; i += 24) {
@@ -1409,12 +1686,14 @@
       c.globalAlpha = Math.min(1, (powers[id].duration - t) / 13, endTime ? endTime / 34 : 1)
       if (!front) {
         if (id === 1) {
-          box(-10, -60, 500, 284, '#16093888')
-          dial(boss.x, boss.y - 48, Math.min(58, 8 + t * 4), t)
+          box((route?.camera || 0) - 10, -60, 500, 284, '#16093888')
+          dial(s.foe.x, s.foe.y - 48, Math.min(58, 8 + t * 4), t)
           for (let j = 0; j < 25; j++)
-            gem(boss.x + sin(j * 3) * 72, boss.y - ((j * 29 + t * 0.46) % 134), 1.2, a)
+            gem(s.foe.x + sin(j * 3) * 72, s.foe.y - ((j * 29 + t * 0.46) % 134), 1.2, a)
         }
         if (id === 0 && t < 65) {
+          c.save()
+          c.translate(0, s.base - 223)
           let rise = Math.max(0, Math.min(1, (t - 13) / 8, (65 - t) / 19))
           glow(s.target, 210, 90, '#ff760692')
           oval(s.target, 221, 62, 2.5, gold)
@@ -1428,6 +1707,7 @@
             poly('#ffe89b', x + 5, 223, u, y, u + 4, y + 7 * rise)
             if (rise > 0.1) gem(u, y - 7, 1.5, white)
           }
+          c.restore()
         }
         if (id === 2 && t < 55) {
           s.trail.forEach(([x, y], j) => {
@@ -1566,12 +1846,310 @@
       )
       if (mode === 'menu') label('Pulsa 1, 2 o 3   ·   Toca una carta', 240, 264, 8, gold, serif)
     }
+    // The distant skyline, colonnades and foreground use different scroll speeds.
+    function routeScenery() {
+      const scroll = route.camera
+      const section = hero.x < 810 ? 0 : hero.x < 1610 ? 1 : 2
+      box(
+        -6,
+        -6,
+        492,
+        277,
+        grad(0, 218, '#050a27a8', ['#31153038', '#16324899', '#6d183522'][section], '#150e2be6'),
+      )
+      if (section === 1) {
+        // Limestone vaults and luminous mineral seams.
+        for (let i = 0; i < 42; i++) {
+          let x = ((i * 41 - scroll * 0.3 + 1280) % 640) - 60,
+            y = 22 + sin(i * 8) * 14
+          poly('#171329', x - 24, 0, x + 19, 0, x + 11, y, x - 5, y * 2.35)
+          poly('#28334a', x + 9, y, x - 5, y * 2.35, x + 14, y * 0.69)
+          if (i % 3 === 0) gem(x - 3, y * 2.05, 3, '#51ecca')
+        }
+        box(-8, 110, 500, 118, grad(110, 118, '#06787a00', '#0a5454bd', '#091e37'))
+      }
+      if (section === 2) {
+        for (let i = 0; i < 13; i++) {
+          let x = i * 141 - scroll * 0.58 - 17
+          if (x < -50 || x > 530) continue
+          box(x, 62, 29, 144, '#31172a')
+          box(x - 4, 56, 37, 8, '#251327')
+          glow(x + 13, 57, 38, '#ff401e99')
+          for (let d of [4, 13, 22]) box(x + d, 74, 3, 117, grad(74, 117, '#f1452b', '#ffa654', '#921831'))
+          fire(x + 14, 58, 1.65)
+        }
+      }
+      for (let j = 0; j < 12; j++) {
+        let x = j * 232 - scroll * 0.54 - 12
+        if (x < -260 || x > 500) continue
+        c.save()
+        c.translate(x, 0)
+        poly('#160e24', -22, 0, 254, 0, 254, 55, 216, 61, 187, 30, 116, 7, 48, 30, 16, 61, -22, 66)
+        for (let i = 0; i < 3; i++) {
+          c.beginPath()
+          c.arc(116, 131, 123 + i * 4, PI, 2 * PI)
+          c.lineWidth = i === 1 ? 4 : 1
+          c.strokeStyle = i === 1 ? '#170f25' : '#61334c'
+          c.stroke()
+        }
+        for (let i = 0; i < 40; i++) {
+          let t = i / 40,
+            u = t * 232,
+            v = 32 + 48 * sin(t * PI)
+          line(u, v, u + 6, v + 3.8 * cos(t * PI), 1.6, dark)
+          if (i % 2 === 0) box(u, v, 2, 0.55, '#ac6252')
+        }
+        pillar(-9, 27, 22)
+        banner(-7, 48, 1)
+        if (j % 2) {
+          line(116, 80, 116, 97, 1, dark)
+          glow(116, 96, 18, '#ffb54288')
+          gem(116, 96, 5, brass)
+          gem(116, 96, 3, gold)
+        }
+        c.restore()
+      }
+      for (let j = 0; j < 22; j++) {
+        let x = j * 132 - scroll * 0.83
+        if (x < -135 || x > 480) continue
+        const base = 195 + sin(j * 3) * 6
+        box(x, base, 133, 35, '#171026')
+        for (let i = 0; i < 6; i++) box(x + i * 22, base - 7, 13, 9, '#171026')
+        if (j % 2) {
+          box(x - 3, base - 27, 6, 36, dark)
+          poly(brass, x - 8, base - 31, x + 8, base - 31, x, base - 23)
+          fire(x, base - 31, 1.3)
+        }
+      }
+      box(-6, 185, 492, 48, grad(185, 48, '#150c2200', '#251021', '#d13922'))
+    }
+    function bridge(x, w) {
+      for (let i = 0; i < w - 19; i += 20) {
+        box(x + i, 230, 19, 10, '#482338')
+        box(x + i, 242, 19, 24, '#2d1731')
+        box(x + i, 230, 18, 1, '#975044')
+        gem(x + i + 9, 235, 2.4, brass)
+      }
+      for (let d of [x + 2, x + w - 5]) {
+        box(d, 226, 3, 44, brass)
+        box(d, 226, 1, 44, gold)
+      }
+    }
+    function drawRoute() {
+      let left = route.camera
+      box(left - 8, 233, 497, 38, grad(233, 38, '#ffff94', '#ff851e', '#db3516', '#590c25'))
+      for (let i = 0; i < 88; i++) {
+        let x = left - 10 + i * 6,
+          y = 232 + sin(x * 0.14 + tick * 0.07) * 1.6
+        box(x, y, 7, 3, '#ffdf59')
+        if (i % 3 === 0) box(x + sin(tick * 0.04) * 8, 240 + sin(x) * 4, 9, 1, '#ffda56')
+        if (i % 9 === 0) box(x, 234 - ((tick * 0.45 + i * 17) % 30), 1, 2, gold)
+      }
+      // A fire-lit threshold with three sockets, one per guardian.
+      if (left > 1840) {
+        c.save()
+        c.translate(gateX, 223)
+        let open = !remaining().length
+        const aura = open ? '#54ffdb' : '#ff543b'
+        glow(0, -45, 90, aura + '99')
+        oval(0, -60, 46, 46, dark)
+        box(-46, -60, 92, 60, dark)
+        for (let i = 0; i < 14; i++) {
+          let a = PI + (i * PI) / 13
+          gem(45 * cos(a), -60 + 45 * sin(a), 6, brass)
+        }
+        oval(0, -59, 35, 36, open ? '#146572' : '#462031')
+        box(-35, -60, 70, 60, grad(-60, 60, open ? '#146572' : '#462031', open ? '#51eace' : '#1a1125'))
+        for (let d of [-1, 1]) {
+          box(d * 42 - 6, -63, 12, 63, '#32192b')
+          box(d * 42, -63, 1.3, 63, gold)
+          for (let i = 0; i < 3; i++) box(d * 42 - 9, -68 + i * 4, 18, 2, brass)
+          fire(d * 42, -68, 1.4)
+        }
+        if (!open) for (let i = -3; i <= 3; i++) box(i * 9, -83, 3, 83, dark)
+        else for (let j = 0; j < 26; j++) gem(sin(j * 8) * 31, -(tick * 0.6 + j * 7) % 74, 1.3, white)
+        route.guards.forEach((g, i) => {
+          gem(i * 19 - 19, -60, 8, dark)
+          gem(i * 19 - 19, -60, 6, g.hp ? '#743548' : gold)
+          if (!g.hp) gem(i * 19 - 19, -60, 3, white)
+        })
+        label('ARES', 0, -109, 12, gold, serif)
+        c.restore()
+      }
+    }
+    function drawItems() {
+      for (const chest of route.chests) {
+        let { x, y, open, type } = chest
+        if (x < route.camera - 25 || x > route.camera + 505 || (type === 'secret' && route.hidden)) continue
+        let color = type === 'secret' ? '#86ffeb' : gold
+        c.save()
+        c.translate(x, y)
+        if (!open) {
+          glow(0, -7, 26, color + '79')
+          gem(0, -25 + sin(tick * 0.09) * 2, 2.8, color)
+        }
+        box(-12, -11, 24, 11, dark)
+        box(-11, -9, 22, 8, open ? '#5c323d' : '#bb4836')
+        box(-11, -11, 22, 1.3, color)
+        for (let d of [-7, 6]) box(d, -11, 2, 10, brass)
+        if (!open) {
+          poly('#892938', -11, -12, -9, -17, 9, -17, 11, -12)
+          box(-9, -17, 18, 1, color)
+          for (let d of [-7, 6]) box(d, -16, 2, 4, color)
+          gem(0, -9, 3.8, color)
+          gem(0, -9, 1.6, dark)
+        } else box(-11, -14, 22, 3, '#623939')
+        c.restore()
+      }
+      if (route.hidden) {
+        glow(962, 101, 17, '#5cfde590')
+        ring(962, 101, 10, '#6be8ca', 1)
+        gem(962, 101, 6, '#50e2c9')
+        gem(962, 101, 4, dark)
+        line(963, 95, 960, 102, 1, white)
+        line(960, 102, 964, 101, 1, white)
+        line(964, 101, 961, 108, 1, white)
+        if (Math.abs(hero.x - 962) < 75 && hero.y < 152) label('Golpea el sello', 962, 81, 8, white, serif)
+      }
+    }
+    function drawEnemies() {
+      for (let e of route.enemies) {
+        if (!e.hp || e.x < route.camera - 58 || e.x > route.camera + 538) continue
+        let { x, y, kind, wind } = e,
+          guard = kind === 'guard',
+          wing = kind === 'wing'
+        const color = guard ? '#ff9b38' : wing ? '#fd83ff' : '#78ffe1'
+        let top = y - (guard ? 54 : wing ? 40 : 43)
+        c.save()
+        if (wing) {
+          c.translate(x, y - 17)
+          const flap = sin(frame * 0.24) * 12
+          glow(0, 0, 23, '#f038ff88')
+          for (let d of [-1, 1]) {
+            c.save()
+            c.scale(d, 1)
+            poly(dark, 2, -3, 15, -9, 26, flap - 8, 20, flap + 3, 17, flap - 2, 12, 7, 9, 2, 4, 8)
+            poly('#a349ba', 5, -3, 14, -7, 24, flap - 6, 16, flap, 10, 3)
+            line(4, -2, 15, -8, 1, color)
+            c.restore()
+          }
+          gem(0, 0, 9, dark)
+          gem(0, 0, 6, color)
+          gem(0, 0, 4, e.inv ? white : '#5d297c')
+          oval(0, 0, 3, 1.6, white)
+        } else {
+          oval(x, y, 16, 2, '#0c091bc0')
+          if (guard) {
+            fighter(
+              3,
+              { ...e, cast: e.swing > 0, charge: 12 - e.swing, run: e.run && !wind && !e.swing },
+              0.93,
+            )
+            c.save()
+            c.translate(x + e.dir * (e.swing ? 11 : 6), y - 17)
+            c.scale(e.dir, 1)
+            poly(dark, -7, -9, 3, -12, 10, -8, 8, 4, 0, 12, -7, 4)
+            poly(gold, -6, -8, 3, -11, 9, -7, 7, 3, 0, 10, -6, 3)
+            poly('#792637', -5, -7, 3, -9, 8, -6, 6, 2, 0, 8, -5, 2)
+            gem(1, -1, 4, brass)
+            gem(1, -1, 2.4, white)
+            c.restore()
+          } else {
+            c.save()
+            c.translate(x, y)
+            c.scale(e.dir, 1)
+            let sway = sin(frame * 0.09 + x * 0.03) * 2
+            c.translate(e.swing ? 6 : 0, sway - 2)
+            glow(0, -16, 22, '#43ffd344')
+            for (let j = 0; j < 4; j++) {
+              let u = -14 + j * 6
+              poly(
+                j % 2 ? '#203455' : '#10213b',
+                -5,
+                -24,
+                7,
+                -24,
+                u + 4,
+                -5,
+                u - 3,
+                -2 + sin(frame * 0.16 + j) * 3,
+                u,
+                -14,
+              )
+            }
+            poly('#28576b', -15, -14, -8, -32, 0, -38, 8, -32, 10, -20, 1, -17, -7, -21)
+            poly(dark, -7, -25, 0, -34, 6, -31, 9, -23, 1, -19)
+            line(-7, -27, 0, -36, 1.3, '#9bffe7')
+            box(-1, -27, 3, 2, '#90fff0')
+            box(5, -27, 2, 2, white)
+            let handX = e.swing ? 17 : 11
+            line(-6, -19, -1, -12, 4, '#10213b')
+            line(-1, -12, handX, -18, 3, '#568595')
+            gem(handX, -18, 3, e.inv ? white : '#5effe0')
+            c.restore()
+          }
+          if (e.swing) strike(e, color, 46, e.swing, 0)
+        }
+        c.restore()
+        if (wind) {
+          glow(x, y - 18, 24, '#ff493cba')
+          gem(x, top - 12, 6, '#d33a2e')
+          label('!', x, top - 9, 9, white)
+        } else if (guard) {
+          const u = top - 11 + 2 * sin(tick * 0.07)
+          glow(x, u, 14, '#ffc540a8')
+          gem(x, u, 6, gold)
+          gem(x, u, 4, '#84291f')
+          gem(x, u, 2, white)
+        }
+        if (e.hp < e.max || guard) {
+          box(x - 15, top - 1, 30, 4, dark)
+          box(x - 14, top, (28 * e.hp) / e.max, 2, color)
+        }
+      }
+    }
+    function routeHud() {
+      const r = route
+      const live = remaining()
+      label('SELLOS   ' + (3 - live.length) + ' / 3', 333, 17, 10, white, serif)
+      r.guards.forEach((g, i) => {
+        let x = 395 + i * 26
+        gem(x, 15, 7, g.hp ? brass : gold)
+        gem(x, 15, 5, g.hp ? dark : '#ff873d')
+        if (!g.hp) gem(x, 15, 3, white)
+      })
+      const zone = hero.x < 810 ? 'EL TÁRTARO' : hero.x < 1610 ? 'LAS CATACUMBAS' : 'LA FORJA DE ARES'
+      label(zone, 238, 257, 10, gold, serif)
+      const map = (x) => 325 + (x * 135) / worldWidth
+      line(325, 254, 460, 254, 1, brass)
+      for (let g of r.guards) if (g.hp) gem(map(g.x), 254, 3.6, gold)
+      gem(map(gateX), 254, 4, live.length ? '#ff6e52' : '#70ffcf')
+      gem(map(hero.x), 254, 5, white)
+      gem(map(hero.x), 254, 3, cast[id][1])
+      let target = live.reduce(
+        (best, e) => (!best || Math.abs(e.x - hero.x) < Math.abs(best.x - hero.x) ? e : best),
+        null,
+      )
+      const dest = target ? target.x : gateX
+      if (dest < r.camera || dest > r.camera + 480) {
+        let d = dest < r.camera ? -1 : 1,
+          x = 240 + d * 223
+        poly(gold, x + d * 7, 122, x - d * 4, 116, x - d * 4, 128)
+      }
+      if (r.timer || !frame) {
+        let width = 10 + r.notice.length * 5
+        const y = hero.y < 111 ? 202 : 36
+        box(240 - width / 2, y, width, 16, '#0e071be6')
+        label(r.notice, 240, y + 11, 9.5, white, serif)
+      }
+    }
     function hud() {
       box(0, 0, 480, 51, grad(0, 51, '#090618fb', '#0a071abf', '#130f2000'))
       for (let [o, n, d] of [
         [hero, id, 1],
         [boss, 3 + level, -1],
       ]) {
+        if (route && d < 0) continue
         let col = cast[n][1],
           x = d > 0 ? 0 : 480
         c.save()
@@ -1611,6 +2189,10 @@
         c.restore()
       }
       powerHud()
+      if (route) {
+        routeHud()
+        return
+      }
       label(['EL ATRIO DE ARES', 'LA CORTE ABISAL', 'EL TRONO DEL RAYO'][level], 240, 257, 9, gold, serif)
       rule(151, 254, 12)
       rule(329, 254, 12)
@@ -1641,12 +2223,17 @@
           glow(240, 88, 87, '#ffecab57')
         }
       }
-      const left = Math.max(0, Math.min(480 * zoom - 480, center * zoom - 240))
+      const left = route
+        ? Math.round(route.camera)
+        : Math.max(0, Math.min(480 * zoom - 480, center * zoom - 240))
       c.save()
       c.translate(-left, 223 * (1 - zoom))
       c.scale(zoom, zoom)
-      for (let p of platforms) platform(...p)
+      if (route) drawRoute()
+      for (let p of platforms) if (p[0] + p[2] >= left - 6 && p[0] < left + 486) platform(...p)
+      if (route) drawItems()
       spellArt(false)
+      if (route) drawEnemies()
       for (let m of marks) {
         if (m.t > 0) {
           box(m.x - 16, 0, 32, 223, grad(0, 223, '#f9123700', '#ef2c4388'))
@@ -1687,7 +2274,8 @@
         [level + 3, b, 1.19, f],
         [id, h, 1, a],
       ]) {
-        oval(o.x, 223, 17, 2, '#0907149a')
+        if (route && o === b) continue
+        oval(o.x, route ? o.y : 223, 17, 2, '#0907149a')
         glow(o.x, o.y - 23, 36, col + '54')
         c.save()
         if (!o.hp) {
@@ -1698,7 +2286,7 @@
         c.restore()
       }
       spellArt(true)
-      if (b.cast && !endTime) strike(b, f, 38, 12 - b.charge, 0)
+      if (!route && b.cast && !endTime) strike(b, f, 38, 12 - b.charge, 0)
       if (h.slash && (!endTime || endTime > 35)) strike(h, a, h.reach, h.slash, h.style)
       if ((b.inv >= 5 || h.hurt >= 9) && (!endTime || endTime > 35)) {
         let o = b.inv >= 5 ? b : h
@@ -1715,11 +2303,13 @@
       c.restore()
       box(0, 240, 480, 30, grad(240, 30, '#0a071800', '#0a07188a', '#0a0718eb'))
       hud()
+      if (route?.transition) box(0, 0, 480, 270, 'rgba(12,7,23,' + (1 - route.transition / 45) + ')')
       if (mode !== 'play') {
         box(0, 0, 480, 270, '#100d24ce')
         title({ win: 'OLIMPO CAÍDO', lost: 'HAS CAÍDO', pause: 'PAUSA' }[mode], 130, 32)
         rule(240, 141, 100)
         if (mode === 'pause') {
+          if (route) label('Derrota a los tres guardianes y cruza el portal', 240, 91, 11, white, serif)
           label('L  ·  ' + powers[id].name, 240, 188, 12, cast[id][1], serif)
           label(powers[id].hint, 240, 203, 10, white, serif)
         }

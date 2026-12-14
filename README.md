@@ -2,7 +2,9 @@
 
 Prototipo de acción 2D con arte pixelado y sonido sintetizado. Abre index.html en un navegador moderno. También puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. Sin dependencias ni recursos externos.
 
-Elige a Atlas, Cronos o Prometeo con 1, 2 o 3. Derrota a Ares, Poseidón y Zeus en una sola partida. Cada victoria intermedia restaura hasta 25 puntos de vida y ofrece tres mejoras al azar. Las franjas rojas anticipan los rayos de Zeus. Salta para alcanzarlo cuando se eleve.
+Elige a Atlas, Cronos o Prometeo con 1, 2 o 3. Cruza el Tártaro y derrota a Ares, Poseidón y Zeus en una sola partida. Cada victoria intermedia restaura hasta 25 puntos de vida y ofrece tres mejoras al azar. Las franjas rojas anticipan los rayos de Zeus. Salta para alcanzarlo cuando se eleve.
+
+## Controles
 
 - A y D o flechas para moverte.
 - Espacio para saltar dos veces.
@@ -11,13 +13,24 @@ Elige a Atlas, Cronos o Prometeo con 1, 2 o 3. Derrota a Ares, Poseidón y Zeus 
 - P para pausar. Enter para volver al menú tras ganar o perder.
 - En móvil usa los botones en horizontal y toca la barra superior para pausar.
 
-La partida se reinicia al perder o recargar. Esta versión se centra en los tres duelos. No incluye campaña, compras ni anuncios.
+La partida se reinicia al perder o recargar. En móvil, gira el dispositivo en horizontal para ver el recorrido completo.
+
+## Nivel 1 · Las puertas del Tártaro
+
+![Prometeo invoca al fénix ante el primer guardián](tartaro.png)
+
+Recorre el Tártaro, las Catacumbas y la Forja de Ares. **Derrota a los tres guardianes con rombo dorado** para conseguir sus sellos. El indicador inferior derecho marca tu posición, los guardianes pendientes y el portal. Si te dejas alguno atrás, puedes volver a buscarlo. Las sombras atacan de cerca y los espíritus alados disparan a distancia. Cuando veas el signo de exclamación, prepárate para esquivar.
+
+- Cruza los ríos de lava con el doble salto. Una caída cuesta 8 puntos de vida y te devuelve al último tramo de suelo firme.
+- Acércate a los cinco cofres para abrirlos. Son opcionales y uno está oculto. Busca una grieta turquesa en lo alto de las Catacumbas.
+- El portal abierto recupera hasta 30 puntos de vida y recarga el poder. Cruza a ras de suelo para enfrentarte a Ares. Conservas las mejoras de los cofres durante el resto de la partida.
+- Tras Ares podrás elegir un don y continuar con los duelos de Poseidón y Zeus.
 
 ## Poderes de los titanes · V3
 
 ![Selección de titanes](seleccion.png)
 
-Cada duelo empieza con el poder listo. Cuando termina el efecto, la recarga dura hasta 8 segundos de juego. Cada golpe cuerpo a cuerpo acertado desde que activaste el poder le resta 0,8 segundos. La pausa detiene ambos temporizadores.
+El recorrido y cada duelo empiezan con el poder listo. Cuando termina el efecto, la recarga dura hasta 8 segundos de juego. Cada golpe cuerpo a cuerpo acertado desde que activaste el poder le resta 0,8 segundos. La pausa detiene ambos temporizadores.
 
 | Titán | Poder | Efecto |
 | --- | --- | --- |
