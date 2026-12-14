@@ -35,6 +35,25 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         tap('enter')
         return readOnce&&p.hp===6&&p.ground&&scene==='play'
     }""")
+    for file in ('platforms','duels'):
+        results=page.evaluate((here / (file+'.js')).read_text())
+        assert len(results)==3 and all(item['scene']=='victory' for item in results), results
+        if file=='duels':
+            assert all(item['reflected'] and item['record']>=3 for item in results)
+        print(file, results)
+    assert page.evaluate('''()=>{
+        beginTrial(0);tap('k');update();pressed={}
+        const dash=p.dash>0&&p.inv>0
+        tap('escape');tap('i');tap('enter')
+        for(let i=0;i<10;i++)damage(p.x,true)
+        const safe=trial.immortal&&p.hp===8
+        tap('i')
+        for(let i=0;i<8;i++)damage(p.x,true)
+        const fell=scene==='dead'
+        tap('enter'); const retry=p.hp===8&&scene==='play'
+        tap('escape');tap('q');draw()
+        return dash&&safe&&fell&&retry&&scene==='title'&&!trial
+    }''')
     phone = browser.new_page(has_touch=True,viewport={'width':844,'height':390})
     phone.on('pageerror', lambda e: errors.append(str(e)))
     phone.context.set_offline(True)
@@ -46,6 +65,19 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     phone.locator('[data-k=w]').tap()
     phone.wait_for_function('p.y<575',timeout=2000)
     phone.wait_for_function("!keys.w&&p.ground",timeout=3000)
+    phone.evaluate("()=>{tap('escape');tap('q')}")
+    phone.touchscreen.tap(288,330)
+    phone.wait_for_function('trial&&trial.index===0')
+    phone.locator('[data-k=w]').tap()
+    phone.wait_for_function("!keys.w&&p.y<545")
+    phone.locator('[data-k=w]').tap()
+    phone.wait_for_function("p.wing>0")
+    phone.touchscreen.tap(686,32)
+    phone.wait_for_function("scene==='pause'")
+    phone.touchscreen.tap(427,245)
+    phone.wait_for_function("trial.index===3&&scene==='play'")
+    phone.locator('[data-k=l]').tap()
+    phone.wait_for_function("p.energy<100")
     assert not errors, errors
     browser.close()
     print('Dos finales, recuerdos, reintento y salto táctil correctos.')

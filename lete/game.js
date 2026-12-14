@@ -71,7 +71,7 @@ const zones = [
   },
   { name: 'El reloj del cielo', w: 1280, hue: gold, land: [[0, 590, 1280]] },
 ]
-const zone = () => zones[area]
+const zone = () => (trial ? trial.zone : zones[area])
 const intro = [
   'El encargo',
   'Mi madre recogía las últimas palabras de los muertos. Cuando el río se llevó su voz, encontré un hilo rojo entre sus labios.',
@@ -215,6 +215,10 @@ function room(i, x) {
     dash: 0,
     used: false,
     step: 0,
+    chain: 0,
+    chainTimer: 0,
+    wing: 0,
+    extra: true,
     safe: [x, 590],
   }
   cam = clamp(x - 640, 0, zone().w - 1280)
@@ -252,6 +256,7 @@ function room(i, x) {
   scene = 'play'
 }
 function start() {
+  trial = null
   memories.clear()
   bells = 0
   cleared = false
@@ -272,7 +277,16 @@ function burst(x, y, col, n = 13, v = 6) {
 function damage(x, pit = false) {
   if (scene !== 'play') return
   if (!pit && (p.inv || p.dash)) return
-  p.hp--
+  if (!trial?.immortal) p.hp--
+  if (trial) {
+    trial.combo = 0
+    p.rope = null
+    p.boost = 0
+    p.chain = 0
+    p.extra = true
+    p.used = false
+    p.floor = null
+  }
   p.inv = 79
   p.vy = -6
   p.vx = p.x < x ? -8 : 8
@@ -306,7 +320,13 @@ function interact() {
           p.hp = life()
           chime()
           read(
-            [name, words, 'Has recuperado un recuerdo. Tu vida máxima aumenta en uno.'],
+            [
+              name,
+              words,
+              memories.size === 1
+                ? 'Ganas un punto de vida y las Alas del Sueño. Pulsa salto dos veces para volar.'
+                : 'Has recuperado un recuerdo. Tu vida máxima aumenta en uno.',
+            ],
             () => (scene = 'play'),
           )
         },
@@ -368,14 +388,22 @@ function interact() {
 }
 function heroStep() {
   const d = Number(!!keys.d) - Number(!!keys.a)
-  for (let k of ['coyote', 'inv', 'wait', 'slash', 'buffer']) if (p[k]) p[k]--
+  for (let k of ['coyote', 'inv', 'wait', 'slash', 'buffer', 'chainTimer', 'wing']) if (p[k]) p[k]--
   if (p.ground) {
     p.coyote = 6
     p.used = false
+    p.extra = true
+    p.wing = 0
   }
   if (pressed.w) p.buffer = 7
   if (d && !p.dash && !p.slash) p.dir = d
-  if (p.buffer && p.coyote && !p.dash) {
+  if (p.buffer && (p.coyote || (memories.size && p.extra)) && !p.dash) {
+    if (!p.coyote) {
+      p.wing = 31
+      p.extra = false
+      note(988, 0.52)
+      burst(p.x, p.y, violet, 21)
+    }
     p.vy = -14.9
     p.ground = false
     p.coyote = p.buffer = 0
@@ -399,6 +427,8 @@ function heroStep() {
     p.vx += (d * 6.45 - p.vx) * 0.37
     p.vy = min(17, p.vy + 0.75)
     if ((pressed.j || keys.j) && !p.wait) {
+      p.chain = p.chainTimer ? (p.chain % 3) + 1 : 1
+      p.chainTimer = 43
       p.slash = 17
       p.wait = 25
       p.hit = new Set()
@@ -416,6 +446,10 @@ function heroStep() {
   }
   const prev = p.y
   p.y += p.vy
+  if (p.y < 121) {
+    p.y = 121
+    p.vy = max(0, p.vy)
+  }
   p.ground = false
   for (const [x, y, w] of zone().land) {
     if (p.vy >= 0 && prev <= y && p.y >= y && p.x > x - 8 && p.x < x + w + 8) {
@@ -441,7 +475,7 @@ function heroStep() {
       )
         continue
       p.hit.add(e)
-      e.hp--
+      e.hp = max(0, e.hp - (p.chain === 3 ? 2 : 1))
       e.hit = 9
       shake = 5
       freeze = 3
@@ -468,7 +502,10 @@ function heroStep() {
 function monsterStep(e) {
   const dx = p.x - e.x,
     dy = p.y - e.y
-  if (e.hit) e.hit--
+  if (e.hit) {
+    e.hit--
+    if (trial && e.hit > 3) return
+  }
   if (e.cool) e.cool--
   if (e.fly) {
     e.x = e.ox + sin(clock * 0.027 + e.phase) * 84
@@ -542,22 +579,31 @@ function update() {
   if (freeze) {
     freeze--
     if (pressed.w) p.buffer = 7
+    if (trial) for (const k of ['j', 'e', 'k', 'l']) if (pressed[k]) trial.queued[k] = true
     return
   }
   clock++
   fade = max(0, fade - 0.033)
   if (arrival) arrival--
   if (shake) shake--
-  heroStep()
+  if (trial) trialStep()
+  else heroStep()
   if (scene !== 'play') return
   foes = foes.filter((e) => e.hp > 0)
-  for (const e of foes) if (scene === 'play') monsterStep(e)
-  if (boss && scene === 'play') bossStep(boss)
+  for (const e of foes) if (scene === 'play' && (!trial || trial.active)) monsterStep(e)
+  if (boss && scene === 'play') trial ? trialBoss(boss) : bossStep(boss)
   for (const s of shots) {
+    if (trial && returnShot(s)) continue
+    if (!trial && parries(s)) {
+      s.t = 0
+      burst(s.x, s.y, ice)
+      note(1070, 0.39)
+      continue
+    }
     s.x += s.vx
     s.y += s.vy
     s.t--
-    if (hypot(p.x - s.x, p.y - 42 - s.y) < 30) {
+    if (s.t > 0 && hypot(p.x - s.x, p.y - 42 - s.y) < 30) {
       s.t = 0
       damage(s.x)
     }
@@ -571,7 +617,7 @@ function update() {
   }
   dust = dust.filter((a) => a.t > 0)
   shades = shades.filter((a) => --a.t > 0)
-  cam += (clamp(p.x - 640 + p.dir * 80, 0, zone().w - 1280) - cam) * 0.083
+  cam += (clamp(p.x - 640 + p.dir * (trial ? 134 : 80), 0, zone().w - 1280) - cam) * 0.083
 }
 // Ink, gilding and silhouettes
 function push(x = 0, y = 0, s = 1, h = s, r = 0) {
@@ -1018,7 +1064,7 @@ function warden(b) {
   art('M-2 -67L42 -78L31 -45L22 -52L16 -27L4 -38Z', ink)
   star(20, -59, 13, hue)
   glow(20, -59, 37, hue, 0.79)
-  push(54, 0, 1, 1, aim ? -0.28 : rush ? 1.17 : 0.28)
+  push(54, 0, 1, 1, trial ? lance : aim ? -0.28 : rush ? 1.17 : 0.28)
   line(0, 73, 0, -122, ink, 11)
   line(0, 73, 0, -122, gold, 4)
   art('M0 -88Q-32 -118 0 -173Q32 -119 0 -88Z', '#ad6c39', ink, 4)
@@ -1117,44 +1163,49 @@ function hud() {
 function world() {
   push(shake * (rnd() - 0.5), shake * (rnd() - 0.5))
   atmosphere()
+  if (trial) trialBackdrop()
   push(-cam, 0)
-  if (!area) {
-    monument(1170)
-    monument(152, true, bells !== 1)
-  }
-  if (area === 1) monument(2410, true, !!bells)
-  if (area === 2 && cleared) {
-    monument(640, true)
-    glow(640, 444, 180, gold, 0.5)
-  }
-  if (area !== 2) {
-    const x = area ? 98 : 2020
-    glow(x, 490, 103, zone().hue, 0.35)
-    text(area ? '‹  Atrio' : 'Jardín  ›', x, 425, 24, ivory, 'Templo', 2)
-    star(x, 513, 24 + sin(time * 0.071) * 6)
-  }
-  for (const tile of zone().land) ledge(...tile)
-  for (const [id, x, y, name] of whispers) {
-    if (id !== area || memories.has(name)) continue
-    push(x, y - 48 + sin(time * 0.053) * 6)
-    glow(0, 0, 66, ice, 0.7)
-    art('M0 -33C-34 -11 -21 19 0 25C21 19 34 -11 0 -33Z', '#124450ef', ice, 2)
-    star(0, -2, 18)
-    star(0, -47, 7 + sin(time * 0.083) * 3, gold)
-    pop()
+  if (trial) trialTerrain()
+  else {
+    if (!area) {
+      monument(1170)
+      monument(152, true, bells !== 1)
+    }
+    if (area === 1) monument(2410, true, !!bells)
+    if (area === 2 && cleared) {
+      monument(640, true)
+      glow(640, 444, 180, gold, 0.5)
+    }
+    if (area !== 2) {
+      const x = area ? 98 : 2020
+      glow(x, 490, 103, zone().hue, 0.35)
+      text(area ? '‹  Atrio' : 'Jardín  ›', x, 425, 24, ivory, 'Templo', 2)
+      star(x, 513, 24 + sin(time * 0.071) * 6)
+    }
+    for (const tile of zone().land) ledge(...tile)
+    for (const [id, x, y, name] of whispers) {
+      if (id !== area || memories.has(name)) continue
+      push(x, y - 48 + sin(time * 0.053) * 6)
+      glow(0, 0, 66, ice, 0.7)
+      art('M0 -33C-34 -11 -21 19 0 25C21 19 34 -11 0 -33Z', '#124450ef', ice, 2)
+      star(0, -2, 18)
+      star(0, -47, 7 + sin(time * 0.083) * 3, gold)
+      pop()
+    }
   }
   for (const e of foes) monster(e)
-  if (boss) warden(boss)
+  if (trial) trialActors()
+  else if (boss) warden(boss)
   for (const a of shades) {
     push()
     c.globalAlpha = a.t * 0.031
     lia(a.x, a.y, a.d, 1)
     pop()
   }
-  lia(p.x, p.y, p.dir, 1, p)
+  drawCourier()
   for (const s of shots) {
-    glow(s.x, s.y, 36, rose, 0.88)
-    oval(s.x, s.y, 9, 9, rose, ivory)
+    glow(s.x, s.y, 36, s.reflected ? ice : rose, 0.88)
+    oval(s.x, s.y, 9, 9, s.reflected ? ice : rose, ivory)
     star(s.x, s.y, 17)
   }
   for (const a of dust) {
@@ -1166,7 +1217,7 @@ function world() {
   pop()
   foreground()
   pop()
-  if (scene === 'play') hud()
+  if (scene === 'play') trial ? trialHud() : hud()
   if (fade > 0 && scene === 'play') rect(0, 0, 1280, 720, 'rgba(3,8,20,' + fade + ')')
 }
 function title() {
@@ -1183,11 +1234,12 @@ function title() {
   text('Ecos del Lete', 388, 284, 80, ivory, 'Templo', 1, 600)
   rule(388, 344, 260)
   text('Una voz aún recuerda tu nombre.', 388, 397, 25, '#d4f1f0', 'Georgia', 0.5, 400)
+  trialButton()
   const hot = sin(time * 0.04)
-  glow(388, 526, 140, gold, 0.09 + 0.025 * hot)
-  text('Descender', 388, 523, 31, ivory, 'Templo', 3)
-  for (const d of [-1, 1]) star(388 + d * (148 + hot * 4), 522, 12, gold)
-  text(touch ? 'Toca para comenzar' : 'Intro  /  Clic', 388, 570, 17, '#cfe1e0', 'Georgia', 1, 400)
+  glow(388, 486, 140, gold, 0.09 + 0.025 * hot)
+  text('Descender', 388, 484, 29, ivory, 'Templo', 3)
+  for (const d of [-1, 1]) star(388 + d * (148 + hot * 4), 484, 12, gold)
+  text(touch ? 'Campaña' : 'Campaña   ·   Intro', 388, 521, 17, '#cfe1e0', 'Georgia', 1, 400)
 }
 function words(s, y) {
   c.font = '400 25px Georgia'
@@ -1272,6 +1324,7 @@ function overlay() {
         'Georgia',
       )
     }
+    if (!dead) text(touch ? 'Volver al título' : 'Q   ·   Volver al título', 640, 481, 20, ice, 'Georgia')
     text((dead ? 'Reintentar' : 'Continuar') + (touch ? '' : '   ·   Intro'), 640, 534, 25, gold)
   }
 }
@@ -1280,7 +1333,7 @@ function draw() {
   if (scene === 'title') title()
   else {
     world()
-    if (scene !== 'play') overlay()
+    if (scene !== 'play') trial ? trialMenu() : overlay()
   }
 }
 function tap(k) {
@@ -1292,7 +1345,9 @@ function tap(k) {
     return
   }
   const ok = ['enter', 'e', 'w', 'j'].includes(k)
+  if (trial && trialKey(k, ok)) return
   if (scene === 'title') {
+    if (k === 't') return beginTrial(0)
     if (ok) start()
     return
   }
@@ -1308,6 +1363,10 @@ function tap(k) {
     return
   }
   if (scene === 'pause') {
+    if (!trial && k === 'q') {
+      quitTrial()
+      return
+    }
     if (ok || k === 'escape') scene = 'play'
     return
   }
@@ -1344,7 +1403,30 @@ const alias = (k) =>
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return
   const k = alias(e.key.toLowerCase())
-  if (['a', 'd', 'w', 'j', 'k', 'e', 'enter', 'escape', 'm'].includes(k)) {
+  if (
+    [
+      'a',
+      'd',
+      'w',
+      'j',
+      'k',
+      'e',
+      'l',
+      'enter',
+      'escape',
+      'm',
+      't',
+      'r',
+      'i',
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      'q',
+    ].includes(k)
+  ) {
     e.preventDefault()
     if (!e.repeat) tap(k)
   }
@@ -1360,13 +1442,16 @@ canvas.onpointerdown = (e) => {
   const box = canvas.getBoundingClientRect(),
     x = ((e.clientX - box.left) * 1280) / box.width,
     y = ((e.clientY - box.top) * 720) / box.height
+  if (scene === 'title' && x >= 110 && x <= 666 && y >= 550 && y <= 671) return tap('t')
+  if (trial && scene !== 'play') return trialPointer(x, y)
+  if (scene === 'pause' && y > 454 && y < 513) return tap('q')
   if (scene === 'choose') {
     if (y > 395 && y < 520) {
       choice = x < 640 ? 0 : 1
       tap('e')
     }
   } else if (scene !== 'play') tap('enter')
-  else if (x > 1170 && y < 99) tap('escape')
+  else if (x > (trial ? 1010 : 1170) && y < 99) tap('escape')
   else tap('e')
 }
 for (const button of document.querySelectorAll('button')) {
@@ -1392,6 +1477,7 @@ function frame(t) {
     delta -= 1000 / 60
   }
   document.body.classList.toggle('touch', touch && scene === 'play')
+  if (touch && trial) updateTouch()
   draw()
   music()
   requestAnimationFrame(frame)
@@ -1399,6 +1485,12 @@ function frame(t) {
 Promise.all([...bg.map((i) => i.decode()), document.fonts.load('600 23px Templo')])
   .then(() => {
     scene = 'title'
+    if (
+      location.hash === '#prueba' ||
+      location.pathname.endsWith('/prueba/') ||
+      location.search === '?prueba'
+    )
+      beginTrial(0)
     requestAnimationFrame(frame)
   })
   .catch(() => {
