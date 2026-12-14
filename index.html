@@ -67,7 +67,7 @@
     }
   </style>
   <canvas width="960" height="540" aria-label="Titanomaquia, elige un titán con 1, 2 o 3"></canvas>
-  <footer>A D / ← → mover　·　Espacio saltar ×2　·　J atacar　·　K esquivar　·　L poder　·　P pausa</footer>
+  <footer>A D / ← → mover　·　Espacio saltar　·　J atacar　·　K esquivar　·　L poder　·　P pausa</footer>
   <nav>
     <button data-k="a">◀</button><button data-k="d">▶</button><button data-k="l">Poder</button
     ><button data-k="k">Esq.</button><button data-k=" ">Salto</button><button data-k="j">Golpe</button>
@@ -177,8 +177,250 @@
     }
     // Keep map and loot randomness independent of particles and animation.
     let run, rolls, decision
+    // Side rooms keep their own arena state. The route and its enemies wait outside.
+    let chamber = null,
+      junction = null
+    const champions = [
+      { name: 'Hidra', place: 'LA CISTERNA', color: '#63ffd9', hint: 'Esquiva la triple descarga' },
+      { name: 'Talos', place: 'EL CRISOL', color: '#ff9a51', hint: 'Salta las ondas de choque' },
+    ]
+    const merchants = [
+      {
+        name: 'Caronte',
+        item: 'Moneda de Estigia',
+        effect: 'Cura 3 por victoria',
+        key: 'ferry',
+        color: '#66e0db',
+      },
+      { name: 'Hécate', item: 'Ascua lunar', effect: '+2 daño al golpear', key: 'moon', color: '#e4adff' },
+    ]
+    const legends = [
+      {
+        name: 'Corona solar',
+        effect: '+8 daño al golpear',
+        curse: 'Recibes +5 de daño',
+        key: 'crown',
+        icon: 'orb',
+      },
+      {
+        name: 'Alas de Ícaro',
+        effect: 'Triple salto y +20 alcance',
+        curse: 'Curación a la mitad',
+        key: 'icarus',
+        icon: 'wing',
+      },
+      {
+        name: 'Égida de ónice',
+        effect: 'Bloquea 1 de 3 ataques',
+        curse: 'Esquiva más lenta',
+        key: 'aegis',
+        icon: 'shield',
+      },
+      {
+        name: 'Ojo del caos',
+        effect: 'Cada 4.º golpe hace ×3',
+        curse: 'Poder tarda +4 s',
+        key: 'chaos',
+        icon: 'echo',
+      },
+    ]
+    function afflicted(key) {
+      return run?.curses.includes(key)
+    }
+    function maxJumps() {
+      return hero.icarus ? 3 : 2
+    }
+    function dashTime() {
+      return (hero.quick ? 34 : 48) + (afflicted('aegis') ? 22 : 0)
+    }
+    function powerTime() {
+      return recharge + (afflicted('chaos') ? 240 : 0)
+    }
+    function forksFor(seed) {
+      // These picks do not advance the V5 map or chest generator.
+      const pool = legends.slice()
+      const take = (bit) => pool.splice((seed >>> bit) % pool.length, 1)[0]
+      const first = (seed >>> 5) & 1
+      return [905, 2090].map((x, i) => {
+        const prizes = [take(8 + i * 4), take(16 + i * 4)]
+        return {
+          x,
+          champion: champions[first ^ i],
+          merchant: merchants[((seed >>> 2) & 1) ^ i],
+          prizes,
+          used: false,
+        }
+      })
+    }
+    function openBranch(fork) {
+      fork.used = true
+      junction = fork
+      branchMenu('fork')
+    }
+    function branchMenu(view) {
+      held.clear()
+      powerButton.textContent = 'Poder'
+      mode = 'gift'
+      decision = view
+      focus = 0
+      junction.warning = ''
+      beep(440)
+    }
+    function resumeRoute(message) {
+      held.clear()
+      hero.inv = Math.max(hero.inv, 55)
+      mode = 'play'
+      announce(message)
+      junction = null
+    }
+    function enterChamber() {
+      chamber = { route, platforms, x: hero.x, y: hero.y, frame, champion: junction.champion }
+      resetFight([
+        [0, 223, 480],
+        [45, 160, 91],
+        [344, 160, 91],
+        [192, 109, 96],
+      ])
+      boss.max = boss.hp = chamber.champion === champions[0] ? 148 : 184
+      boss.x = 360
+      hero.inv = 35
+      held.clear()
+    }
+    function leaveChamber(message) {
+      const old = chamber
+      chamber = null
+      resetFight(old.platforms)
+      route = old.route
+      frame = old.frame
+      hero.x = old.x
+      hero.y = old.y
+      resumeRoute(message)
+    }
+    function shopGoods() {
+      const m = junction.merchant,
+        curse = run.curses[0]
+      return [
+        {
+          name: 'Ambrosía',
+          line: 'Recupera hasta ' + (afflicted('icarus') ? 15 : 30),
+          note: 'de vida',
+          cost: 7,
+          icon: 'heart',
+          apply: () => heal(30),
+        },
+        curse
+          ? {
+              name: 'Purificación',
+              line: 'Quita la maldición de',
+              note: legends.find((l) => l.key === curse).name,
+              cost: 12,
+              icon: 'orb',
+              apply: () => run.curses.shift(),
+            }
+          : hero[m.key]
+            ? {
+                name: 'Vigor',
+                line: '+12 de vida máxima',
+                note: 'Recupera hasta 12',
+                cost: 10,
+                icon: 'shield',
+                apply: () => {
+                  hero.max += 12
+                  heal(12)
+                  run.goods.push('Vigor')
+                },
+              }
+            : {
+                name: m.item,
+                line: m.effect,
+                note: 'Dura todo el intento',
+                cost: 10,
+                icon: 'echo',
+                apply: () => {
+                  hero[m.key] = true
+                  run.goods.push(m.item)
+                },
+              },
+      ]
+    }
+    function selectBranch(n) {
+      if (decision === 'fork') {
+        if (n === 0) branchMenu('market')
+        if (n === 1) enterChamber()
+        if (n === 2) resumeRoute('Sigue el camino de los sellos')
+      } else if (decision === 'market') {
+        if (n === 2) {
+          if (junction.final) resumeRoute('Buen viaje, titán')
+          else branchMenu('fork')
+          return
+        }
+        const item = shopGoods()[n]
+        if (run.coins < item.cost || (!n && hero.hp === hero.max)) {
+          junction.warning =
+            run.coins < item.cost ? 'No tienes suficientes óbolos' : 'Tu vida ya está al máximo'
+          beep(70)
+          return
+        }
+        run.coins -= item.cost
+        item.apply()
+        sound(900, 0.4, 0.12, 'sine', 1800)
+        resumeRoute(item.name + '  ·  −' + item.cost + ' óbolos')
+      } else if (decision === 'legend') {
+        if (n === 2) {
+          run.coins += 10
+          leaveChamber('Tesoro sin maldición  ·  +10 óbolos')
+          return
+        }
+        const item = junction.prizes[n]
+        run.treasures.push(item)
+        run.curses.push(item.key)
+        hero[item.key] = true
+        if (item.key === 'icarus') hero.reach += 20
+        leaveChamber(item.name + '  ·  ' + item.curse)
+      }
+    }
+    function updateChampion(h, b) {
+      const hydra = chamber.champion === champions[0]
+      b.rage = b.hp <= b.max / 2
+      b.dir = Math.sign(h.x - b.x) || b.dir
+      const dx = Math.abs(b.x - h.x)
+      const period = hydra ? 100 : 111
+      const t = (frame + period - 62) % period
+      b.charge = t
+      b.wind = t >= period - 30
+      b.cast = t < 14
+      b.run = !b.wind && !b.cast && !b.inv && dx > (hydra ? 72 : 42)
+      if (b.run) b.x += b.dir * (hydra ? 1.18 : 1.55)
+      if (hydra && dx < 60 && !b.wind && !b.cast) b.x = Math.max(32, Math.min(448, b.x - b.dir * 0.85))
+      if (dx < 29 && !h.dash) b.x = Math.max(22, Math.min(458, b.x - b.dir * 2))
+      if (hydra) {
+        b.y = 210 + sin(frame * 0.05) * 12
+        if (t === 0) {
+          for (let a of [-0.42, 0, 0.42]) fireAt(b, a, 2.8)
+          sound(420, 0.32, 0.13, 'triangle', 72)
+        }
+        if (t === 43) eruption(h.x, 223, b.rage ? 24 : 36)
+        if (b.rage && t === 25) fireAt(b, 0, 3.8)
+      } else {
+        if (t === 0) {
+          for (let d of [-1, 1]) shots.push({ x: b.x, y: 211, vx: 4 * d, vy: 0 })
+          shake = 5
+          sound(120, 0.6, 0.35, 'triangle', 24)
+          if (dx < 54 && h.y > 185) hurt(19)
+        }
+        if (t === 43) {
+          eruption(h.x, 223, 32)
+          if (b.rage) for (let d of [-1, 1]) eruption(h.x + 65 * d, 223, 32)
+        }
+      }
+    }
+    function sharedSeed() {
+      const code = location.hash.slice(1)
+      if (/^[0-9a-f]{8}$/i.test(code)) return parseInt(code, 16)
+    }
     function newRun(seed) {
-      const code = seed ?? crypto.getRandomValues(new Uint32Array(1))[0]
+      chamber = junction = null
+      const code = seed ?? sharedSeed() ?? crypto.getRandomValues(new Uint32Array(1))[0]
       let state = code >>> 0
       rolls = () => {
         state = (Math.imul(state, 1664525) + 1013904223) >>> 0
@@ -188,6 +430,13 @@
         seed: code,
         code: code.toString(16).toUpperCase().padStart(8, '0'),
         items: [],
+        coins: 0,
+        goods: [],
+        treasures: [],
+        curses: [],
+        minis: 0,
+        blocks: 0,
+        hitCount: 0,
         kills: 0,
         seals: 0,
         rooms: [],
@@ -295,6 +544,7 @@
       else enemies.push(enemy(1112, 129, 'wing', 1090, 1160))
       route = {
         camera: 0,
+        forks: forksFor(run.seed),
         enemies,
         guards: enemies.filter((e) => e.kind === 'guard'),
         chests: [
@@ -320,7 +570,7 @@
       platforms.sort((a, b) => a[1] - b[1])
     }
     function heal(n) {
-      hero.hp = Math.min(hero.max, hero.hp + n)
+      hero.hp = Math.min(hero.max, hero.hp + (afflicted('icarus') ? Math.ceil(n / 2) : n))
     }
     function sacrifice(n) {
       hero.max -= n
@@ -397,7 +647,14 @@
       choices = [
         drawFrom(safe),
         risk.length ? sample(risk) : drawFrom(safe),
-        ['Néctar', 'Recupera hasta', value + ' de vida', 'Sin reliquia', () => heal(value), 'heart'],
+        [
+          'Néctar',
+          'Recupera hasta',
+          (afflicted('icarus') ? Math.ceil(value / 2) : value) + ' de vida',
+          'Sin reliquia',
+          () => heal(value),
+          'heart',
+        ],
       ]
       decision = source
       mode = 'gift'
@@ -458,7 +715,7 @@
       if (r.timer) r.timer--
       if (h.y > 242) {
         h.hp = Math.max(0, h.hp - 14)
-        Object.assign(h, { x: r.safe, y: 223, inv: 80, dash: 0, vy: 0, jumps: 2 })
+        Object.assign(h, { x: r.safe, y: 223, inv: 80, dash: 0, vy: 0, jumps: maxJumps() })
         echoes = []
         shake = 3
         beep(70)
@@ -479,12 +736,21 @@
         r.hint = true
         announce('Salta dos veces para cruzar la lava', 125)
       }
+      const fork = r.forks.find((f) => !f.used && h.x >= f.x)
+      if (fork && h.vy === 0 && platforms.some(([x, y, w]) => h.y === y && h.x >= x && h.x <= x + w))
+        return openBranch(fork)
       for (const chest of r.chests) {
         if (chest.open || (chest.type === 'secret' && r.hidden)) continue
         if (Math.abs(h.x - chest.x) < 20 && Math.abs(h.y - chest.y) < 16) return openChest(chest)
       }
       if (h.x >= gateX - 18 && h.y === 223) {
         if (!remaining().length) {
+          if (!r.finalShop && run.coins >= 7) {
+            r.finalShop = true
+            junction = { final: true, merchant: merchants[1] }
+            branchMenu('market')
+            return
+          }
           r.transition = 45
           sound(210, 1, 0.28, 'sine', 820)
           return
@@ -601,7 +867,7 @@
         target: foe?.x ?? hero.x,
         base: route ? foe?.y : 223,
       }
-      cooldown = recharge
+      cooldown = powerTime()
       hero.chargeHits = route ? 3 : 0
       burst(hero.x, hero.y - 18, cast[id][1], 18)
       const tone = [96, 392, 523][id]
@@ -612,11 +878,18 @@
     function damageEnemy(b, amount, melee = false) {
       if (!b.hp) return
       if (melee) {
+        if (hero.crown) amount += 8
+        if (hero.moon) amount += 2
         if (hero.echo && combo % 3 === 2) amount += 12
         if (hero.sun && hero.hp < hero.max * 0.5) amount += 7
         if (hero.riposte && hero.counter) {
           amount += 15
           hero.counter = 0
+        }
+        if (hero.chaos && ++run.hitCount % 4 === 0) {
+          amount *= 3
+          burst(b.x, b.y - 22, gold, 36)
+          sound(1220, 0.38, 0.15, 'sine', 300)
         }
       } else if (hero.eclipse) amount += 24
       b.hp = Math.max(0, b.hp - amount)
@@ -634,6 +907,12 @@
       freeze = melee && hero.style !== 2 ? 2 : 4
       if (!b.hp) {
         run.kills++
+        if (route) run.coins += b.kind === 'guard' ? 7 : 3
+        if (chamber) {
+          run.coins += 6
+          run.minis++
+        }
+        if (hero.ferry) heal(3)
         if (hero.siphon) heal(4)
       }
       if (!b.hp && route) {
@@ -685,6 +964,7 @@
     }
     function select(n, replaySeed) {
       if (mode === 'win' || mode === 'lost') {
+        chamber = junction = null
         mode = 'menu'
         route = null
         return
@@ -697,6 +977,7 @@
         let [, , , max, power, delay, speed, reach] = cast[n]
         hero = { max, hp: max, power, delay, speed, reach }
       } else if (mode === 'gift') {
+        if (junction) return selectBranch(n)
         const reward = choices[n]
         reward[4]()
         if (relics.includes(reward)) run.items.push(reward)
@@ -711,13 +992,13 @@
       resetFight()
       if (!level) startRoute()
     }
-    function resetFight() {
+    function resetFight(arena) {
       route = null
       Object.assign(hero, {
         x: 65,
         y: 223,
         vy: 0,
-        jumps: 2,
+        jumps: maxJumps(),
         dir: 1,
         inv: 0,
         cd: 0,
@@ -744,7 +1025,7 @@
       shots = []
       marks = []
       dust = []
-      platforms = [
+      platforms = arena ?? [
         [0, 223, 480],
         [45 + rolls() * 55, 165, 83],
         [304 + rolls() * 50, 165, 84],
@@ -784,7 +1065,7 @@
       }
       if (k === 'k' && !hero.rest) {
         hero.dash = 10
-        hero.rest = hero.quick ? 34 : 48
+        hero.rest = dashTime()
         hero.counter = 37
         hero.inv = Math.max(15, hero.inv)
         beep(150)
@@ -848,11 +1129,20 @@
     }
     function hurt(amount = 18 + level * 2) {
       if (hero.inv || endTime || (spell && id === 0)) return
+      if (hero.aegis && ++run.blocks % 3 === 0) {
+        hero.inv = 34
+        burst(hero.x, hero.y - 18, gold)
+        beep(680)
+        return
+      }
       shake = 5
       freeze = 3
       hero.hurt = 12
       combo = comboTime = 0
-      hero.hp = Math.max(0, hero.hp - amount - (hero.fragile ? 4 : 0) + (hero.armor || 0))
+      hero.hp = Math.max(
+        0,
+        hero.hp - amount - (afflicted('crown') ? 5 : 0) - (hero.fragile ? 4 : 0) + (hero.armor || 0),
+      )
       hero.inv = 40
       burst(hero.x, hero.y - 16, '#ff4960')
       beep(70)
@@ -888,6 +1178,7 @@
       if (endTime) {
         if (!--endTime) {
           if (!hero.hp) mode = 'lost'
+          else if (chamber) branchMenu('legend')
           else if (level === 2) mode = 'win'
           else offer('boss')
           if (hero.hp) beep(680)
@@ -916,7 +1207,7 @@
           if (h.vy > 4) burst(h.x, y - 1, '#eab489', 6)
           h.y = y
           h.vy = 0
-          h.jumps = 2
+          h.jumps = maxJumps()
         }
       h.y += h.vy
       if (route && h.y < 68) {
@@ -924,7 +1215,8 @@
         h.vy = 0
       }
       let dx = h.x - b.x
-      if (!route && !stopped) {
+      if (chamber && !stopped) updateChampion(h, b)
+      else if (!route && !stopped) {
         b.dir = Math.sign(dx) || 1
         const period = 85 - level * 10
         b.charge = (frame + period - 46) % period
@@ -967,6 +1259,7 @@
           b.x = Math.max(15, Math.min(465, b.x - b.dir * 2))
         if (level === 2) b.y = 195 + 28 * Math.cos(frame / 36)
       }
+      if (endTime) return
       const foe = route ? nearest(h.reach + 12, 44) : b
       dx = foe ? h.x - foe.x : Infinity
       if (held.has('j') && !h.cd && !h.dash) {
@@ -989,8 +1282,8 @@
         return
       }
       if (stopped || endTime) return
-      if (b.cast && b.charge === 2 && Math.abs(dx) < 47 && Math.abs(h.y - b.y) < 35) hurt()
-      if (b.charge === 0) {
+      if (!chamber && b.cast && b.charge === 2 && Math.abs(dx) < 47 && Math.abs(h.y - b.y) < 35) hurt()
+      if (!chamber && b.charge === 0) {
         sound(100, 0.27, 0.12, 'sawtooth', 45)
         if (level === 2) for (let offset of [-80, 0, 80]) marks.push({ x: h.x + offset, t: 40 })
         else
@@ -1854,7 +2147,7 @@
       const a = cast[id][1],
         ready = !cooldown && !hero.chargeHits,
         live = !!spell
-      const ratio = live ? 1 - spell.age / powerDuration() : 1 - cooldown / recharge
+      const ratio = live ? 1 - spell.age / powerDuration() : 1 - cooldown / powerTime()
       const text = live
         ? 'Activo'
         : ready
@@ -2088,7 +2381,11 @@
       }
       rule(240, 237, 170)
       label(powers[focus].hint, 240, 251, 10, white, serif)
-      label('Nueva ruta en cada intento   ·   1, 2, 3 o toca una carta', 240, 264, 8, gold, serif)
+      const routeHint =
+        sharedSeed() === undefined
+          ? 'Nueva ruta en cada intento'
+          : 'Semilla ' + location.hash.slice(1).toUpperCase()
+      label(routeHint + '   ·   1, 2, 3 o toca una carta', 240, 264, 8, gold, serif)
     }
     // The distant skyline, colonnades and foreground use different scroll speeds.
     function routeScenery() {
@@ -2373,6 +2670,7 @@
       label(zone, 238, 257, 10, gold, serif)
       const map = (x) => 325 + (x * 135) / worldWidth
       line(325, 254, 460, 254, 1, brass)
+      for (const f of r.forks) if (!f.used) coin(map(f.x), 254, 3)
       for (let g of r.guards) if (g.hp) gem(map(g.x), 254, 3.6, gold)
       gem(map(gateX), 254, 4, live.length ? '#ff6e52' : '#70ffcf')
       gem(map(hero.x), 254, 5, white)
@@ -2401,7 +2699,7 @@
         [boss, 3 + level, -1],
       ]) {
         if (route && d < 0) continue
-        let col = cast[n][1],
+        let col = chamber && d < 0 ? chamber.champion.color : cast[n][1],
           x = d > 0 ? 0 : 480
         c.save()
         c.translate(x, 0)
@@ -2421,10 +2719,17 @@
         gem(20, 21, 4, white)
         if (d > 0) {
           box(31, 28, 64, 2, dark)
-          box(31, 28, 64 * (1 - hero.rest / (hero.quick ? 34 : 48)), 1.5, hero.rest ? brass : gold)
+          box(31, 28, 64 * (1 - hero.rest / dashTime()), 1.5, hero.rest ? brass : gold)
         }
         c.restore()
-        label(cast[n][0], x + d * 60, 14, 10.5, white, serif)
+        label(
+          chamber && d < 0 ? chamber.champion.name.toUpperCase() : cast[n][0],
+          x + d * 60,
+          14,
+          10.5,
+          white,
+          serif,
+        )
         label(o.hp + ' / ' + o.max, x + d * 174, 14, 8, gold)
       }
       gem(240, 19, 14, brass)
@@ -2440,12 +2745,39 @@
         c.restore()
       }
       powerHud()
+      if (route) {
+        coin(118, 30, 3.2)
+        label(String(run.coins), 133, 33, 8, gold)
+      }
+      if (run.curses.length)
+        label(
+          (run.curses.length === 1 ? 'MALDICIÓN' : 'MALDICIONES') + ' ×' + run.curses.length,
+          190,
+          34,
+          7,
+          '#ff99b9',
+          serif,
+        )
+      if (hero.aegis)
+        for (let k = 0; k < 3; k++) gem(13 + 7 * k, 35, 2.4, k <= run.blocks % 3 ? '#7ceaff' : brass)
+      if (hero.chaos)
+        for (let k = 0; k < 4; k++) gem(41 + 7 * k, 35, 2.4, k <= run.hitCount % 4 ? gold : brass)
+      if (chamber && boss.wind) label(chamber.champion.hint, 240, 54, 10, white, serif)
       if (!route && boss.rage) label('FURIA', 419, 36, 9, '#ffb56e', serif)
       if (route) {
         routeHud()
         return
       }
-      label(['EL ATRIO DE ARES', 'LA CORTE ABISAL', 'EL TRONO DEL RAYO'][level], 240, 257, 9, gold, serif)
+      label(
+        chamber
+          ? chamber.champion.place
+          : ['EL ATRIO DE ARES', 'LA CORTE ABISAL', 'EL TRONO DEL RAYO'][level],
+        240,
+        257,
+        9,
+        gold,
+        serif,
+      )
       rule(151, 254, 12)
       rule(329, 254, 12)
     }
@@ -2514,6 +2846,301 @@
         gem(0, 0, 3, gold)
       }
       c.restore()
+    }
+    function coin(x, y, r) {
+      oval(x, y, r, r, '#ba652c')
+      oval(x, y - 0.8, r * 0.92, r * 0.92, gold)
+      gem(x, y - 0.8, r * 0.55, brass)
+      gem(x, y - 0.8, r * 0.32, white)
+    }
+    function chamberSky() {
+      const cold = chamber.champion === champions[0],
+        a = cold ? '#38ffd9' : '#ff793d'
+      box(
+        -10,
+        -10,
+        500,
+        290,
+        grad(0, 227, '#070719', cold ? '#162950' : '#541332', cold ? '#19625c' : '#993719', '#0d0a1d'),
+      )
+      glow(240, 118, 146, a + '5a')
+      for (let j = 0; j < 4; j++) ring(240, 119, 72 + j * 6, a + '58')
+      for (let j = 0; j < 24; j++) {
+        let angle = (j * PI) / 12 + frame * 0.002
+        gem(240 + 84 * cos(angle), 119 + 84 * sin(angle), j % 3 ? 1.5 : 3, gold)
+      }
+      for (let d of [-1, 1]) {
+        c.save()
+        c.translate(240, 0)
+        c.scale(d, 1)
+        for (let j = 0; j < 3; j++) {
+          const x = 127 + j * 44
+          box(x, 0, 25, 226, '#140c22')
+          for (let k = 0; k < 4; k++) box(x + 3 + k * 6, 0, 2, 226, '#301936')
+          box(x, 0, 1.5, 220, a + '77')
+          const u = x + 27
+          box(u, 0, 14, 221, grad(0, 220, '#0b0c1e', a + '52', a + '9c'))
+          for (let k = 0; k < 11; k++) box(u + 2 + ((k * 7) % 11), (k * 23 + frame * 1.6) % 220, 0.65, 9, a)
+          for (let k = 0; k < 5; k++) box(x - 3, 43 + k * 3, 31, 2, brass)
+        }
+        for (let j = 0; j < 38; j++) {
+          let x = 32 + j * 6,
+            y = 19 + 49 * sin((j * PI) / 38)
+          line(x, y, x + 6, y + 4 * cos((j * PI) / 38), 2, dark)
+          if (j % 2 === 0) box(x, y, 2, 1, brass)
+        }
+        c.restore()
+      }
+      for (let j = 0; j < 70; j++) {
+        let x = (j * 107) % 480,
+          y = 223 - ((j * 41 + tick * 0.38) % 195)
+        if (cold) ring(x, y, 1 + (j % 3), a + '60')
+        else gem(x, y, 1.4, a + 'a0')
+      }
+      for (let j = 0; j < 2; j++)
+        for (let x = 0; x < 480; x += 2) {
+          let y = 200 + j * 10 + sin(x * 0.09 + frame * 0.04 + j) * 3
+          box(x, y, 2, 30, j ? '#150d22' : '#130d2399')
+          box(x, y, 2, 0.8, a + '91')
+        }
+    }
+    function championSprite(type, x, y, dir, o = {}) {
+      c.save()
+      c.translate(x, y)
+      c.scale(dir, 1)
+      if (o.hp === undefined) c.scale(0.86, 0.86)
+      const t = o.hp ? frame : tick
+      const color = type.color
+      glow(0, -29, 46, color + '88')
+      if (o.inv > 4) c.filter = 'brightness(1.9)'
+      if (type === champions[0]) {
+        // Three independent necks converge at the luminous core.
+        for (let j of [-1, 1, 0]) {
+          const reach = (o.cast ? 12 : 0) + sin(t * 0.067 + j) * 4
+          let u = j * 22 + reach,
+            v = -59 + Math.abs(j) * 18 + 4 * sin(t * 0.086 + j)
+          for (let k = 0; k <= 11; k++) {
+            const q = k / 11,
+              w = -7 + q * (u + 7) - sin(q * PI) * 7,
+              z = -6 + q * (v + 6)
+            oval(w, z, 7 - k * 0.25, 5.5, dark)
+            oval(w + 0.6, z, 5.7 - k * 0.23, 4.2, k % 2 ? '#155169' : '#226d73')
+            line(w + 2, z - 2, w + 4, z + 1, 0.9, '#69dfbf')
+            if (k % 2 === 0) poly('#51c6b8', w - 2, z, w - 9, z - 6, w - 5, z + 2)
+          }
+          c.save()
+          c.translate(u, v)
+          poly('#193949', -6, 3, -7, -5, -11, -11, -2, -8, 3, -7, 7, -4, 14, -3, 13, 3, 7, 5, -2, 7)
+          poly('#56dfb7', -6, -3, -9, -10, 2, -5, 13, -3, 11, -1, 2, -2)
+          poly(gold, -6, -5, -10, -14, -2, -6)
+          poly(dark, 3, 1, 15, 0, 13, 4, 5, 4)
+          poly(white, 10, 1, 12, 1, 11, 4)
+          box(2, -4, 4, 1.5, o.wind ? '#ff5159' : gold)
+          if (o.wind) glow(12, 1, 11, '#ff3344')
+          c.restore()
+        }
+        oval(-3, -8, 22, 10, '#0c2236')
+        for (let i = 0; i < 5; i++) gem(-18 + i * 7, -9, 5, '#32877d')
+      } else {
+        let lift = o.wind ? 12 : 0,
+          walk = o.run ? sin(t * 0.21) * 5 : 0
+        for (let d of [-1, 1]) {
+          const u = d * 10 + d * walk
+          line(d * 7, -25, u, -4, 11, dark)
+          line(d * 7, -25, u, -4, 8, '#925033')
+          gem(u, -11, 5, gold)
+          box(u - 5, -5, 13, 5, dark)
+          let ax = d * 23 + (o.cast ? 12 : 0),
+            ay = -19 - lift * 2
+          line(d * 15, -40, ax, ay, 10, dark)
+          line(d * 15, -40, ax, ay, 7, brass)
+          gem(ax, ay, 8, gold)
+          gem(ax, ay, 6, '#652d27')
+          if (o.wind) glow(ax, ay, 20, '#ff643e')
+        }
+        poly(dark, -21, -48, 20, -48, 11, -16, -11, -16)
+        poly('#98482a', -19, -46, 17, -46, 8, -20, -9, -20)
+        for (let j = 0; j < 3; j++) {
+          line(-15 + j, -44 + j * 6, 0, -36 + j * 6, 1.6, gold)
+          line(15 - j, -44 + j * 6, 0, -36 + j * 6, 1.6, brass)
+        }
+        for (let d of [-1, 1]) {
+          gem(d * 17, -43, 9, brass)
+          gem(d * 17, -44, 7, gold)
+          gem(d * 17, -43, 5, '#854025')
+          poly(gold, 0, -56, d * 14, -61, d * 17, -72, d * 16, -56, d * 5, -50)
+        }
+        gem(0, -54, 10, dark)
+        gem(0, -55, 8, brass)
+        box(-5, -56, 12, 4, dark)
+        box(-3, -55, 10, 1.5, white)
+      }
+      gem(0, -24, 8, dark)
+      gem(0, -24, 6, color)
+      gem(0, -24, 3, white)
+      if (o.wind) gem(0, -78, 4, '#ff5147')
+      c.restore()
+    }
+    function merchantSprite(m) {
+      const a = m.color
+      glow(0, -26, 47, a + 'ab')
+      poly(dark, -24, 0, -16, -36, -8, -57, 0, -62, 13, -54, 18, -22, 24, 0)
+      poly('#342342', -17, -2, -12, -36, 0, -55, 11, -34, 18, -2)
+      poly(dark, -11, -32, -9, -47, 0, -55, 10, -44, 12, -32, 0, -24)
+      for (let d of [-1, 1]) {
+        line(0, -27, 14 * d, -35, 1.5, gold)
+        line(0, -27, 10 * d, -5, 1.2, a)
+        box(d * 4 - 2, -41, 3, 1.5, a)
+        if (m === merchants[1]) poly(gold, 0, -53, d * 15, -66, d * 10, -54, 0, -49)
+      }
+      gem(0, -25, 4, a)
+      box(-29, -10, 58, 11, '#431e32')
+      box(-30, -12, 60, 3, brass)
+      for (let j = 0; j < 5; j++) coin(-19 + j * 8, -13 - (j % 2) * 4, 4)
+      line(21, -11, 21, -57, 2, brass)
+      gem(21, -56, 6, a)
+      gem(21, -56, 3, white)
+    }
+    function branchScreen() {
+      const { merchant: m, champion: b } = junction
+      const market = decision === 'market',
+        legend = decision === 'legend'
+      const header = market ? 'BAZAR DE ' + m.name.toUpperCase() : legend ? 'TESORO MALDITO' : 'ENCRUCIJADA'
+      const hint = market
+        ? 'Puedes comprar un artículo.'
+        : legend
+          ? 'La maldición dura hasta que la purifiques.'
+          : 'Elige un desvío o continúa por el Tártaro.'
+      const cards = market
+        ? [
+            ...shopGoods(),
+            {
+              name: 'Salir',
+              line: junction.final ? 'Avanza hacia Ares' : 'Vuelve a elegir',
+              note: 'sin comprar',
+              tag: 'Sin coste',
+              icon: 'wing',
+            },
+          ]
+        : legend
+          ? [
+              ...junction.prizes.map((l) => ({
+                name: l.name,
+                line: l.effect,
+                note: 'Maldición',
+                tag: l.curse,
+                icon: l.icon,
+              })),
+              {
+                name: 'Óbolos',
+                line: 'Recibe 10 óbolos',
+                note: 'Sin objeto',
+                tag: 'Sin maldición',
+                icon: 'coin',
+              },
+            ]
+          : [
+              {
+                name: m.name,
+                line: 'Mercado',
+                note: run.curses.length ? 'Compra o purifica' : 'Una compra',
+                tag: 'Desde 7 óbolos',
+                icon: 'merchant',
+              },
+              {
+                name: b.name,
+                line: b.place,
+                note: 'Combate opcional',
+                tag: 'Botín legendario',
+                icon: 'champion',
+              },
+              {
+                name: 'Seguir',
+                line: 'Camino de Ares',
+                note: 'Conserva tus óbolos',
+                tag: 'Sin desvío',
+                icon: 'wing',
+              },
+            ]
+      if (legend) chamberSky()
+      else sky()
+      box(0, 0, 480, 270, grad(0, 270, '#060519ec', '#160f24af', '#090517fa'))
+      coin(129, 16, 5)
+      label(run.coins + ' ÓBOLOS   ·   VIDA ' + hero.hp + ' / ' + hero.max, 246, 19, 9, gold)
+      title(header, 52, 27)
+      rule(240, 62, 90)
+      label(junction.warning || hint, 240, 79, 10, junction.warning ? '#ffa28f' : white, serif)
+      cards.forEach((card, i) => {
+        const x = 100 + 140 * i,
+          a = legend && i < 2 ? gold : [m.color, b?.color || gold, '#a5e8bd'][i]
+        c.save()
+        c.translate(x, focus === i ? -2 : 0)
+        for (let k = 0; k < 2; k++) {
+          let w = 66 - k
+          poly(
+            k ? '#0c091bf5' : focus === i ? gold : brass,
+            -w,
+            103,
+            -w + 10,
+            93 + k,
+            w - 10,
+            93 + k,
+            w,
+            103,
+            w,
+            221,
+            w - 10,
+            231 - k,
+            -w + 10,
+            231 - k,
+            -w,
+            221,
+          )
+        }
+        glow(0, 132, 62, a + '43')
+        label('0' + (i + 1), -50, 110, 9, a)
+        if (card.icon === 'merchant') {
+          c.save()
+          c.translate(0, 159)
+          merchantSprite(m)
+          c.restore()
+        } else if (card.icon === 'champion') championSprite(b, 0, 161, 1)
+        else if (card.icon === 'coin') {
+          for (let j = -1; j < 2; j++) coin(12 * j, 131 + sin(j + tick * 0.05) * 5, 12)
+        } else talisman(card.icon, 0, 130 + sin(tick * 0.06 + i) * 2, a)
+        label(card.name, 0, 175, 12.5, a, serif)
+        label(card.line, 0, 190, 9.5, white, serif)
+        label(card.note, 0, 202, 9.5, white, serif)
+        label(
+          card.tag || card.cost + ' óbolos',
+          0,
+          220,
+          9.5,
+          (legend && i < 2) || run.coins < card.cost ? '#ff8b89' : gold,
+          serif,
+        )
+        c.restore()
+      })
+      label('1, 2 o 3   ·   Toca una carta', 240, 253, 10, gold, serif)
+    }
+    function drawForks() {
+      for (let f of route.forks) {
+        if (f.used || Math.abs(hero.x - f.x) > 410) continue
+        const x = f.x - 8
+        glow(x, 181, 37, '#e6a14e80')
+        box(x - 2, 166, 4, 57, brass)
+        for (let d of [-1, 1]) {
+          c.save()
+          c.translate(x, 177 + d * 9)
+          c.scale(d, 1)
+          poly(dark, -9, -8, 16, -8, 26, 0, 16, 8, -9, 8)
+          line(-9, -8, 16, -8, 1, gold)
+          if (d === 1) gem(7, 0, 5, f.champion.color)
+          else coin(7, 0, 5)
+          c.restore()
+        }
+        gem(x, 154 + sin(tick * 0.06) * 2, 4, white)
+      }
     }
     function rewardScreen() {
       sky()
@@ -2584,18 +3211,39 @@
         white,
         serif,
       )
-      label('RELIQUIAS', 240, 119, 8, gold)
-      if (!run.items.length) label('Sin reliquias', 240, 146, 11, white, serif)
-      run.items.forEach(([name, , , , , shape], i) => {
-        let x = 240 + (i - (run.items.length - 1) / 2) * 62
-        talisman(shape, x, 141, '#c7a6ff', 0.5)
-        label(name, x, 166, 9, white, serif)
+      label(
+        'RELIQUIAS   ·   ' + run.coins + ' ÓBOLOS   ·   ' + run.minis + ' / 2 MINIJEFES',
+        240,
+        115,
+        8,
+        gold,
+      )
+      const inventory = [...run.items.map((r) => r[0]), ...run.goods, ...run.treasures.map((t) => t.name)]
+      if (!inventory.length) label('Sin reliquias', 240, 146, 11, white, serif)
+      inventory.forEach((name, i) => {
+        const row = Math.floor(i / 6),
+          cols = Math.min(6, inventory.length - row * 6)
+        const x = 240 + ((i % 6) - (cols - 1) / 2) * 76
+        const relic = run.treasures.find((t) => t.name === name)
+        label(name, x, 130 + row * 14, 8.5, relic ? gold : white, serif)
       })
+      const curses = run.treasures.filter((t) => afflicted(t.key)).map((t) => t.curse)
+      if (curses.length)
+        label(
+          (curses.length === 1 ? 'Maldición' : 'Maldiciones') + '  ·  ' + curses.join('   /   '),
+          240,
+          163,
+          9,
+          '#ff99b9',
+          serif,
+        )
       if (paused) {
         label(
-          route
-            ? 'Consigue los tres sellos para abrir el portal.'
-            : 'Al perder la mitad de la vida, el dios entra en furia.',
+          chamber
+            ? chamber.champion.hint
+            : route
+              ? 'Consigue los tres sellos para abrir el portal.'
+              : 'Al perder la mitad de la vida, el dios entra en furia.',
           240,
           192,
           11,
@@ -2610,11 +3258,12 @@
         box(126, 179, 228, 35, brass)
         box(127, 180, 226, 33, ink)
         label('R   ·   Repetir esta semilla', 240, 201, 12, gold, serif)
-        label('Enter o toca fuera para empezar una nueva', 240, 242, 11, white, serif)
+        label('Enter o toca fuera para volver al menú', 240, 242, 11, white, serif)
       }
     }
     function draw() {
       if (mode === 'gift') {
+        if (junction) return branchScreen()
         rewardScreen()
         return
       }
@@ -2627,11 +3276,12 @@
       let h = hero,
         b = boss,
         a = cast[id][1],
-        f = cast[level + 3][1]
+        f = chamber?.champion.color ?? cast[level + 3][1]
       c.save()
       if (shake)
         c.translate(Math.round(sin(tick * 4) * shake * 0.63), Math.round(cos(tick * 5) * shake * 0.5))
-      sky()
+      if (chamber) chamberSky()
+      else sky()
       if (level) {
         if (level === 1) {
           for (let j = 0; j < 100; j++) {
@@ -2651,7 +3301,10 @@
       c.scale(zoom, zoom)
       if (route) drawRoute()
       for (let p of platforms) if (p[0] + p[2] >= left - 6 && p[0] < left + 486) platform(...p)
-      if (route) drawItems()
+      if (route) {
+        drawItems()
+        drawForks()
+      }
       if (!route && b.lunge) {
         const { t, dir } = b.lunge
         c.save()
@@ -2720,11 +3373,12 @@
           c.globalAlpha = endTime / 44
           c.translate(0, endTime - 44)
         }
-        fighter(n, o, r)
+        if (chamber && o === b) championSprite(chamber.champion, o.x, o.y, o.dir, o)
+        else fighter(n, o, r)
         c.restore()
       }
       spellArt(true)
-      if (!route && b.cast && !endTime) strike(b, f, 38, 12 - b.charge, 0)
+      if (!route && !chamber && b.cast && !endTime) strike(b, f, 38, 12 - b.charge, 0)
       if (h.slash && (!endTime || endTime > 35)) strike(h, a, h.reach, h.slash, h.style)
       if ((b.inv >= 5 || h.hurt >= 9) && (!endTime || endTime > 35)) {
         let o = b.inv >= 5 ? b : h

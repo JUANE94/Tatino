@@ -4,6 +4,39 @@ Prototipo de acción 2D con arte pixelado y sonido sintetizado. Abre index.html 
 
 Elige a Atlas, Cronos o Prometeo con 1, 2 o 3. Cruza el Tártaro y derrota a Ares, Poseidón y Zeus en una sola partida. Tienes una sola vida. El portal y las victorias ya no te curan automáticamente. Las franjas rojas anticipan los rayos de Zeus. Salta para alcanzarlo cuando se eleve.
 
+## V6 · Los tesoros del Tártaro
+
+Dos encrucijadas te esperan antes de Ares. Al aterrizar junto a una señal, elige entre visitar el bazar, desafiar al minijefe o seguir adelante. Puedes consultar los precios y salir sin comprar para elegir otro camino. Cada compra o combate consume ese desvío. Los tres guardianes de los sellos siguen siendo obligatorios.
+
+![Caronte y la Hidra en la primera encrucijada](encrucijada.png)
+
+**Prueba el recorrido de la demo** abriendo `index.html#0000005B` y eligiendo a Prometeo. Para compartir otra partida, copia las ocho cifras hexadecimales que aparecen en la pausa y ponlas después de `#`. Sin el código, cada intento nuevo genera una ruta al azar.
+
+### Minijefes y objetos legendarios
+
+En **la Cisterna**, la Hidra retrocede y dispara tres proyectiles. Cuando los ojos se iluminen, prepárate para esquivar. En **el Crisol**, Talos levanta los brazos antes de golpear el suelo. Salta para evitar la onda y vigila dónde aparecen las erupciones. Ambos entran en furia al perder la mitad de la vida.
+
+![Prometeo invoca al fénix en la Cisterna](hidra.png)
+
+Vencer te devuelve al lugar donde entraste con la vida que te quede y el poder listo. Cada victoria ofrece dos objetos distintos. Puedes llevarte uno con su maldición o renunciar a ambos por 10 óbolos extra. Las maldiciones se acumulan y aparecen en la pausa.
+
+| Objeto | Ventaja | Maldición |
+| --- | --- | --- |
+| Corona solar | +8 de daño cuerpo a cuerpo | Cada ataque recibido causa 5 más de daño |
+| Alas de Ícaro | Triple salto y +20 de alcance | Las curaciones se reducen a la mitad, redondeando hacia arriba |
+| Égida de ónice | Bloquea uno de cada tres ataques que te alcanzarían | La esquiva tarda 0,37 s más en recargarse |
+| Ojo del caos | Cada cuarto impacto cuerpo a cuerpo triplica el daño | El poder tarda 4 s más en recargarse |
+
+### El bazar
+
+Las sombras y los espíritus dan 3 óbolos, los guardianes 7 y los minijefes 6. Si llegas al portal de Ares con al menos 7, Hécate te ofrece una última compra.
+
+- **7 óbolos** por ambrosía para recuperar hasta 30 de vida.
+- **10 óbolos** por la Moneda de Estigia de Caronte, que cura 3 por enemigo derrotado, o el Ascua lunar de Hécate, que añade 2 de daño cuerpo a cuerpo. Si ya tienes el Ascua, Hécate ofrece Vigor, que aumenta la vida máxima en 12 y recupera hasta 12.
+- **12 óbolos** por purificar la maldición más antigua. Esta opción sustituye al objeto del mercader cuando llevas una maldición. Conservas la ventaja del objeto legendario.
+
+Los óbolos, las compras y los objetos legendarios se pierden al morir.
+
 ## V5 · Una vida por intento
 
 Cada partida combina tres cruces de lava y cambia las patrullas, la altura de los guardianes y la posición de parte del botín. El Tártaro, las Catacumbas y la Forja conservan su orden. La semilla identifica el recorrido. Perder elimina todos los sellos, las reliquias y las mejoras del intento.
@@ -23,7 +56,7 @@ Al llegar a la mitad de su vida, Ares carga y deja una erupción, Poseidón lanz
 ## Controles
 
 - A y D o flechas para moverte.
-- Espacio para saltar dos veces.
+- Espacio para saltar dos veces o tres con las Alas de Ícaro.
 - Mantén J para atacar. K permite esquivar en la dirección en que miras.
 - L o el botón Poder para activar la habilidad de tu titán. También puedes pulsar su indicador en la esquina inferior izquierda.
 - Pulsa 1, 2 o 3 para elegir una carta, o tócala. También puedes usar las flechas y Enter.
@@ -66,4 +99,4 @@ El dibujo en Canvas 2D usa capas de fondo precalculadas y figuras articuladas. L
 
 ## Pruebas opcionales
 
-Con Python, Playwright y Chromium instalados, ejecuta `python tests/check.py`. Se comprueba la conectividad de los cruces generados con la velocidad de Atlas, la repetición de semilla y los controles táctiles en Chromium. La prueba de conectividad evalúa saltos sin enemigos.
+Con Python, Playwright y Chromium instalados, ejecuta `python tests/check.py`. Se comprueban los cruces generados con la velocidad de Atlas, las semillas, los controles táctiles, las dos arenas, la vuelta a la ruta, las compras, las maldiciones y la muerte en Chromium. La prueba de conectividad evalúa saltos sin enemigos.
