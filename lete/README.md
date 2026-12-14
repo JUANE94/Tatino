@@ -27,13 +27,17 @@ Ve al jardín del este. Cuando oigas la primera campana, vuelve al oeste. Para l
 
 ## Los tres dones
 
-[![Lía frente a Ceto, Morfeo y Helios](los-tres-dones.jpg)](https://github.com/JUANE94/Tatino/raw/refs/heads/main/lete/trailer-conceptual.mp4)
+[![Lía frente a Ceto, Morfeo y Helios](los-tres-dones.jpg)](https://github.com/JUANE94/Tatino/raw/refs/heads/main/lete/trailer-extendido.mp4)
 
-[Ver el tráiler conceptual de 36 segundos](https://github.com/JUANE94/Tatino/raw/refs/heads/main/lete/trailer-conceptual.mp4)
+[Tráiler extendido · 57 segundos](https://github.com/JUANE94/Tatino/raw/refs/heads/main/lete/trailer-extendido.mp4) · [Tráiler original · 36 segundos](https://github.com/JUANE94/Tatino/raw/refs/heads/main/lete/trailer-conceptual.mp4)
 
-Lía cruza el aliento de Ceto con el Velo del Lete, despliega las Alas del Sueño ante Morfeo y despierta el Filo del Alba frente a Helios.
+La versión extendida sigue a Lía entre los tres duelos.
 
-Este corto imagina una ampliación de la aventura. La demo incluye a Helios y el Velo. Ceto, Morfeo, las Alas del Sueño y el Filo del Alba se crearon para el tráiler.
+- **Atrio del Lete** · El puente se desmorona. Lía se balancea con el Gancho de Ariadna sobre las aguas de Ceto.
+- **Jardín del sueño** · Cruza los espinos con el Velo y, tras conseguir las Alas del Sueño, usa el doble salto para alcanzar las flores más altas.
+- **El reloj del cielo** · Encadena dos balanceos entre engranajes y se desliza bajo los rayos de Helios.
+
+Ambos tráilers son conceptuales. La demo incluye los tres escenarios, el Velo y el combate con Helios. Las rutas animadas, el gancho, el doble salto, Ceto, Morfeo, las Alas del Sueño y el Filo del Alba se crearon para los vídeos.
 
 ## Desarrollo
 
