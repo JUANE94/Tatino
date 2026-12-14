@@ -6,6 +6,26 @@
 
 Mi madre recogía las últimas palabras de los muertos. Cuando el río se llevó su voz, encontré un hilo rojo entre sus labios. Al otro extremo, bajo las raíces del Olimpo, una campana pronunció mi nombre.
 
+## V3 · Entre el cielo y el abismo
+
+Busca las dos estrellas del mapa de cada recorrido. Desde el comienzo puedes ascender por las cornisas o bajar a unas galerías con sus propios guardianes. Pulsa **Tab** o toca el minimapa para ver la ruta. **S** o **↓** atraviesa el suelo si hay otra plataforma debajo. En móvil usa **Bajar**. Salta sobre las flechas azules para que la corriente te devuelva a la superficie.
+
+| Bioma | Ruta superior | Ruta inferior |
+| --- | --- | --- |
+| Atrio del Lete | Faros de la bruma | Cripta de las mareas |
+| Jardín del sueño | Copas del sueño | Raíces de la noche |
+| Reloj del cielo | Observatorio solar | Fragua de las horas |
+
+Cada reliquia restaura la vida y te da un escudo que absorbe un golpe enemigo. Las caídas y las trampas atraviesan el escudo. En la prueba, las reliquias también llenan el Filo del Alba. Si completas el recorrido, los escudos que conserves te acompañan al duelo siguiente. La campaña tiene sus propios desvíos en el Atrio y el Jardín, y reserva el Reloj para Helios.
+
+### Música de los jefes
+
+Cada duelo tiene una pieza original en bucle. La música crece cuando al jefe le queda la mitad de la vida. Pulsa **M** para silenciar el juego.
+
+- [Ceto · La marea de los muertos](assets/ceto.mp3) combina timbales y metales graves.
+- [Morfeo · Vals de los durmientes](assets/morfeo.mp3) alterna arpa y coro sobre un compás de 6/8.
+- [Helios · Marcha del sol caído](assets/helios.mp3) lleva trompetas, cuerdas rápidas y percusión de marcha.
+
 ## Prueba de poderes
 
 Pulsa **T** en el título o toca **Probar todos los poderes**. Cada recorrido y cada duelo arranca con todos los dones y la barra de energía llena. Elige otra zona en la pausa o pulsa su número. Puedes volver al título con Q.
@@ -39,6 +59,8 @@ Pulsa **Intro** para jugar a la campaña. Esta aventura independiente tiene tres
 | Empezar o avanzar en el relato | Intro o E | Tocar la pantalla |
 | Caminar y elegir | A y D o flechas | Flechas o tocar la elección |
 | Saltar | Espacio o W | Salto |
+| Descender | S o flecha abajo | Bajar |
+| Abrir el mapa | Tab | Tocar el minimapa |
 | Atacar | J, se puede mantener | Corte |
 | Escuchar o abrir una puerta | E | Usar |
 | Impulso en el aire tras la primera campana | K o Mayús | Velo |
@@ -63,6 +85,6 @@ Los vídeos son conceptuales. La prueba incluye versiones jugables de los tres d
 
 ## Desarrollo
 
-El juego usa Canvas y Web Audio. La tipografía Cinzel se distribuye con su [licencia OFL](assets/OFL.txt).
+El juego usa Canvas y Web Audio. La música de los jefes se ha renderizado con FluidSynth y el banco de sonidos TimGM6mb. La tipografía Cinzel se distribuye con su [licencia OFL](assets/OFL.txt).
 
-Desde esta carpeta ejecuta `python3 build.py` para crear el HTML autónomo. Con Python, Playwright y Chromium instalados, ejecuta `python3 tests/check.py` para recorrer las tres rutas, vencer a los tres jefes, comprobar ambos finales y probar los controles táctiles sin acceso a la red.
+Desde esta carpeta ejecuta `python3 build.py` para crear el HTML autónomo. Con Python, Playwright y Chromium instalados, ejecuta `python3 tests/check.py` para recorrer las tres rutas, vencer a los tres jefes, comprobar ambos finales, las diez rutas secundarias, la reproducción de las tres piezas y los controles táctiles sin acceso a la red.

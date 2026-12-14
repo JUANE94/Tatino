@@ -114,7 +114,9 @@ function beginTrial(index, retry = false) {
     duel = index % 2 === 1,
     previous = trial,
     layout = duel ? { w: 1280, tiles: [[0, 590, 1280]] } : courses[id]
-  const tiles = layout.tiles.map(([x, y, w, kind]) => ({ x, y, base: y, w, kind, timer: 0 }))
+  if (!duel && !retry) relics.clear()
+  const extras = duel ? [] : shelves[id].tiles
+  const tiles = [...layout.tiles, ...extras].map(([x, y, w, kind]) => ({ x, y, base: y, w, kind, timer: 0 }))
   trial = {
     index,
     duel,
@@ -143,6 +145,13 @@ function beginTrial(index, retry = false) {
   room(id, trial.check[0])
   boss = null
   p.y = trial.check[1]
+  if (!duel) {
+    viewY = cameraTarget()
+    p.layer = p.y < 185 ? 0 : p.y > 730 ? 1 : null
+  }
+  if (duel && previous?.index === index - 1) p.guard = previous.guard ?? 0
+  if (previous?.index === index && (duel || retry)) p.guard = duel ? previous.startGuard : relics.size
+  trial.startGuard = p.guard
   p.safe = [p.x, p.y]
   Object.assign(p, {
     hp: 8,
@@ -161,7 +170,7 @@ function beginTrial(index, retry = false) {
     solar: 0,
     hit: new Set(),
   })
-  foes = (layout.enemies || []).map(([x, y, fly]) => ({
+  foes = [...(layout.enemies || []), ...(duel ? [] : shelves[id].hunters)].map(([x, y, fly]) => ({
     x,
     y,
     ox: x,
@@ -198,6 +207,7 @@ function beginTrial(index, retry = false) {
 }
 function quitTrial() {
   trial = null
+  makeDepths(0, true)
   boss = null
   area = cam = 0
   keys = {}
@@ -243,6 +253,7 @@ function ring(x, y, col, size = 90) {
   trial.rings.push({ x, y, col, size, age: 0 })
 }
 function finishTrial() {
+  trial.guard = p.guard
   if (scene !== 'play') return
   scene = 'victory'
   keys = {}
@@ -487,7 +498,7 @@ function walkTrial() {
   if (d && !p.dash && !p.rope) p.dir = d
   if (pressed.e && !p.rope && !p.grip) {
     if (trial.duel) tell('Gancho disponible en los recorridos')
-    else if (p.x >= zone().w - 246) {
+    else if (p.x >= zone().w - 246 && abs(p.y - 590) < 170) {
       finishTrial()
       return
     } else attach()
@@ -506,13 +517,13 @@ function walkTrial() {
       note(659, 0.43)
       note(988, 0.5, 0.1, 'sine', 0.065)
     }
-    p.vy = second ? -15 : -15.7
+    p.vy = second ? -15 : jumpSpeed(-15.7)
     p.ground = false
     p.coyote = p.buffer = 0
     burst(p.x, p.y, second ? violet : ice, 12, 4)
     note(290, 0.19, 0.09, 'sine', 0, 660)
   }
-  if (!keys.w && p.vy < -7) p.vy += 0.37
+  if (!p.updraft && !keys.w && p.vy < -7) p.vy += touch && !trial.duel ? 0.17 : 0.37
   if (pressed.k && !p.dash && !p.dashWait && !p.used) {
     p.dash = 12
     p.used = true
@@ -534,7 +545,7 @@ function walkTrial() {
   const prev = p.y
   p.x = clamp(p.x + p.vx, 25, zone().w - 25)
   p.y += p.vy
-  if (p.y < 132) {
+  if (trial.duel && p.y < 132) {
     p.y = 132
     p.vy = max(0, p.vy)
   }
@@ -565,7 +576,7 @@ function walkTrial() {
     break
   }
   if (p.ground) p.step += abs(p.vx) * 0.042
-  if (p.y > 733) damage(p.x, true)
+  if (p.y > (trial.duel ? 733 : p.x > 2890 ? 880 : 1810)) damage(p.x, true)
 }
 function trialStep() {
   Object.assign(pressed, trial.queued)
@@ -596,7 +607,7 @@ function trialStep() {
   trialCombat()
   if (trial.duel) return
   for (const [x, y, w] of trial.layout.spikes || [])
-    if (p.x > x && p.x < x + w && p.y > y - 55) damage(x, true)
+    if (p.x > x && p.x < x + w && p.y > y - 55 && p.y < y + 91) damage(x, true)
   for (const [x, y, r] of trial.layout.gears || []) if (hypot(p.x - x, p.y - y - 36) < r + 18) damage(x, true)
   for (const [i, [x, y]] of trial.layout.echoes.entries()) {
     if (!trial.gems.has(i) && hypot(p.x - x, p.y - y - 50) < 66) {
@@ -608,7 +619,7 @@ function trialStep() {
       chime()
     }
   }
-  if (p.x > zone().w - 116) finishTrial()
+  if (p.x > zone().w - 116 && abs(p.y - 590) < 170) finishTrial()
 }
 function fan(b, n, spread, speed) {
   const [x, y] = hitZone(b),
@@ -698,7 +709,7 @@ function trialBackdrop() {
     pop()
   }
   if (trial.duel) rect(0, 0, 1280, 720, '#070d2431')
-  if (area === 0) {
+  if (area === 0 && trial.duel) {
     rect(0, 655, 1280, 70, grad(0, 655, 0, 720, '#51efff8d', '#133f6c', '#010617'))
     for (let i = 0; i < 50; i++) {
       const x = ((5000 + i * 113 - cam * 0.72 - clock * 0.52) % 1370) - 64,
@@ -710,7 +721,7 @@ function trialBackdrop() {
 function trialTerrain() {
   for (const tile of trial.tiles) {
     const { x, y, w, kind, timer } = tile
-    if (x > cam + 1350 || x + w < cam - 60) continue
+    if (x > cam + 1350 || x + w < cam - 60 || y < viewY - 210 || y > viewY + 800) continue
     if (timer > 40) {
       line(x, y, x + w, y, '#ffffff62', 1.5)
       continue
@@ -951,16 +962,13 @@ function trialHud() {
   rect(37, 71, 232, 11, ink)
   rect(38, 73, p.energy * 2.3, 7, grad(38, 0, 268, 0, '#e56a32', gold, ivory))
   star(37 + p.energy * 2.3, 76, p.energy >= 100 ? 14 : 6, gold)
-  const name = arenas[index]
+  const name = duel ? arenas[index] : zoneTitle()
   text(name, 640, 40, 26, ivory, 'Templo', 2)
   if (duel) {
     inset(640, 76, 424, 12, ink, '#a97753')
     rect(431, 73, (418 * boss.hp) / boss.max, 6, boss.hp > boss.max / 2 ? gold : rose)
     for (const d of [-1, 1]) star(640 + 216 * d, 76, 10)
   } else {
-    line(499, 78, 781, 78, '#ffffff6c', 3)
-    line(499, 78, 499 + (282 * p.x) / zone.w, 78, gold, 3)
-    star(499 + (282 * p.x) / zone.w, 78, 10)
     for (let j = 0; j < 3; j++) {
       oval(928 + j * 30, 46, 9, 13, ink, gold, 1.4)
       if (trial.gems.has(j)) star(928 + j * 30, 46, 12, gold)
@@ -1004,7 +1012,8 @@ function trialHud() {
                 : area === 2 && p.x < 442
                   ? 'Salta hacia la anilla'
                   : ''
-  if (tip) hint(tip, 640, 128, 20)
+  const message = trial.ttl ? tip : explorationTip() || (depths && (p.y < 170 || p.y > 725) ? '' : tip)
+  if (message) hint(message, 640, duel ? 128 : 151, 20)
   if (!touch) {
     rect(0, 606, 1280, 114, grad(0, 606, 0, 720, '#070d1600', '#030714ee', '#030714'))
     const items = [
@@ -1059,7 +1068,12 @@ function trialMenu() {
     text(
       trial.duel
         ? 'Proyectiles devueltos   ' + trial.reflected
-        : 'Ecos   ' + trial.gems.size + ' / 3      ·      Enemigos vencidos   ' + trial.defeated,
+        : 'Ecos   ' +
+            trial.gems.size +
+            ' / 3     ·     Reliquias   ' +
+            relics.size +
+            ' / 2     ·     Enemigos   ' +
+            trial.defeated,
       640,
       258,
       23,

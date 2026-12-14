@@ -54,6 +54,14 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         tap('escape');tap('q');draw()
         return dash&&safe&&fell&&retry&&scene==='title'&&!trial
     }''')
+    paths = page.evaluate((here / 'depths.js').read_text())
+    assert len(paths) == 10, paths
+    print('Exploración', paths)
+    tracks = page.evaluate((here / 'music.js').read_text())
+    for item, duration in zip(tracks, [48, 41.143, 40], strict=True):
+        assert abs(item['duration'] - duration) < .02 and item['peak'] > .01, item
+        assert item['loud'] > 1 and all(item[k] for k in ('loop', 'quiet', 'mute', 'stopped')), item
+    print('Música', tracks)
     phone = browser.new_page(has_touch=True,viewport={'width':844,'height':390})
     phone.on('pageerror', lambda e: errors.append(str(e)))
     phone.context.set_offline(True)
@@ -72,6 +80,12 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     phone.wait_for_function("!keys.w&&p.y<545")
     phone.locator('[data-k=w]').tap()
     phone.wait_for_function("p.wing>0")
+    phone.wait_for_function('p.ground',timeout=3000)
+    phone.touchscreen.tap(423, 55)
+    phone.wait_for_function("scene==='map'")
+    phone.touchscreen.tap(423, 55)
+    phone.locator('[data-k=s]').tap()
+    phone.wait_for_function("p.y>800",timeout=3000)
     phone.touchscreen.tap(686,32)
     phone.wait_for_function("scene==='pause'")
     phone.touchscreen.tap(427,245)

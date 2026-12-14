@@ -71,6 +71,7 @@ const zones = [
   },
   { name: 'El reloj del cielo', w: 1280, hue: gold, land: [[0, 590, 1280]] },
 ]
+for (const [i, level] of passages.entries()) zones[i].land.push(...level.tiles)
 const zone = () => (trial ? trial.zone : zones[area])
 const intro = [
   'El encargo',
@@ -123,7 +124,7 @@ const endings = [
     'Una mujer vino a abrazarme. Lloraba y decía que era mi madre. Le pregunté su nombre.',
   ],
 ]
-// Music and sounds are synthesized locally.
+// Ambient harp and sound effects. Duel tracks are handled in score.js.
 let ac,
   master,
   echo,
@@ -168,7 +169,7 @@ function chime() {
   ;[293.66, 440, 587.33, 880, 1174.66].forEach((f, i) => note(f, 3, 0.16 / (1 + i * 0.34), 'sine', i * 0.102))
 }
 function music() {
-  if (!ac || ac.currentTime < nextNote || scene === 'pause') return
+  if (!ac || battleMusic() || ac.currentTime < nextNote || scene === 'pause') return
   const battle = scene === 'play' && boss?.hp > 0
   const base = [146.83, 116.54, 174.61, 130.81][floor(beat / 8) % 4]
   if (beat % 8 === 0) {
@@ -177,7 +178,7 @@ function music() {
   }
   const f = base * [2, 3, 4, 6, 3, 4, 8, 6][(beat + area * 2) % 8]
   if (beat % 3 !== 2 || battle) note(f, 2.1, 0.063)
-  if (battle && beat % 2 === 0) note(110, 0.42, 0.28, 'sine', 40)
+  if (battle && beat % 2 === 0) note(110, 0.42, 0.28, 'sine', 0, 40)
   nextNote = ac.currentTime + (battle ? 0.255 : 0.565)
   beat++
 }
@@ -189,7 +190,9 @@ function read(lines, then) {
   note(440, 1)
 }
 function room(i, x) {
+  const guard = p?.guard || 0
   area = i
+  makeDepths(i, trial ? trial.duel : i === 2)
   clock = 0
   arrival = 155
   fade = 1
@@ -209,6 +212,7 @@ function room(i, x) {
     coyote: 6,
     buffer: 0,
     hp: life(),
+    guard: trial || scene === 'title' ? 0 : guard,
     inv: 0,
     slash: 0,
     wait: 0,
@@ -237,6 +241,7 @@ function room(i, x) {
       phase: x % 53,
     })
   }
+  if (!trial && depths) for (const unit of depths.hunters) foe(...unit)
   if (i === 0) {
     if (!bells) {
       foe(1380, 590)
@@ -257,6 +262,7 @@ function room(i, x) {
 }
 function start() {
   trial = null
+  relics.clear()
   memories.clear()
   bells = 0
   cleared = false
@@ -277,7 +283,13 @@ function burst(x, y, col, n = 13, v = 6) {
 function damage(x, pit = false) {
   if (scene !== 'play') return
   if (!pit && (p.inv || p.dash)) return
-  if (!trial?.immortal) p.hp--
+  if (!trial?.immortal) {
+    if (!pit && p.guard) {
+      p.guard--
+      burst(p.x, p.y - 41, gold, 29, 8)
+      note(1175, 0.42)
+    } else p.hp--
+  }
   if (trial) {
     trial.combo = 0
     p.rope = null
@@ -298,6 +310,7 @@ function damage(x, pit = false) {
     ;[p.x, p.y] = p.safe
     p.vx = p.vy = 0
     p.ground = true
+    viewY = depths ? cameraTarget() : 0
     cam = clamp(p.x - 640, 0, zone().w - 1280)
   }
   if (!p.hp) {
@@ -333,7 +346,7 @@ function interact() {
       ]
     }
   }
-  const near = (x) => abs(p.x - x) < 97 && p.ground && p.y > 555
+  const near = (x) => abs(p.x - x) < 97 && p.ground && p.y === 590
   if (area === 0) {
     if (near(1170))
       return bells === 2
@@ -404,13 +417,13 @@ function heroStep() {
       note(988, 0.52)
       burst(p.x, p.y, violet, 21)
     }
-    p.vy = -14.9
+    p.vy = jumpSpeed(-14.9)
     p.ground = false
     p.coyote = p.buffer = 0
     note(260, 0.21, 0.08, 'sine', 0, 580)
     burst(p.x, p.y, ice, 6, 3)
   }
-  if (!keys.w && p.vy < -6) p.vy += 0.74
+  if (!p.updraft && !keys.w && p.vy < -6) p.vy += 0.74
   if (pressed.k && bells && !p.used && !p.dash && !p.ground) {
     p.dash = 12
     p.used = true
@@ -436,17 +449,17 @@ function heroStep() {
     }
   }
   p.x = clamp(p.x + p.vx, 25, zone().w - 25)
-  if (p.x < 29 && area === 1) {
+  if (p.x < 29 && area === 1 && abs(p.y - 590) < 90) {
     room(0, 1900)
     return
   }
-  if (p.x > 2089 && !area) {
+  if (p.x > 2089 && !area && abs(p.y - 590) < 90) {
     room(1, 108)
     return
   }
   const prev = p.y
   p.y += p.vy
-  if (p.y < 121) {
+  if (!depths && p.y < 121) {
     p.y = 121
     p.vy = max(0, p.vy)
   }
@@ -461,7 +474,7 @@ function heroStep() {
     }
   }
   if (p.ground) p.step += abs(p.vx) * 0.042
-  if (p.y > 812) damage(p.x, true)
+  if (p.y > (depths ? 1550 : 812)) damage(p.x, true)
   if (p.slash >= 5 && p.slash <= 15) {
     for (const e of boss ? [boss] : foes) {
       const dx = (e.x - p.x) * p.dir,
@@ -502,6 +515,10 @@ function heroStep() {
 function monsterStep(e) {
   const dx = p.x - e.x,
     dy = p.y - e.y
+  if (abs(dy) > 373) {
+    e.wind = 0
+    return
+  }
   if (e.hit) {
     e.hit--
     if (trial && e.hit > 3) return
@@ -586,9 +603,11 @@ function update() {
   fade = max(0, fade - 0.033)
   if (arrival) arrival--
   if (shake) shake--
+  descend()
   if (trial) trialStep()
   else heroStep()
   if (scene !== 'play') return
+  explore()
   foes = foes.filter((e) => e.hp > 0)
   for (const e of foes) if (scene === 'play' && (!trial || trial.active)) monsterStep(e)
   if (boss && scene === 'play') trial ? trialBoss(boss) : bossStep(boss)
@@ -708,7 +727,7 @@ function plant(x, y, h, tint, i) {
 // Platforms are painted once. Flowers and motes on them keep moving.
 const ledges = new Map()
 function ledge(x, y, w) {
-  const k = area + '-' + w,
+  const k = area + '-' + w + '-' + (y === 590),
     tint = zone().hue
   if (!ledges.has(k)) {
     const layer = document.createElement('canvas')
@@ -726,13 +745,22 @@ function ledge(x, y, w) {
     gradient.addColorStop(0, pal[1])
     gradient.addColorStop(1, ink)
     g.fillStyle = gradient
-    g.fillRect(6, 5, w - 12, long ? 170 : 36)
+    g.fillRect(6, 5, w - 12, long ? 114 : 36)
     const n = Math.ceil(w / 62),
       size = w / n
     for (let i = 0; i < n; i++) {
       let l = size * i,
         h = seed(i) * 13
-      if (!long) {
+      if (long) {
+        g.fillStyle = pal[2]
+        g.beginPath()
+        g.moveTo(l, 110)
+        g.lineTo(l + size, 103)
+        g.quadraticCurveTo(l + size * 0.7, 139 + h, l + size * 0.3, 142 + h * 3)
+        g.fill()
+        g.strokeStyle = pal[1]
+        g.stroke()
+      } else {
         g.fillStyle = pal[2]
         g.beginPath()
         g.moveTo(l + 6, 25)
@@ -771,17 +799,17 @@ function ledge(x, y, w) {
     }
     for (let i = 0; i < w / 21; i++) {
       const a = seed(i + 160) * w,
-        h = 13 + seed(i + 28) * (long ? 95 : 50)
+        h = 13 + seed(i + 28) * (long ? 62 : 50)
       g.strokeStyle = ink
       g.lineWidth = 2
       g.beginPath()
-      g.moveTo(a, 17)
-      g.quadraticCurveTo(a + 12, 30, a, 30 + h)
+      g.moveTo(a, long ? 101 : 17)
+      g.quadraticCurveTo(a + 12, long ? 120 : 30, a, (long ? 120 : 30) + h)
       g.stroke()
       for (let j = 0; j < h / 7; j++) {
         g.fillStyle = j % 3 ? pal[2] : ink
         g.beginPath()
-        g.ellipse(a + 5 + (j % 2 ? 3 : -3), 23 + j * 7, 4, 8, j % 2 ? 1 : -1, 0, tau)
+        g.ellipse(a + 5 + (j % 2 ? 3 : -3), (long ? 113 : 23) + j * 7, 4, 8, j % 2 ? 1 : -1, 0, tau)
         g.fill()
       }
     }
@@ -798,6 +826,7 @@ function atmosphere(menu = false) {
   const w = menu || area === 2 ? 1280 : 1510
   c.drawImage(bg[area], (-cam / (zone().w - 1280 || 1)) * (w - 1280), 0, w, 720)
   rect(0, 0, 1280, 720, grad(0, 0, 0, 720, '#03081d68', '#0b183016', '#14204919', '#071428a5'))
+  if (!menu) altitudeArt()
   for (let i = 0; i < 100; i++) {
     const x =
       ((i * 339.72 + time * (0.05 + (i % 4) * 0.12) + sin(time * 0.013 + i) * 21 - cam * 0.36 + 1400) %
@@ -1137,7 +1166,8 @@ function hud() {
   } else text(target(), 949, 53, 18, ivory, 'Templo', 1.25)
   for (const x of [1223, 1233]) rect(x, 39, 4, 22, ivory)
   const action = interact()
-  if (action) hint((touch ? 'Usar' : 'E') + '   ·   ' + action[0], clamp(p.x - cam, 175, 1105), p.y - 152)
+  if (action)
+    hint((touch ? 'Usar' : 'E') + '   ·   ' + action[0], clamp(p.x - cam, 175, 1105), p.y - viewY - 152)
   if (!touch && !area && !bells && clock < 460) {
     rect(0, 630, 1280, 90, grad(0, 630, 0, 705, '#01071600', '#010716fa'))
     text(
@@ -1149,12 +1179,12 @@ function hud() {
       'Georgia',
     )
   }
-  if (!area && bells === 1 && p.x < 1000 && p.x > 370)
+  if (!area && bells === 1 && p.x < 1000 && p.x > 370 && p.y > 300 && p.y < 655)
     hint(touch ? 'Salta y pulsa Velo' : 'Salta y pulsa K en el aire', clamp(548 - cam, 167, 1080), 361)
   if (arrival > 0 && !boss) {
     push()
     c.globalAlpha = min(1, arrival / 28)
-    text(cleared ? 'Se ha detenido el reloj' : zone().name, 640, 164, 34, ivory, 'Templo', 4)
+    text(cleared ? 'Se ha detenido el reloj' : zoneTitle(), 640, 164, 34, ivory, 'Templo', 4)
     rule(640, 199, 164)
     pop()
   }
@@ -1164,7 +1194,7 @@ function world() {
   push(shake * (rnd() - 0.5), shake * (rnd() - 0.5))
   atmosphere()
   if (trial) trialBackdrop()
-  push(-cam, 0)
+  push(-cam, -viewY)
   if (trial) trialTerrain()
   else {
     if (!area) {
@@ -1182,7 +1212,7 @@ function world() {
       text(area ? '‹  Atrio' : 'Jardín  ›', x, 425, 24, ivory, 'Templo', 2)
       star(x, 513, 24 + sin(time * 0.071) * 6)
     }
-    for (const tile of zone().land) ledge(...tile)
+    for (const tile of zone().land) if (tile[1] > viewY - 200 && tile[1] < viewY + 784) ledge(...tile)
     for (const [id, x, y, name] of whispers) {
       if (id !== area || memories.has(name)) continue
       push(x, y - 48 + sin(time * 0.053) * 6)
@@ -1193,7 +1223,8 @@ function world() {
       pop()
     }
   }
-  for (const e of foes) monster(e)
+  depthDetails()
+  for (const e of foes) if (abs(e.y - viewY - 360) < 550) monster(e)
   if (trial) trialActors()
   else if (boss) warden(boss)
   for (const a of shades) {
@@ -1217,7 +1248,11 @@ function world() {
   pop()
   foreground()
   pop()
-  if (scene === 'play') trial ? trialHud() : hud()
+  if (scene === 'play') {
+    trial ? trialHud() : hud()
+    explorationHud()
+  }
+  if (scene === 'map') atlas()
   if (fade > 0 && scene === 'play') rect(0, 0, 1280, 720, 'rgba(3,8,20,' + fade + ')')
 }
 function title() {
@@ -1333,7 +1368,7 @@ function draw() {
   if (scene === 'title') title()
   else {
     world()
-    if (scene !== 'play') trial ? trialMenu() : overlay()
+    if (scene !== 'play' && scene !== 'map') trial ? trialMenu() : overlay()
   }
 }
 function tap(k) {
@@ -1342,6 +1377,16 @@ function tap(k) {
   if (k === 'm' && master) {
     muted = !muted
     master.gain.value = muted ? 0 : 0.45
+    return
+  }
+  if (scene === 'map') {
+    if (['tab', 'escape', 'enter', 'e'].includes(k)) scene = 'play'
+    return
+  }
+  if (k === 'tab' && scene === 'play' && depths) {
+    keys = {}
+    pressed = {}
+    scene = 'map'
     return
   }
   const ok = ['enter', 'e', 'w', 'j'].includes(k)
@@ -1399,13 +1444,16 @@ function tap(k) {
   keys[k] = pressed[k] = true
 }
 const alias = (k) =>
-  ({ arrowright: 'd', arrowleft: 'a', ' ': 'w', arrowup: 'w', shift: 'k', p: 'escape' })[k] || k
+  ({ arrowright: 'd', arrowleft: 'a', ' ': 'w', arrowup: 'w', arrowdown: 's', shift: 'k', p: 'escape' })[k] ||
+  k
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return
   const k = alias(e.key.toLowerCase())
   if (
     [
       'a',
+      's',
+      'tab',
       'd',
       'w',
       'j',
@@ -1435,7 +1483,10 @@ window.addEventListener('keyup', (e) => (keys[alias(e.key.toLowerCase())] = fals
 window.addEventListener('blur', () => {
   keys = {}
   pressed = {}
-  if (scene === 'play') scene = 'pause'
+  if (scene === 'play') {
+    scene = 'pause'
+    music()
+  }
 })
 canvas.onpointerdown = (e) => {
   if (e.pointerType === 'touch') touch = true
@@ -1443,6 +1494,8 @@ canvas.onpointerdown = (e) => {
     x = ((e.clientX - box.left) * 1280) / box.width,
     y = ((e.clientY - box.top) * 720) / box.height
   if (scene === 'title' && x >= 110 && x <= 666 && y >= 550 && y <= 671) return tap('t')
+  if (scene === 'map' || (scene === 'play' && depths && x > 465 && x < 885 && y > 46 && y < 120))
+    return tap('tab')
   if (trial && scene !== 'play') return trialPointer(x, y)
   if (scene === 'pause' && y > 454 && y < 513) return tap('q')
   if (scene === 'choose') {
