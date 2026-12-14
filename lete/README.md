@@ -25,6 +25,16 @@ Esta aventura independiente tiene tres escenarios, tres recuerdos opcionales y d
 
 Ve al jardín del este. Cuando oigas la primera campana, vuelve al oeste. Para llegar a la otra orilla, corre hasta el borde, mantén el salto y usa el Velo en el punto más alto. Las gotas luminosas de las plataformas guardan recuerdos. Cada una te da un punto más de vida y te cura.
 
+## Los tres dones
+
+[![Lía frente a Ceto, Morfeo y Helios](los-tres-dones.jpg)](https://github.com/JUANE94/Tatino/raw/refs/heads/main/lete/trailer-conceptual.mp4)
+
+[Ver el tráiler conceptual de 36 segundos](https://github.com/JUANE94/Tatino/raw/refs/heads/main/lete/trailer-conceptual.mp4)
+
+Lía cruza el aliento de Ceto con el Velo del Lete, despliega las Alas del Sueño ante Morfeo y despierta el Filo del Alba frente a Helios.
+
+Este corto imagina una ampliación de la aventura. La demo incluye a Helios y el Velo. Ceto, Morfeo, las Alas del Sueño y el Filo del Alba se crearon para el tráiler.
+
 ## Desarrollo
 
 El juego usa Canvas y Web Audio. La tipografía Cinzel se distribuye con su [licencia OFL](assets/OFL.txt).
