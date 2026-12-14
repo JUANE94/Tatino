@@ -42,7 +42,17 @@
       border: 1px solid #675277;
       font: bold 16px monospace;
       height: 54px;
-      width: 19%;
+      width: 16%;
+      border-radius: 6px;
+    }
+    button[data-k='l'] {
+      font-size: clamp(12px, 2.5vw, 16px);
+      background: #342047;
+      color: #ffe9bb;
+      border-color: #ffc972;
+    }
+    button:active {
+      background: #684467;
     }
     @media (pointer: coarse), (max-width: 760px) {
       nav {
@@ -57,10 +67,10 @@
     }
   </style>
   <canvas width="960" height="540" aria-label="Titanomaquia, elige un titán con 1, 2 o 3"></canvas>
-  <footer>A D / ← → mover　·　Espacio saltar ×2　·　J atacar　·　K esquivar　·　P pausa</footer>
+  <footer>A D / ← → mover　·　Espacio saltar ×2　·　J atacar　·　K esquivar　·　L poder　·　P pausa</footer>
   <nav>
-    <button data-k="a">◀</button><button data-k="d">▶</button><button data-k="k">Esq.</button
-    ><button data-k=" ">Salto</button><button data-k="j">Golpe</button>
+    <button data-k="a">◀</button><button data-k="d">▶</button><button data-k="l">Poder</button
+    ><button data-k="k">Esq.</button><button data-k=" ">Salto</button><button data-k="j">Golpe</button>
   </nav>
   <script>
     const canvas = document.querySelector('canvas'),
@@ -133,6 +143,86 @@
       else if (f >= 195 && f <= 355) sound(f * 3, 0.16, 0.09, 'triangle', 65)
       else sound(f, 0.34, 0.1)
     }
+    const powers = [
+      { name: 'Ira de la tierra', duration: 104, hint: 'Golpea desde el suelo y te protege' },
+      { name: 'Tiempo detenido', duration: 120, hint: 'Detiene al dios y sus ataques durante 2 s' },
+      { name: 'Fénix celeste', duration: 80, hint: 'Invoca un fénix que persigue al dios' },
+    ]
+    const powerButton = document.querySelector('[data-k="l"]')
+    const recharge = 480
+    let spell = null,
+      cooldown = 0
+    function invoke() {
+      if (spell || cooldown || endTime || mode !== 'play') return
+      hero.dir = Math.sign(boss.x - hero.x) || 1
+      spell = {
+        age: 0,
+        x: hero.x,
+        y: hero.y - 25,
+        originX: hero.x,
+        originY: hero.y - 25,
+        dir: hero.dir,
+        trail: [],
+        target: boss.x,
+      }
+      cooldown = recharge
+      burst(hero.x, hero.y - 18, cast[id][1], 18)
+      const tone = [96, 392, 523][id]
+      sound(tone, 1, 0.2, 'triangle', tone * 2)
+      sound(tone * 1.5, 1.2, 0.11, 'sine', tone * 3)
+      if (id === 1) boss.run = false
+    }
+    function damageBoss(amount, melee = false) {
+      const b = boss
+      b.hp = Math.max(0, b.hp - amount)
+      b.inv = 8
+      burst(b.x, b.y - 23, cast[id][1])
+      sound(175, 0.25, 0.24, 'triangle', 38)
+      sound(1680, 0.19, 0.038, 'sine', 700)
+      if (melee) {
+        combo++
+        comboTime = 74
+        cooldown = Math.max(0, cooldown - 48)
+      }
+      shake = melee && hero.style !== 2 ? 3 : 5
+      freeze = melee && hero.style !== 2 ? 2 : 4
+      if (!b.hp) {
+        endTime = 44
+        freeze = 6
+        shake = 7
+        burst(b.x, b.y - 24, gold, 48)
+      }
+    }
+    function advancePower() {
+      if (!spell || spell.age >= powers[id].duration) {
+        spell = null
+        if (cooldown) cooldown--
+        return
+      }
+      const s = spell,
+        age = ++s.age
+      if (id === 0 && age === 20) {
+        s.target = boss.x
+        damageBoss(36)
+        sound(110, 0.85, 0.4, 'triangle', 24)
+      }
+      if (id === 1 && age % 30 === 0) sound(860, 0.14, 0.08, 'sine', 430)
+      if (id === 2) {
+        if (age <= 54) {
+          const u = age / 54
+          s.trail.unshift([s.x, s.y])
+          s.trail.length = Math.min(16, s.trail.length)
+          s.x = s.originX + (boss.x - s.originX) * u
+          s.y = s.originY + (boss.y - 24 - s.originY) * u - Math.sin(u * PI) * Math.min(60, s.originY * 0.46)
+        }
+        if (age === 54) {
+          s.y = boss.y - 24
+          damageBoss(48)
+          burst(s.x, s.y, '#daffff', 32)
+          sound(600, 0.65, 0.16, 'triangle', 80)
+        }
+      }
+    }
     function select(n) {
       if (mode === 'win' || mode === 'lost') {
         mode = 'menu'
@@ -140,6 +230,7 @@
       }
       if (mode === 'menu') {
         id = n
+        focus = n
         level = 0
         let [, , , max, power, delay, speed, reach] = cast[n]
         hero = { max, hp: max, power, delay, speed, reach }
@@ -167,6 +258,8 @@
       })
       let max = 125 + level * 60
       boss = { x: 390, y: 223, max, hp: max, inv: 0, dir: -1 }
+      spell = null
+      cooldown = 0
       zoom = 1
       center = 240
       freeze = shake = endTime = combo = comboTime = 0
@@ -200,6 +293,7 @@
         return
       }
       if (endTime) return
+      if (k === 'l') invoke()
       if (k === ' ' && hero.jumps) {
         burst(hero.x, hero.y, cast[id][1], 7)
         hero.jumps--
@@ -242,6 +336,7 @@
         y = (e.offsetY * 270) / canvas.clientHeight
       if (mode === 'pause' || mode === 'play') {
         if (mode === 'pause' || y < 40) press('p')
+        else if (y >= 240 && x < 130) press('l')
         return
       }
       if (mode === 'menu' || mode === 'gift') {
@@ -265,7 +360,7 @@
       }
     }
     function hurt() {
-      if (hero.inv || endTime) return
+      if (hero.inv || endTime || (spell && id === 0)) return
       shake = 5
       freeze = 3
       hero.hurt = 12
@@ -317,7 +412,10 @@
         }
         return
       }
-      frame++
+      advancePower()
+      if (endTime) return
+      const stopped = spell && id === 1
+      if (!stopped) frame++
       const h = hero,
         b = boss
       for (let k of ['inv', 'cd', 'dash', 'rest', 'slash', 'hurt']) if (h[k]) h[k]--
@@ -340,46 +438,34 @@
         }
       h.y += h.vy
       let dx = h.x - b.x
-      b.dir = Math.sign(dx) || 1
-      b.charge = (frame + 45 - level * 15) % (95 - level * 15)
-      b.cast = b.charge < 12
-      b.wind = b.charge >= 95 - level * 15 - 18
-      b.run = Math.abs(dx) > 34 && !b.wind && !b.cast && !b.inv
-      if (b.run) b.step = (b.step || 0) + 0.17
-      if (b.run) b.x += b.dir * (level === 0 && frame % 130 > 102 ? 4 : 1.28 + level * 0.24)
-      if (Math.abs(dx) < 27 && !h.dash && Math.abs(h.y - b.y) < 37)
-        b.x = Math.max(15, Math.min(465, b.x - b.dir * 2))
+      if (!stopped) {
+        b.dir = Math.sign(dx) || 1
+        b.charge = (frame + 45 - level * 15) % (95 - level * 15)
+        b.cast = b.charge < 12
+        b.wind = b.charge >= 95 - level * 15 - 18
+        b.run = Math.abs(dx) > 34 && !b.wind && !b.cast && !b.inv
+        if (b.run) b.step = (b.step || 0) + 0.17
+        if (b.run) b.x += b.dir * (level === 0 && frame % 130 > 102 ? 4 : 1.28 + level * 0.24)
+        if (Math.abs(dx) < 27 && !h.dash && Math.abs(h.y - b.y) < 37)
+          b.x = Math.max(15, Math.min(465, b.x - b.dir * 2))
+        if (level === 2) b.y = 195 + 28 * Math.cos(frame / 36)
+      }
       dx = h.x - b.x
-      if (level === 2) b.y = 195 + 28 * Math.cos(frame / 36)
       if (held.has('j') && !h.cd && !h.dash) {
         h.cd = h.delay
         h.wind = Math.min(4, Math.floor(h.delay / 4))
         h.style = combo % 3
-        if (Math.abs(dx) < h.reach + 12) h.dir = -b.dir
+        if (Math.abs(dx) < h.reach + 12) h.dir = -Math.sign(dx) || h.dir
       }
       if (h.wind && !--h.wind) {
         h.slash = 11
         beep(195 + h.style * 80)
         if (Math.abs(dx) < h.reach && Math.abs(h.y - b.y) < 44) {
-          h.dir = -b.dir
-          b.hp = Math.max(0, b.hp - h.power)
-          b.inv = 8
-          burst(b.x, b.y - 23, cast[id][1])
-          sound(175, 0.25, 0.24, 'triangle', 38)
-          sound(1680, 0.19, 0.038, 'sine', 700)
-          combo++
-          comboTime = 74
-          shake = h.style === 2 ? 5 : 3
-          freeze = h.style === 2 ? 4 : 2
-          if (!b.hp) {
-            endTime = 44
-            freeze = 6
-            shake = 7
-            burst(b.x, b.y - 24, gold, 48)
-            return
-          }
+          h.dir = -Math.sign(dx) || h.dir
+          damageBoss(h.power, true)
         }
       }
+      if (stopped || endTime) return
       if (b.cast && b.charge === 2 && Math.abs(dx) < 39 && Math.abs(h.y - b.y) < 35) hurt()
       if (frame % (95 - level * 15) === 50) {
         sound(100, 0.27, 0.12, 'sawtooth', 45)
@@ -677,14 +763,188 @@
         )
       }
     }
-    function sky() {
-      let shift = mode === 'menu' || mode === 'gift' ? 0 : (240 - hero.x) * 0.05
-      for (let [img, k] of [
-        [heavens, 0.2],
-        [citadel, 0.55],
-        [ruins, 1],
+    // Scenery is painted once per arena. The sea, clouds and flocks move independently.
+    const coast = layer(() => {
+      box(-30, 0, 540, 270, grad(0, 221, '#060d2a', '#0d4167', '#427ab4', '#a7fff5', '#00537e'))
+      glow(246, 90, 120, '#5de5ffaf')
+      oval(246, 90, 45, 45, '#e1fff6')
+      for (let j = 0; j < 800; j++) {
+        let angle = noise() * PI * 2,
+          r = noise() * 39
+        oval(246 + r * cos(angle), 90 + r * sin(angle), noise() * 6, noise() * 3, '#488ad011')
+      }
+      for (let i = 0; i < 200; i++) {
+        let x = noise() * 520 - 20,
+          y = noise() * 117
+        box(x, y, 0.75, 0.75, '#bdfeff')
+        if (i % 3 === 0) box(x, y, noise() * 80, noise() * 2, '#bee9ff33')
+      }
+      for (let j = 0; j < 2; j++)
+        for (let x = -30; x < 520; x++) {
+          let height = Math.max(0, 75 - Math.abs(x - 240) * -0.12 - 150 * Math.exp(-((x - 240) ** 2) / 15000))
+          let y =
+            145 - (0.48 + 0.2 * cos(x * 0.062 + j) + 0.25 * sin(x * 0.13) + noise() * 0.08) * height + j * 20
+          box(x, y, 1, 190 - y, j ? '#19567c' : '#3884a0')
+        }
+      for (let [x, y, w] of [
+        [121, 86, 20],
+        [93, 112, 12],
+        [390, 87, 18],
+        [342, 111, 12],
       ])
+        tower(x, y, w, '#183959', '#51a7b3')
+      box(-30, 145, 540, 90, grad(145, 90, '#3798ae', '#104768', '#090f29'))
+      for (let i = 0; i < 550; i++) {
+        let x = noise() * 510,
+          y = noise() * 62
+        box(x, 146 + y, noise() * 21, 0.5, Math.abs(x - 236) < noise() * 55 ? '#c5ffff99' : '#83dfff38')
+      }
+    })
+    function galley(x, y, scale) {
+      c.save()
+      c.translate(x, y)
+      c.scale(scale, scale)
+      c.rotate(0.04 * sin(tick * 0.04))
+      poly('#082544', -39, -11, -30, -7, 26, -7, 39, -17, 34, -5, 24, 1, -29, 1)
+      line(-33, -6, 32, -6, 1.2, '#6dc8cf')
+      for (let j = 0; j < 11; j++) line(j * 5 - 27, -4, j * 5 - 32, 3, 1, '#153859')
+      box(-1, -55, 2, 52, '#0e2447')
+      box(-23, -45, 46, 2, '#112349')
+      poly('#bc4363', 0, -55, -13, -57, -23, -52 + sin(tick * 0.14) * 2, 0, -51)
+      for (let k = 0; k < 8; k++) {
+        let u = -22 + k * 5.5
+        poly(
+          k % 2 ? '#24618b' : '#14385f',
+          u,
+          -43,
+          u + 5.5,
+          -43,
+          u + 10,
+          -30,
+          u + 6,
+          -13,
+          u + 1,
+          -16,
+          u + 4,
+          -28,
+        )
+      }
+      gem(3, -30, 6, '#efbc84')
+      gem(3, -30, 4, '#235283')
+      c.restore()
+    }
+    function ocean() {
+      galley(180 + sin(tick * 0.005) * 34, 154 + sin(tick * 0.04), 0.85)
+      galley(305 + cos(tick * 0.005) * 22, 148 + cos(tick * 0.03), 0.53)
+      for (let j = 0; j < 4; j++) {
+        let p = []
+        for (let x = -10; x <= 500; x += 4) {
+          let y = 159 + j * 13 + sin(x * 0.073 + j + tick * 0.04) * 4 + sin(x * 0.135 - tick * 0.023) * 2
+          p.push(x, y)
+          if (x % 12 === 2) box(x, y - 1, 4, 1, '#97e6ff99')
+        }
+        poly(['#136087', '#10476c', '#102e56', '#141f39'][j], ...p, 500, 230, -10, 230)
+        for (let i = 0; i < 30; i++)
+          box(
+            (13 * j + i * 67 + tick * (j % 2 ? 0.27 : 0.49)) % 480,
+            165 + j * 13 + sin(i) * 3,
+            8,
+            0.7,
+            '#66c4de55',
+          )
+      }
+    }
+    const peaks = layer(() => {
+      box(-30, 0, 540, 270, grad(0, 222, '#170f43', '#653b88', '#f79491', '#ffd187', '#825699'))
+      for (let i = 0; i < 420; i++) box(noise() * 530 - 30, noise() * 130, 1, 0.6, '#fcf2ce88')
+      glow(240, 113, 139, '#ffe774')
+      for (let r of [52, 65, 68, 85]) ring(240, 110, r, '#ffe99c92')
+      for (let i = 0; i < 50; i++) {
+        let a = (i * PI) / 25
+        poly(
+          '#ffeac82a',
+          240,
+          110,
+          240 + 150 * cos(a),
+          110 + 150 * sin(a),
+          240 + 150 * cos(a + 0.045),
+          110 + 150 * sin(a + 0.045),
+        )
+      }
+      for (let i = 0; i < 3; i++)
+        for (let x = -30; x < 515; x++) {
+          let y = 113 + i * 27 + 32 * sin(x * 0.037 + i) + 12 * sin(x * 0.093) + noise() * 6
+          box(x, y, 1, 245 - y, ['#914a85a8', '#66417a', '#3e295d'][i])
+        }
+      for (let [x, y, w] of [
+        [240, 112, 110],
+        [99, 92, 44],
+        [385, 85, 58],
+        [315, 132, 34],
+        [140, 141, 54],
+      ]) {
+        c.save()
+        c.translate(x, y)
+        c.scale(w / 100, w / 100)
+        poly('#352453', -57, 0, 55, 0, 19, 43, 11, 38, -2, 67, -32, 23, -40, 28)
+        for (let i = 0; i < 8; i++) {
+          let u = -45 + i * 12
+          poly(i % 2 ? '#513362' : '#805083', u, 0, u + 10, 0, u + 2, 61 - Math.abs(u) * 1.13)
+          box(u, -38, 6, 38, '#4d315a')
+          box(u, -38, 1.5, 38, '#ffd991')
+          box(u - 1, -40, 9, 3, '#76465e')
+          box(u - 1, -4, 9, 3, '#f3ba83')
+        }
+        for (let j = 0; j < 3; j++)
+          box(-49 - j * 3, -1 + j * 3, 98 + j * 6, 2, j === 1 ? '#a16a72' : '#f6c885')
+        box(-50, -45, 100, 6, '#452747')
+        poly('#ffdf97', -55, -44, 0, -66, 55, -44)
+        poly('#52305d', -49, -45, 0, -63, 49, -45)
+        for (let j = -4; j <= 4; j++) gem(j * 8, -49, 5 - Math.abs(j), gold)
+        c.restore()
+      }
+      box(-30, 134, 540, 94, grad(134, 94, '#cc91db00', '#b2759f', '#291d48'))
+    })
+    function clouds() {
+      for (let j = 0; j < 3; j++) {
+        let edge = grad(123 + j * 24, 40, '#ffdea7aa', '#ac668f', '#372047')
+        for (let i = 0; i < 32; i++) {
+          let x = ((i * 35 + tick * (j + 1) * 0.07) % 570) - 45,
+            y = 150 + j * 24 + sin(i * 3 + j) * 8
+          oval(x, y, 31, 9 + cos(i * 9) * 5, edge)
+        }
+      }
+    }
+    function ravens() {
+      for (let i = 0; i < 11; i++) {
+        let x = ((tick * 0.46 + 12 * i) % 550) - 34,
+          y = 76 + sin(tick * 0.02 + i) * 7 + i * 2,
+          u = sin(tick * 0.23 + i) * 5
+        poly('#271431', x - 6, y - u, x - 2, y - 2, x, y, x + 2, y - 2, x + 6, y - u, x, y + 2)
+      }
+    }
+    function sky() {
+      const arena = mode === 'menu' || mode === 'gift' ? 0 : level
+      const shift = mode === 'menu' || mode === 'gift' ? 0 : (240 - hero.x) * 0.05
+      function drawLayer(img, k) {
         c.drawImage(img, -30 + Math.round(shift * k * 2) / 2, 0, 540, 270)
+      }
+      if (arena === 1) {
+        drawLayer(coast, 0.3)
+        ocean()
+      } else if (arena === 2) {
+        drawLayer(peaks, 0.4)
+        clouds()
+      } else {
+        drawLayer(heavens, 0.2)
+        const mx = 240 + shift * 0.2
+        oval(mx - 5, 83, 39, 39, grad(45, 76, '#2a0b34', '#7e2345'))
+        ring(mx - 5, 83, 39, '#ffbc7b', 0.9)
+        glow(mx + 30, 110, 30, '#ffac49')
+        drawLayer(citadel, 0.55)
+        ravens()
+      }
+      drawLayer(ruins, 1)
       c.save()
       c.translate(shift, 0)
       banner(57, 49, 1)
@@ -753,21 +1013,38 @@
         attack = god ? o.cast : slash
       const push = attack ? Math.min(1, (god ? 12 - o.charge : slash) / 6) : 0
       const hurt = hit ? hit / 10 : 0
-      const breath = sin(tick * 0.085 + n)
+      const anim = god && id === 1 && spell ? frame : tick
+      const breath = sin(anim * 0.085 + n)
       const hip = -19 + (dash ? 6 : run && !flight ? Math.abs(sin(stride)) * 2 : 0) + breath * 0.45 + push * 2
       const lean = (dash ? 11 : wind ? -3 : run ? 4 : 1) + push * 5 - hurt * 7
       const neck = hip - 12 + (dash ? 4 : 0) + push
-      let wave = sin(tick * 0.15 + n)
+      let wave = sin(anim * 0.15 + n)
       c.save()
       c.translate(Math.round(x * 2) / 2, Math.round(y * 2) / 2)
       c.scale(dir * scale * (n === 0 ? 1.19 : n === 2 ? 0.94 : 1), scale)
       if (hit > 5) c.filter = 'brightness(1.7)'
+      if (n === 5) {
+        for (let side of [-1, 1]) {
+          c.save()
+          c.translate(0, -29)
+          c.scale(side, 1)
+          c.rotate(0.17 * sin(anim * 0.08))
+          for (let k = 0; k < 8; k++) {
+            let u = 15 + k * 2.4,
+              v = 8 - k * 4
+            poly('#b87f75', 1, 0, 13, -10, u + 1, v, 8, 2)
+            poly('#ffe1ab', 1, 0, 12, -11, u, v - 2, 9, 1)
+            line(9, -4, u, v - 2, 0.65, white)
+          }
+          c.restore()
+        }
+      }
       // Billowing mantle and a narrow, independently moving scarf
       let end = -(dash ? 42 : run ? 28 : 20),
         lift = run || flight || dash ? 12 : 0
       for (let i = 0; i < 4; i++) {
         let t = end + i * 3,
-          v = hip + 14 - lift + sin(tick * 0.17 + i) * 3
+          v = hip + 14 - lift + sin(anim * 0.17 + i) * 3
         poly(
           [dark, shade, accent, shade][i],
           lean - 4,
@@ -957,6 +1234,13 @@
         fist = elbow + 5
         fy = ey - 2
       }
+      const casting = spell && spell.age < 16 && o === hero && !attack
+      if (casting) {
+        elbow = 7
+        ey = neck - 2
+        fist = 12
+        fy = neck - 11
+      }
       limb(ax, ay, elbow, ey, 4.7, '#6f3a43', brass)
       limb(elbow, ey, fist, fy, n === 0 ? 6 : 4, metal, trim)
       gem(fist, fy, n === 0 ? 4 : 2.8, shade)
@@ -966,6 +1250,13 @@
       line(ax - 5, ay + 2, ax - 2, ay - 3, 1.1, trim)
       line(ax - 2, ay - 3, ax + 3, ay - 2, 1.2, trim)
       gem(ax, ay, 2, accent)
+      gem(ax, ay, 0.8, white)
+      line(ax - 4, ay + 2, ax, ay + 4, 0.7, trim)
+      line(ax, ay + 4, ax + 3, ay + 2, 0.65, brass)
+      if (casting) {
+        glow(fist, fy, 15, accent)
+        ring(fist, fy, 6, white)
+      }
       if (n === 0) {
         poly(
           brass,
@@ -987,7 +1278,7 @@
         line(ax - 7, ay - 6, ax - 4, ay - 4, 1.3, trim)
         ring(fist, fy, 4, trim, 1.2)
       }
-      if (wind || attack || n === 2) {
+      if (wind || attack || n === 2 || casting) {
         glow(fist, fy, wind ? 16 : 9, accent + 'ad')
         gem(fist, fy, wind ? 4 : 2, white)
       }
@@ -1023,6 +1314,145 @@
       ribbon(radius + 4, 1.2, color)
       ribbon(radius - 17, 1.5, white)
       glow(radius * 0.88, 0, 22, color + '88')
+      c.restore()
+    }
+    function powerHud() {
+      const a = cast[id][1],
+        ready = !cooldown,
+        live = !!spell
+      const ratio = live ? 1 - spell.age / powers[id].duration : 1 - cooldown / recharge
+      const text = live ? 'Activo' : ready ? 'Poder' : Math.ceil(cooldown / 60) + ' s'
+      if (powerButton.textContent !== text) powerButton.textContent = text
+      const col = live ? white : ready ? a : '#d7bda5'
+      poly('#080619ed', 7, 243, 120, 243, 128, 255, 120, 266, 7, 266)
+      line(22, 243, 119, 243, 0.6, brass)
+      line(22, 265, 119, 265, 0.6, brass)
+      if (ready || live) glow(20, 254, 19, a + 'a8')
+      gem(20, 254, 10, col)
+      gem(20, 254, 8, dark)
+      label('L', 20, 258, 11, col, serif)
+      label(powers[id].name, 67, 254, 9.5, col, serif)
+      if (!ready && !live) label(text, 111, 254, 7, white)
+      box(35, 258, 80, 2, '#48314e')
+      box(35, 258, 80 * ratio, 2, a)
+      gem(35 + 80 * ratio, 259, 1.6, white)
+    }
+    function dial(x, y, r, time) {
+      c.save()
+      c.translate(x, y)
+      c.scale(r / 52, r / 52)
+      glow(0, 0, 85, '#972bffd0')
+      oval(0, 0, 52, 52, '#170b46af')
+      for (let radius of [18, 31, 43, 50, 52]) ring(0, 0, radius, '#f1cbff', radius === 50 ? 1.2 : 0.5)
+      for (let i = 0; i < 60; i++) {
+        c.save()
+        c.rotate((i * PI) / 30)
+        line(0, -49, 0, i % 5 ? -46 : -43, i % 5 ? 0.6 : 1.6, i % 5 ? '#b18fff' : gold)
+        if (i % 5 === 0) gem(0, -52, 2.4, gold)
+        c.restore()
+      }
+      const numerals = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI']
+      for (let i = 0; i < 12; i++) {
+        let angle = (i * PI) / 6
+        label(numerals[i], 37 * sin(angle), 2.6 - 37 * cos(angle), 7, white, serif)
+        c.save()
+        c.rotate(angle + time * 0.018)
+        poly('#e3abff66', 0, -30, -4, -15, 0, -6, 4, -15)
+        gem(0, -16, 1.5, white)
+        c.restore()
+      }
+      for (let [ang, length] of [
+        [-time * 0.052, 39],
+        [-2 - time * 0.008, 25],
+      ]) {
+        c.save()
+        c.rotate(ang)
+        poly(gold, 0, -length, -2.1, -13, 0, 7, 2.1, -13)
+        line(0, 0, 0, -length, 1, white)
+        c.restore()
+      }
+      gem(0, 0, 4, gold)
+      gem(0, 0, 2, white)
+      c.restore()
+    }
+    function phoenix(x, y, dir, age, scale) {
+      c.save()
+      c.translate(x, y)
+      c.scale(dir * scale, scale)
+      glow(0, 0, 48, '#38ffecbb')
+      for (let d of [-1, 1]) {
+        c.save()
+        c.scale(1, d)
+        for (let j = 0; j < 9; j++) {
+          let tip = -48 + j * 6.8 + sin(age * 0.27 + j * 0.3) * 4,
+            h = 10 + j * 3.1 + sin(age * 0.27) * 7
+          poly('#06aabb', 6, 0, -8, 0, tip - 7, h - 4, tip + 2, h - 9, tip, h, -3, 10)
+          poly('#54fff1', 0, 2, tip - 4, h - 4, tip + 3, h - 10, tip, h - 2, 2, 8)
+          line(1, 3, tip + 1, h - 6, 0.8, '#e1fff9')
+        }
+        poly('#dffffb', -18, 1, 0, 9, 10, 26, 10, 12, 8, 4, 0, 0)
+        poly('#078697', -20, 1, -1, 7, 6, 16, 6, 8, 3, 4)
+        c.restore()
+      }
+      poly('#affff9', -44, 0, -17, -4, 4, -5, 13, -8, 21, -4, 25, 0, 13, -1, 4, 4, -15, 3)
+      poly(white, -22, 0, 13, -6, 22, -3, 13, -3, 0, 2)
+      line(12, -5, 16, -4, 1.4, dark)
+      c.restore()
+    }
+    function spellArt(front) {
+      if (!spell) return
+      const s = spell,
+        t = s.age,
+        a = cast[id][1],
+        h = hero
+      c.save()
+      c.globalAlpha = Math.min(1, (powers[id].duration - t) / 13, endTime ? endTime / 34 : 1)
+      if (!front) {
+        if (id === 1) {
+          box(-10, -60, 500, 284, '#16093888')
+          dial(boss.x, boss.y - 48, Math.min(58, 8 + t * 4), t)
+          for (let j = 0; j < 25; j++)
+            gem(boss.x + sin(j * 3) * 72, boss.y - ((j * 29 + t * 0.46) % 134), 1.2, a)
+        }
+        if (id === 0 && t < 65) {
+          let rise = Math.max(0, Math.min(1, (t - 13) / 8, (65 - t) / 19))
+          glow(s.target, 210, 90, '#ff760692')
+          oval(s.target, 221, 62, 2.5, gold)
+          for (let j = -3; j <= 3; j++) {
+            let x = s.target + j * 13,
+              y = 223 - (105 - Math.abs(j) * 19 + sin(j * 8) * 7) * rise,
+              u = x + j * 6
+            poly('#712839', x - 11, 223, u - 6, y + 14 * rise, u, y, u + 11, y + 17 * rise, x + 9, 223)
+            poly('#d95722', x - 8, 223, u - 6, y + 14 * rise, u, y, x, 223)
+            poly('#ffb842', x - 9, 223, u - 6, y + 14 * rise, u, y, u - 4, y + 17 * rise)
+            poly('#ffe89b', x + 5, 223, u, y, u + 4, y + 7 * rise)
+            if (rise > 0.1) gem(u, y - 7, 1.5, white)
+          }
+        }
+        if (id === 2 && t < 55) {
+          s.trail.forEach(([x, y], j) => {
+            oval(x, y, 10 - j * 0.5, 5 - j * 0.25, '#30f5f659')
+            gem(x, y + sin(j + t) * 9, 1.3, white)
+          })
+          phoenix(s.x, s.y, s.dir, t, Math.min(1, t / 10))
+        }
+      } else {
+        if (id === 0) {
+          ring(h.x, h.y - 21, 28, a, 1.4)
+          ring(h.x, h.y - 21, 30, gold, 0.5)
+          for (let j = 0; j < 8; j++) {
+            let u = (j * PI) / 4 + t * 0.04
+            gem(h.x + 28 * cos(u), h.y - 21 + 28 * sin(u), 2.6, gold)
+          }
+        }
+        if (id === 2 && t >= 54) {
+          let r = (t - 53) * 2.1
+          ring(s.x, s.y, r, a, 2)
+          ring(s.x, s.y, r * 0.7, white, 0.7)
+          glow(s.x, s.y, 48, '#29f7eb7a')
+        }
+        if (t < 18) ring(h.x, h.y - 22, t * 1.9 + 5, a, 1)
+      }
       c.restore()
     }
     function rule(x, y, r) {
@@ -1100,10 +1530,21 @@
         gem(x, 98, 3, edge)
         label(['I', 'II', 'III'][i], x - 44, 114, 10, edge, serif)
         if (mode === 'menu') {
+          if (i === 1) dial(x, 147, 36, tick)
+          if (i === 2) phoenix(x, 146, 1, tick, 0.98)
+          if (i === 0) {
+            for (let k = -2; k <= 2; k++) {
+              const u = x + k * 16,
+                v = 118 + Math.abs(k) * 10 + sin(tick * 0.05 + k) * 4
+              gem(u, v + 12, 12, brass)
+              gem(u, v + 12, 9, '#592942')
+              poly(gold, u - 10, v + 12, u, v - 4, u, v + 10)
+            }
+          }
           oval(x, 183, 34, 2, dark)
           fighter(i, { x: x + 4, y: 183, dir: 1, step: 0 }, 1.66)
           label(cast[i][0], x, 202, 15, white, serif)
-          label(cast[i][2], x, 216, 9, a, serif)
+          label(powers[i].name, x, 216, 9.5, a, serif)
         } else {
           let yt = 147 + 3 * sin(tick * 0.06 + i)
           glow(x, yt, 26, a + 'aa')
@@ -1115,7 +1556,15 @@
         }
       }
       rule(240, 237, 170)
-      label('Pulsa 1, 2 o 3   ·   Toca una carta', 240, 255, 10, gold, serif)
+      label(
+        mode === 'menu' ? powers[focus].hint : 'Pulsa 1, 2 o 3   ·   Toca una carta',
+        240,
+        251,
+        10,
+        white,
+        serif,
+      )
+      if (mode === 'menu') label('Pulsa 1, 2 o 3   ·   Toca una carta', 240, 264, 8, gold, serif)
     }
     function hud() {
       box(0, 0, 480, 51, grad(0, 51, '#090618fb', '#0a071abf', '#130f2000'))
@@ -1161,12 +1610,14 @@
         label('COMBO', 44, 62, 7, white, serif)
         c.restore()
       }
+      powerHud()
       label(['EL ATRIO DE ARES', 'LA CORTE ABISAL', 'EL TRONO DEL RAYO'][level], 240, 257, 9, gold, serif)
-      rule(139, 254, 26)
-      rule(341, 254, 26)
+      rule(151, 254, 12)
+      rule(329, 254, 12)
     }
     function draw() {
       if (mode === 'menu' || mode === 'gift') {
+        if (powerButton.textContent !== 'Poder') powerButton.textContent = 'Poder'
         sky()
         menu()
         return
@@ -1180,10 +1631,6 @@
         c.translate(Math.round(sin(tick * 4) * shake * 0.63), Math.round(cos(tick * 5) * shake * 0.5))
       sky()
       if (level) {
-        c.save()
-        c.globalCompositeOperation = 'color'
-        box(0, 0, 480, 270, level === 1 ? '#0c8fc1c9' : '#8c56d2ac')
-        c.restore()
         if (level === 1) {
           for (let j = 0; j < 100; j++) {
             let u = (j * 61 - tick * 1.6) % 510,
@@ -1199,6 +1646,7 @@
       c.translate(-left, 223 * (1 - zoom))
       c.scale(zoom, zoom)
       for (let p of platforms) platform(...p)
+      spellArt(false)
       for (let m of marks) {
         if (m.t > 0) {
           box(m.x - 16, 0, 32, 223, grad(0, 223, '#f9123700', '#ef2c4388'))
@@ -1206,10 +1654,16 @@
           gem(m.x, 175 + m.t * 0.6, 5, gold)
         } else {
           for (let i = 0; i < 22; i++) {
-            let x = m.x + sin(tick + i * 58) * 7,
-              u = m.x + sin(tick + (i + 1) * 58) * 7
+            let x = m.x + sin(frame * 0.77 + i * i * 41 + m.x) * (i % 2 ? 7 : 4),
+              u = m.x + sin(frame * 0.77 + (i + 1) ** 2 * 41 + m.x) * (i % 2 ? 4 : 7)
             line(x, i * 10, u, i * 10 + 10, 7, '#ffc25288')
             line(x, i * 10, u, i * 10 + 10, 2, white)
+            if (i % 5 === 1) {
+              let side = i % 2 ? 1 : -1
+              line(x, i * 10, x + 12 * side, i * 10 + 8, 0.9, gold)
+              line(x + 12 * side, i * 10 + 8, x + 9 * side, i * 10 + 12, 0.8, white)
+              line(x + 9 * side, i * 10 + 12, x + 20 * side, i * 10 + 22, 0.6, white)
+            }
           }
           glow(m.x, 213, 39, '#ffbf43ca')
         }
@@ -1220,7 +1674,7 @@
           d = Math.sign(s.vx)
         glow(x, y, 22, f + 'bf')
         for (let j = 0; j < 6; j++)
-          oval(x - j * 3 * d, y - j * s.vy + sin(tick * 0.4 - j) * 2, 6 - j * 0.6, 5 - j * 0.7, f + 'a8')
+          oval(x - j * 3 * d, y - j * s.vy + sin(frame * 0.4 - j) * 2, 6 - j * 0.6, 5 - j * 0.7, f + 'a8')
         gem(x, y, 4.2, white)
       }
       for (let e of echoes) {
@@ -1243,6 +1697,7 @@
         fighter(n, o, r)
         c.restore()
       }
+      spellArt(true)
       if (b.cast && !endTime) strike(b, f, 38, 12 - b.charge, 0)
       if (h.slash && (!endTime || endTime > 35)) strike(h, a, h.reach, h.slash, h.style)
       if ((b.inv >= 5 || h.hurt >= 9) && (!endTime || endTime > 35)) {
@@ -1264,6 +1719,10 @@
         box(0, 0, 480, 270, '#100d24ce')
         title({ win: 'OLIMPO CAÍDO', lost: 'HAS CAÍDO', pause: 'PAUSA' }[mode], 130, 32)
         rule(240, 141, 100)
+        if (mode === 'pause') {
+          label('L  ·  ' + powers[id].name, 240, 188, 12, cast[id][1], serif)
+          label(powers[id].hint, 240, 203, 10, white, serif)
+        }
         label(
           mode === 'pause' ? 'P o toca para continuar' : 'Enter o toca para volver a elegir',
           240,
