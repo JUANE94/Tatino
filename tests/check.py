@@ -31,6 +31,7 @@ with sync_playwright() as pw:
     assert page.evaluate("mode==='play' && chamber.champion.name==='Hidra'")
     page.evaluate("location.hash='0000005b';mode='menu';select(0)")
     assert page.evaluate('run.seed===91 && route.forks[0].champion.name==="Hidra"')
+    assert page.evaluate((folder / 'art.js').read_text(encoding='utf-8'))
     assert not errors, errors
     browser.close()
     print('Pruebas superadas')
