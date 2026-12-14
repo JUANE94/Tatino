@@ -1,8 +1,18 @@
 # Titanomaquia · El asalto al Olimpo
 
-Prototipo de acción 2D con arte pixelado y sonido sintetizado. Abre index.html en un navegador moderno. También puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. Sin dependencias ni recursos externos.
+**Tres dioses. Una sola vida.** Elige a Atlas, Cronos o Prometeo y enfréntate a Ares, Poseidón y Zeus. Cada intento cambia el recorrido. ¿Aceptarías una maldición para golpear más fuerte?
 
-Elige a Atlas, Cronos o Prometeo con 1, 2 o 3. Cruza el Tártaro y derrota a Ares, Poseidón y Zeus en una sola partida. Tienes una sola vida. El portal y las victorias ya no te curan automáticamente. Las franjas rojas anticipan los rayos de Zeus. Salta para alcanzarlo cuando se eleve.
+**[Descargar la demo V8 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v8.zip)**
+
+Descomprime el ZIP, abre `index.html` en un navegador moderno y pulsa 1, 2 o 3 para elegir a tu titán. Puedes jugar sin conexión.
+
+[Tráiler horizontal](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/trailer-horizontal.mp4) · [Tráiler vertical](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/trailer-vertical.mp4) · [Escucha «Una sola vida», la música del tráiler](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-Una-sola-vida.mp3)
+
+## Antes de entrar al Tártaro
+
+El portal y las victorias no te curan automáticamente. Las franjas rojas anticipan los rayos de Zeus. Salta para alcanzarlo cuando se eleve.
+
+Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni recursos externos.
 
 ## V8 · Nivel II · El reino de las mareas
 
