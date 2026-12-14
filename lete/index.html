@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Titanomaquia · Ecos del Lete</title>
+<style>
+@font-face{font-family:Templo;src:url(assets/cinzel.ttf);font-weight:400 900}
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none}
+body{margin:0;background:#030914;color:#fff4d5;display:grid;place-items:center;height:100dvh;overflow:hidden}
+main{width:min(100vw,177.7778dvh);aspect-ratio:16/9;position:relative}
+canvas{display:block;width:100%;height:100%}
+nav{display:none;pointer-events:none;position:absolute;inset:auto 2% 4%;align-items:center;gap:1.6vw}
+button{color:#fff3ce;font:600 clamp(13px,1.65vw,24px) Georgia;border:1px solid #e8deaea0;background:#071929a8;border-radius:50%;width:min(8vw,15vh);aspect-ratio:1;pointer-events:auto}
+button.on{background:#75c8caba}button[data-k=e]{margin-left:auto}
+.touch nav{display:flex}
+#turn{display:none}
+@media (orientation:portrait){#turn{display:block;position:absolute;top:-42%;text-align:center;width:100%;font:16px Georgia}nav{bottom:-40%}button{width:14vw}}
+</style>
+<main><canvas width="1280" height="720" aria-label="Ecos del Lete. Pulsa Intro para jugar."></canvas>
+<div id="turn">Gira el dispositivo para jugar en horizontal</div>
+<nav><button data-k="a">◀</button><button data-k="d">▶</button><button data-k="e">Usar</button><button data-k="k">Velo</button><button data-k="j">Corte</button><button data-k="w">Salto</button></nav>
+</main>
+<script src="game.js"></script>
+</html>
