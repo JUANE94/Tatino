@@ -1,0 +1,31 @@
+"""Verifica los cruces generados, la repetición de intentos y los controles táctiles."""
+from pathlib import Path
+from shutil import which
+
+from playwright.sync_api import sync_playwright
+
+folder = Path(__file__).resolve().parent
+game = (folder.parent / 'index.html').read_text(encoding='utf-8')
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=which('chromium'))
+    page = browser.new_page(viewport={'width': 844, 'height': 390}, has_touch=True, is_mobile=True)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(error))
+    page.set_content('<script>window.requestAnimationFrame=()=>{}</script>' + game)
+    assert page.evaluate((folder / 'crossings.js').read_text(encoding='utf-8')) == [27, 48]
+    page.evaluate("mode='menu';route=null;draw()")
+    page.touchscreen.tap(420, 180)
+    assert page.evaluate('id===1 && !!route')
+    assert page.evaluate((folder / 'replay.js').read_text(encoding='utf-8'))
+    page.evaluate('openChest(route.chests[0]);draw()')
+    page.touchscreen.tap(420, 180)
+    assert page.evaluate("mode==='play' && run.items.length===1")
+    page.get_by_text('Poder', exact=True).tap()
+    assert page.evaluate('spell.age===0')
+    page.touchscreen.tap(430, 25)
+    assert page.evaluate("mode==='pause'")
+    page.touchscreen.tap(420, 125)
+    assert page.evaluate("mode==='play'")
+    assert not errors, errors
+    browser.close()
+    print('Pruebas superadas')

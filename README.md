@@ -2,7 +2,23 @@
 
 Prototipo de acción 2D con arte pixelado y sonido sintetizado. Abre index.html en un navegador moderno. También puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. Sin dependencias ni recursos externos.
 
-Elige a Atlas, Cronos o Prometeo con 1, 2 o 3. Cruza el Tártaro y derrota a Ares, Poseidón y Zeus en una sola partida. Cada victoria intermedia restaura hasta 25 puntos de vida y ofrece tres mejoras al azar. Las franjas rojas anticipan los rayos de Zeus. Salta para alcanzarlo cuando se eleve.
+Elige a Atlas, Cronos o Prometeo con 1, 2 o 3. Cruza el Tártaro y derrota a Ares, Poseidón y Zeus en una sola partida. Tienes una sola vida. El portal y las victorias ya no te curan automáticamente. Las franjas rojas anticipan los rayos de Zeus. Salta para alcanzarlo cuando se eleve.
+
+## V5 · Una vida por intento
+
+Cada partida combina tres cruces de lava y cambia las patrullas, la altura de los guardianes y la posición de parte del botín. El Tártaro, las Catacumbas y la Forja conservan su orden. La semilla identifica el recorrido. Perder elimina todos los sellos, las reliquias y las mejoras del intento.
+
+![Elección de reliquia y néctar](reliquias.png)
+
+En cada cofre y después de vencer a Ares o Poseidón, elige una de tres cartas. Las reliquias duran hasta el final de la partida. Hay 12 distintas y las que ya llevas no vuelven a salir. Los pactos de la carta central ofrecen más fuerza a cambio de vida máxima o mayor daño recibido. Si ya llevas los tres pactos, la carta central ofrece otra reliquia sin coste. El néctar recupera hasta 18 de vida, 38 en el cofre secreto o 27 tras un duelo. Elegirlo implica renunciar a las dos reliquias.
+
+Los guardianes se reparten tres habilidades. La barra bajo el nombre avisa de la próxima activación.
+
+- **Brasa** marca una zona antes de que brote fuego. Salta o sal del área.
+- **Eco** dispara en dos direcciones. Aprovecha el hueco entre los proyectiles.
+- **Furia** encadena dos ataques. El segundo puede cambiar de dirección.
+
+Al llegar a la mitad de su vida, Ares carga y deja una erupción, Poseidón lanza una descarga adicional y Zeus invoca rayos extra. Las flechas rojas indican la trayectoria de la embestida.
 
 ## Controles
 
@@ -10,7 +26,8 @@ Elige a Atlas, Cronos o Prometeo con 1, 2 o 3. Cruza el Tártaro y derrota a Are
 - Espacio para saltar dos veces.
 - Mantén J para atacar. K permite esquivar en la dirección en que miras.
 - L o el botón Poder para activar la habilidad de tu titán. También puedes pulsar su indicador en la esquina inferior izquierda.
-- P para pausar. Enter para volver al menú tras ganar o perder.
+- Pulsa 1, 2 o 3 para elegir una carta, o tócala. También puedes usar las flechas y Enter.
+- P para pausar y consultar las reliquias y la semilla. Al terminar, Enter vuelve al menú para una nueva ruta. R o el botón de repetición reinician la misma semilla con el mismo titán y sin mejoras. Si abres los mismos cofres y eliges las mismas cartas, las ofertas se repiten.
 - En móvil usa los botones en horizontal y toca la barra superior para pausar.
 
 La partida se reinicia al perder o recargar. En móvil, gira el dispositivo en horizontal para ver el recorrido completo.
@@ -21,16 +38,16 @@ La partida se reinicia al perder o recargar. En móvil, gira el dispositivo en h
 
 Recorre el Tártaro, las Catacumbas y la Forja de Ares. **Derrota a los tres guardianes con rombo dorado** para conseguir sus sellos. El indicador inferior derecho marca tu posición, los guardianes pendientes y el portal. Si te dejas alguno atrás, puedes volver a buscarlo. Las sombras atacan de cerca y los espíritus alados disparan a distancia. Cuando veas el signo de exclamación, prepárate para esquivar.
 
-- Cruza los ríos de lava con el doble salto. Una caída cuesta 8 puntos de vida y te devuelve al último tramo de suelo firme.
+- Cruza los ríos de lava con el doble salto. Una caída cuesta 14 puntos de vida y te devuelve al último tramo de suelo firme.
 - Acércate a los cinco cofres para abrirlos. Son opcionales y uno está oculto. Busca una grieta turquesa en lo alto de las Catacumbas.
-- El portal abierto recupera hasta 30 puntos de vida y recarga el poder. Cruza a ras de suelo para enfrentarte a Ares. Conservas las mejoras de los cofres durante el resto de la partida.
+- El portal recarga el poder y conserva la vida con la que llegas. Cruza a ras de suelo para enfrentarte a Ares. Conservas las mejoras de los cofres durante el resto de la partida.
 - Tras Ares podrás elegir un don y continuar con los duelos de Poseidón y Zeus.
 
-## Poderes de los titanes · V3
+## Poderes de los titanes
 
 ![Selección de titanes](seleccion.png)
 
-El recorrido y cada duelo empiezan con el poder listo. Cuando termina el efecto, la recarga dura hasta 8 segundos de juego. Cada golpe cuerpo a cuerpo acertado desde que activaste el poder le resta 0,8 segundos. La pausa detiene ambos temporizadores.
+El recorrido y cada duelo empiezan con el poder listo. Cuando termina el efecto empieza un temporizador de 8 segundos. Cada golpe cuerpo a cuerpo acertado desde que activaste el poder le resta 0,7 segundos. Durante el recorrido necesitas además conectar al menos tres golpes para volver a usarlo. Los puntos bajo la barra indican tu progreso. En los duelos basta con el temporizador. La pausa detiene ambos temporizadores.
 
 | Titán | Poder | Efecto |
 | --- | --- | --- |
@@ -45,3 +62,8 @@ El recorrido y cada duelo empiezan con el poder listo. Cuando termina el efecto,
 El brazo del rival se ilumina justo antes de atacar. Salta o esquiva cuando veas el destello. La barra fina bajo tu vida se rellena cuando vuelve a estar disponible la esquiva. Al encadenar impactos cambian la postura y el arco del ataque. El tercer golpe tiene una pausa de impacto más larga. Recibir daño o pasar demasiado tiempo sin acertar reinicia el contador.
 
 El dibujo en Canvas 2D usa capas de fondo precalculadas y figuras articuladas. La simulación avanza a 60 pasos por segundo. El zoom sigue la separación de los luchadores. El eclipse de Ares, las galeras de Poseidón y los templos flotantes de Zeus distinguen las tres arenas.
+
+
+## Pruebas opcionales
+
+Con Python, Playwright y Chromium instalados, ejecuta `python tests/check.py`. Se comprueba la conectividad de los cruces generados con la velocidad de Atlas, la repetición de semilla y los controles táctiles en Chromium. La prueba de conectividad evalúa saltos sin enemigos.
