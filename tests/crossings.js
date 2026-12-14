@@ -1,4 +1,4 @@
-() => {
+(sea = false) => {
   const maps = new Set(),
     variants = new Set(),
     edges = new Map()
@@ -39,13 +39,14 @@
   }
   for (let i = 0; i < 1000; i++) {
     mode = 'menu'
-    select(0, i)
+    practice = sea
+    select(0, sea ? Math.imul(i, 2654435761) >>> 0 : i)
     variants.add(route.guards.map((g) => g.trait.name + g.y).join(','))
-    const key = JSON.stringify(run.rooms)
+    const key = JSON.stringify(sea?platforms:run.rooms)
     if (!maps.has(key)) {
       maps.add(key)
       const home = platforms.findIndex(([x]) => !x),
-        end = platforms.findIndex(([x]) => x === 1968)
+        end = platforms.findIndex(([x]) => x === (sea?1840:1968))
       const forward = reach(platforms, home, 1),
         back = reach(platforms, end, -1)
       if (!forward.has(end) || !back.has(home)) throw Error('no path ' + i)
@@ -61,5 +62,6 @@
         throw Error('unreachable ' + i + ' ' + JSON.stringify(e))
     }
   }
+  practice = false
   return [maps.size, variants.size]
 }

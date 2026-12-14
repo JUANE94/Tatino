@@ -1,20 +1,35 @@
 # Titanomaquia · El asalto al Olimpo
 
-Prototipo de acción 2D con escenarios ilustrados, figuras articuladas y sonido sintetizado. Abre index.html en un navegador moderno. También puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. Sin dependencias ni recursos externos.
+Prototipo de acción 2D con arte pixelado y sonido sintetizado. Abre index.html en un navegador moderno. También puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. Sin dependencias ni recursos externos.
 
 Elige a Atlas, Cronos o Prometeo con 1, 2 o 3. Cruza el Tártaro y derrota a Ares, Poseidón y Zeus en una sola partida. Tienes una sola vida. El portal y las victorias ya no te curan automáticamente. Las franjas rojas anticipan los rayos de Zeus. Salta para alcanzarlo cuando se eleve.
 
-## V7 · La mirada del Olimpo
+## V8 · Nivel II · El reino de las mareas
 
-![Atlas, Cronos y Prometeo en la selección de titanes](seleccion.png)
+![Prometeo llega al Rompeolas](rompeolas.png)
 
-Atlas combate con los puños envueltos en bronce y una pesada cadena sobre el pecho. A Cronos lo delatan la capucha violeta y el reloj que gira tras su hombro. Prometeo corre con la bufanda al viento y una llama turquesa en la mano.
+**Pulsa T o toca «Practicar nivel II» antes de elegir titán** para ir directamente al mar con la vida completa y sin reliquias. La práctica termina al derrotar a Poseidón. Usa R para repetir la semilla o vuelve al menú para jugar la campaña.
 
-![Prometeo frente a Zeus en la cima del Olimpo](olimpo.png)
+En campaña, elige tu don tras derrotar a Ares. Llegarás al Rompeolas con la vida, los óbolos, las maldiciones y las mejoras que conserves. Cruza la Ciudad Hundida y abre el portal del Palacio. Después de Poseidón aún tendrás que derrotar a Zeus.
 
-En los duelos, una aparición del dios domina el cielo. Sus ojos se encienden al preparar un ataque y su imagen se intensifica al entrar en furia. Ares arde bajo el eclipse, Poseidón agita las olas y Zeus despliega sus alas mientras cae la tormenta. Fíjate en la figura que lucha sobre las plataformas para calcular las distancias.
+### Las tres perlas
 
-La V7 mantiene las rutas, los poderes y la dificultad de la V6. Las ilustraciones y el sonido están integrados en `index.html`. Basta con descargar ese archivo para jugar sin conexión.
+Cada nereida guarda una perla. El orden de las guardianas, las alturas de las medusas y los dos cruces de arrecifes dependen de la semilla. Hay nueve combinaciones de plataformas. Para probar el recorrido de la demo abre `index.html#0000005B`, activa la práctica y elige a Prometeo.
+
+- **Doris** dispara tres proyectiles en abanico. Esquiva hacia ella entre descargas.
+- **Galatea** anuncia dos remolinos bajo tus pies. Sal de las marcas o salta antes de que brote el agua.
+- **Cimódoce** envía oleadas a ras de suelo y a la altura de su plataforma. Salta cuando se ilumine la perla.
+- Los cangrejos levantan las pinzas antes de cargar. Las medusas flotan sobre los arrecifes y disparan desde lejos. Puedes esquivarlos y seguir avanzando.
+
+![La marea cubre la entrada a la Ciudad Hundida](marea.png)
+
+**La marea sube cada siete segundos.** Cuando aparezca la línea discontinua, sube a una plataforma por encima de ella. El agua puede causar 16 de daño base una vez por oleada. Cronos detiene la cuenta atrás mientras usa su poder. Al entrar en furia, Poseidón invoca una marea cada 3,5 segundos. Caer al abismo cuesta 14 puntos de vida incluso si estás protegido contra la marea.
+
+### El altar de Anfitrite
+
+![Los tres dones del altar de Anfitrite](altar.png)
+
+En la Ciudad Hundida puedes elegir un único don. Nácar te protege de la marea, incluida la de Poseidón. Resaca añade 12 de daño al primer impacto cuerpo a cuerpo en los 0,62 segundos posteriores a una esquiva. Manantial cura hasta 40 de vida, o 20 con la maldición de Ícaro. Hay otros dos cofres opcionales y Caronte te espera junto al portal si llevas al menos 7 óbolos.
 
 ## V6 · Los tesoros del Tártaro
 
@@ -86,9 +101,11 @@ Recorre el Tártaro, las Catacumbas y la Forja de Ares. **Derrota a los tres gua
 - Cruza los ríos de lava con el doble salto. Una caída cuesta 14 puntos de vida y te devuelve al último tramo de suelo firme.
 - Acércate a los cinco cofres para abrirlos. Son opcionales y uno está oculto. Busca una grieta turquesa en lo alto de las Catacumbas.
 - El portal recarga el poder y conserva la vida con la que llegas. Cruza a ras de suelo para enfrentarte a Ares. Conservas las mejoras de los cofres durante el resto de la partida.
-- Tras Ares podrás elegir un don y continuar con los duelos de Poseidón y Zeus.
+- Tras Ares podrás elegir un don y continuar en el Reino de las Mareas.
 
 ## Poderes de los titanes
+
+![Selección de titanes](seleccion.png)
 
 El recorrido y cada duelo empiezan con el poder listo. Cuando termina el efecto empieza un temporizador de 8 segundos. Cada golpe cuerpo a cuerpo acertado desde que activaste el poder le resta 0,7 segundos. Durante el recorrido necesitas además conectar al menos tres golpes para volver a usarlo. Los puntos bajo la barra indican tu progreso. En los duelos basta con el temporizador. La pausa detiene ambos temporizadores.
 
@@ -104,10 +121,11 @@ El recorrido y cada duelo empiezan con el poder listo. Cuando termina el efecto 
 
 El brazo del rival se ilumina justo antes de atacar. Salta o esquiva cuando veas el destello. La barra fina bajo tu vida se rellena cuando vuelve a estar disponible la esquiva. Al encadenar impactos cambian la postura y el arco del ataque. El tercer golpe tiene una pausa de impacto más larga. Recibir daño o pasar demasiado tiempo sin acertar reinicia el contador.
 
-El juego usa Canvas 2D. La simulación avanza a 60 pasos por segundo en un espacio de 480 × 270 unidades. La resolución de dibujo se adapta a la pantalla hasta 1920 × 1080 píxeles. Las figuras se dibujan con curvas, degradados y articulaciones que siguen el movimiento de los luchadores. El zoom responde a la distancia entre ellos.
+El dibujo en Canvas 2D usa capas de fondo precalculadas y figuras articuladas. La simulación avanza a 60 pasos por segundo. El zoom sigue la separación de los luchadores. El eclipse de Ares, las galeras de Poseidón y los templos flotantes de Zeus distinguen las tres arenas.
 
-Las cuatro láminas WebP integradas al final del HTML contienen los retratos y los paisajes. Los retratos están organizados en tres columnas y los paisajes en tres filas.
+
+![El trono de Zeus](olimpo.png)
 
 ## Pruebas opcionales
 
-Con Python, Playwright y Chromium instalados, ejecuta `python tests/check.py`. Se comprueban los cruces generados con la velocidad de Atlas, las semillas, los controles táctiles, las dos arenas, la vuelta a la ruta, las compras, las maldiciones y la muerte en Chromium. También se comprueba la carga de las ilustraciones y el dibujo de las tres arenas al entrar en furia. La prueba de conectividad evalúa saltos sin enemigos.
+Con Python, Playwright y Chromium instalados, ejecuta `python tests/check.py`. Se comprueban en Chromium los cruces de ambos niveles con la velocidad de Atlas, las semillas, los controles táctiles, los desvíos, las compras, las maldiciones, las mareas y las transiciones de campaña y práctica. La prueba de conectividad evalúa saltos sin enemigos.

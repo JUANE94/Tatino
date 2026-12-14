@@ -13,6 +13,7 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda error: errors.append(error))
     page.set_content('<script>window.requestAnimationFrame=()=>{}</script>' + game)
     assert page.evaluate((folder / 'crossings.js').read_text(encoding='utf-8')) == [27, 48]
+    assert page.evaluate((folder / 'crossings.js').read_text(encoding='utf-8'), True) == [9, 6]
     page.evaluate("mode='menu';route=null;draw()")
     page.touchscreen.tap(420, 180)
     assert page.evaluate('id===1 && !!route')
@@ -31,6 +32,12 @@ with sync_playwright() as pw:
     assert page.evaluate("mode==='play' && chamber.champion.name==='Hidra'")
     page.evaluate("location.hash='0000005b';mode='menu';select(0)")
     assert page.evaluate('run.seed===91 && route.forks[0].champion.name==="Hidra"')
+    assert page.evaluate((folder / 'sea.js').read_text(encoding='utf-8'))
+    page.evaluate("held.clear();mode='menu';route=null;draw()")
+    page.touchscreen.tap(565, 315)
+    assert page.evaluate('practice')
+    page.touchscreen.tap(420, 180)
+    assert page.evaluate("mode==='play' && level===1 && route.sea && run.practice")
     assert page.evaluate((folder / 'art.js').read_text(encoding='utf-8'))
     assert not errors, errors
     browser.close()
