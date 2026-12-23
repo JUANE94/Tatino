@@ -6,6 +6,22 @@
 
 Mi madre recogía las últimas palabras de los muertos. Cuando el río se llevó su voz, encontré un hilo rojo entre sus labios. Al otro extremo, bajo las raíces del Olimpo, una campana pronunció mi nombre.
 
+## V4 · Ascenso
+
+Pulsa **H** en la portada o toca **Ascenso**. Cruza el Atrio, el Jardín y el Reloj en orden. Cada victoria sobre un guardián te da un poder que puedes usar en el siguiente tramo. Las habilidades de movimiento y el Filo del Alba están disponibles desde el inicio. La campaña narrativa sigue en **Intro** y la prueba libre en **T**.
+
+| Guardián | Don | Cuándo usarlo |
+| --- | --- | --- |
+| Ceto | Marea | La ola te impulsa hacia arriba, renueva el salto aéreo, golpea a ambos lados y destruye proyectiles. |
+| Morfeo | Sueño | Los enemigos y sus proyectiles avanzan a un tercio de su velocidad durante tres segundos. Aprovecha para colocarte o atacar. |
+| Helios | Juicio | Tres rayos consecutivos buscan al enemigo visible más cercano. Pueden cambiar de objetivo entre impactos. |
+
+Pulsa **F** para activar el don y **G** para cambiarlo. En móvil pulsa **Don** para usarlo y toca el emblema superior derecho para cambiar. Los dones comparten seis segundos de recarga. Puedes experimentar con los tres en la prueba libre, que mantiene el selector de zonas y la invulnerabilidad opcional.
+
+**Eclipse** se desbloquea al derrotar a Helios. Encadena tres duelos con los tres dones y sin escudos iniciales. Los jefes tienen un 35 % más de vida, redondeado hacia arriba. Tras una derrota, reintentas el duelo actual.
+
+Al superar cada tramo de Ascenso, el juego guarda la próxima zona y los escudos para el duelo en el navegador. Si cierras a mitad de una zona, al volver empezarás al inicio de esa zona. Si el navegador bloquea el almacenamiento, el progreso dura esa sesión. Al completar Ascenso, se conserva el acceso a Eclipse. La serie de revanchas siempre comienza con Ceto al volver a entrar. Puedes reiniciar el Ascenso desde la pantalla de victoria final con **R** y confirmar con **Intro**.
+
 ## V3 · Entre el cielo y el abismo
 
 Busca las dos estrellas del mapa de cada recorrido. Desde el comienzo puedes ascender por las cornisas o bajar a unas galerías con sus propios guardianes. Pulsa **Tab** o toca el minimapa para ver la ruta. **S** o **↓** atraviesa el suelo si hay otra plataforma debajo. En móvil usa **Bajar**. Salta sobre las flechas azules para que la corriente te devuelva a la superficie.
@@ -87,4 +103,4 @@ Los vídeos son conceptuales. La prueba incluye versiones jugables de los tres d
 
 El juego usa Canvas y Web Audio. La música de los jefes se ha renderizado con FluidSynth y el banco de sonidos TimGM6mb. La tipografía Cinzel se distribuye con su [licencia OFL](assets/OFL.txt).
 
-Desde esta carpeta ejecuta `python3 build.py` para crear el HTML autónomo. Con Python, Playwright y Chromium instalados, ejecuta `python3 tests/check.py` para recorrer las tres rutas, vencer a los tres jefes, comprobar ambos finales, las diez rutas secundarias, la reproducción de las tres piezas y los controles táctiles sin acceso a la red.
+Desde esta carpeta ejecuta `python3 build.py` para crear el HTML autónomo. Con Python, Playwright y Chromium instalados, ejecuta `python3 tests/check.py` para recorrer las tres rutas, vencer a los tres jefes, completar Ascenso y Eclipse, comprobar ambos finales, las diez rutas secundarias, la reproducción de las tres piezas y los controles táctiles sin acceso a la red.

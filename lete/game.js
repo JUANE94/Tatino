@@ -596,7 +596,7 @@ function update() {
   if (freeze) {
     freeze--
     if (pressed.w) p.buffer = 7
-    if (trial) for (const k of ['j', 'e', 'k', 'l']) if (pressed[k]) trial.queued[k] = true
+    if (trial) for (const k of ['j', 'e', 'k', 'l', 'f', 'g']) if (pressed[k]) trial.queued[k] = true
     return
   }
   clock++
@@ -609,10 +609,12 @@ function update() {
   if (scene !== 'play') return
   explore()
   foes = foes.filter((e) => e.hp > 0)
-  for (const e of foes) if (scene === 'play' && (!trial || trial.active)) monsterStep(e)
-  if (boss && scene === 'play') trial ? trialBoss(boss) : bossStep(boss)
+  const slowed = asleep() && clock % 3 !== 0
+  if (!slowed) for (const e of foes) if (scene === 'play' && (!trial || trial.active)) monsterStep(e)
+  if (!slowed && boss && scene === 'play') trial ? trialBoss(boss) : bossStep(boss)
   for (const s of shots) {
     if (trial && returnShot(s)) continue
+    if (slowed) continue
     if (!trial && parries(s)) {
       s.t = 0
       burst(s.x, s.y, ice)
@@ -1233,6 +1235,7 @@ function world() {
     lia(a.x, a.y, a.d, 1)
     pop()
   }
+  if (trial) giftArt()
   drawCourier()
   for (const s of shots) {
     glow(s.x, s.y, 36, s.reflected ? ice : rose, 0.88)
@@ -1265,16 +1268,29 @@ function title() {
   lia(854, 590, -1, 1.7)
   pop()
   foreground()
+  push(0, -62)
   text('TITANOMAQUIA', 388, 195, 23, gold, 'Templo', 8)
   text('Ecos del Lete', 388, 284, 80, ivory, 'Templo', 1, 600)
   rule(388, 344, 260)
   text('Una voz aún recuerda tu nombre.', 388, 397, 25, '#d4f1f0', 'Georgia', 0.5, 400)
+  pop()
+  inset(388, 519, 513, 66, '#092840ed', ice, 33)
+  text(
+    (touch ? '' : 'H   ·   ') + (altar.next === 6 ? 'Eclipse' : altar.next ? 'Continuar ascenso' : 'Ascenso'),
+    388,
+    519,
+    24,
+    ivory,
+    'Templo',
+    2,
+  )
+  for (const d of [-1, 1]) star(388 + d * 219, 519, 12, ice)
   trialButton()
   const hot = sin(time * 0.04)
-  glow(388, 486, 140, gold, 0.09 + 0.025 * hot)
-  text('Descender', 388, 484, 29, ivory, 'Templo', 3)
-  for (const d of [-1, 1]) star(388 + d * (148 + hot * 4), 484, 12, gold)
-  text(touch ? 'Campaña' : 'Campaña   ·   Intro', 388, 521, 17, '#cfe1e0', 'Georgia', 1, 400)
+  glow(388, 412, 140, gold, 0.09 + 0.025 * hot)
+  text('Descender', 388, 412, 29, ivory, 'Templo', 3)
+  for (const d of [-1, 1]) star(388 + d * (148 + hot * 4), 412, 12, gold)
+  text(touch ? 'Campaña' : 'Campaña   ·   Intro', 388, 450, 17, '#cfe1e0', 'Georgia', 1, 400)
 }
 function words(s, y) {
   c.font = '400 25px Georgia'
@@ -1368,7 +1384,7 @@ function draw() {
   if (scene === 'title') title()
   else {
     world()
-    if (scene !== 'play' && scene !== 'map') trial ? trialMenu() : overlay()
+    if (scene !== 'play' && scene !== 'map') ascent ? ascentMenu() : trial ? trialMenu() : overlay()
   }
 }
 function tap(k) {
@@ -1390,8 +1406,11 @@ function tap(k) {
     return
   }
   const ok = ['enter', 'e', 'w', 'j'].includes(k)
-  if (trial && trialKey(k, ok)) return
+  if (ascent) {
+    if (ascentKey(k, ok)) return
+  } else if (trial && trialKey(k, ok)) return
   if (scene === 'title') {
+    if (k === 'h') return openAscent()
     if (k === 't') return beginTrial(0)
     if (ok) start()
     return
@@ -1464,6 +1483,9 @@ window.addEventListener('keydown', (e) => {
       'escape',
       'm',
       't',
+      'f',
+      'g',
+      'h',
       'r',
       'i',
       '1',
@@ -1493,9 +1515,12 @@ canvas.onpointerdown = (e) => {
   const box = canvas.getBoundingClientRect(),
     x = ((e.clientX - box.left) * 1280) / box.width,
     y = ((e.clientY - box.top) * 720) / box.height
+  if (scene === 'title' && x >= 110 && x <= 666 && y >= 480 && y < 560) return tap('h')
+  if (trial && scene === 'play' && trial.divine.count && x > 990 && y >= 92 && y < 175) return tap('g')
   if (scene === 'title' && x >= 110 && x <= 666 && y >= 550 && y <= 671) return tap('t')
   if (scene === 'map' || (scene === 'play' && depths && x > 465 && x < 885 && y > 46 && y < 120))
     return tap('tab')
+  if (ascent && scene !== 'play') return ascentPointer(x, y)
   if (trial && scene !== 'play') return trialPointer(x, y)
   if (scene === 'pause' && y > 454 && y < 513) return tap('q')
   if (scene === 'choose') {
@@ -1544,6 +1569,7 @@ Promise.all([...bg.map((i) => i.decode()), document.fonts.load('600 23px Templo'
       location.search === '?prueba'
     )
       beginTrial(0)
+    else if (location.hash === '#ascenso' || location.pathname.endsWith('/ascenso/')) openAscent()
     requestAnimationFrame(frame)
   })
   .catch(() => {

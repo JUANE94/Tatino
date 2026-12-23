@@ -201,11 +201,14 @@ function beginTrial(index, retry = false) {
   }
   pressed = {}
   keys = {}
+  outfit()
   document.body.classList.add('trial')
   document.querySelector('[data-k=e]').textContent = 'Gancho'
   chime()
 }
 function quitTrial() {
+  ascent = null
+  document.body.classList.remove('blessed')
   trial = null
   makeDepths(0, true)
   boss = null
@@ -255,6 +258,7 @@ function ring(x, y, col, size = 90) {
 function finishTrial() {
   trial.guard = p.guard
   if (scene !== 'play') return
+  if (ascent && !ascent.eclipse) writeAltar(trial.index + 1, trial.duel ? 0 : p.guard)
   scene = 'victory'
   keys = {}
   shots = []
@@ -605,6 +609,7 @@ function trialStep() {
   walkTrial()
   if (scene !== 'play') return
   trialCombat()
+  if (!trial.win) divineStep()
   if (trial.duel) return
   for (const [x, y, w] of trial.layout.spikes || [])
     if (p.x > x && p.x < x + w && p.y > y - 55 && p.y < y + 91) damage(x, true)
@@ -975,8 +980,16 @@ function trialHud() {
     }
   }
   inset(1126, 46, 202, 50, '#09162bc4', '#f3d9ae99', 25)
-  text(touch ? 'Pausa y zonas' : 'Esc   ·   Zonas', 1124, 47, 19, ivory, 'Georgia')
-  if (trial.immortal) text('Invulnerable', 1121, 103, 19, ice)
+  giftHud()
+  text(
+    ascent ? (touch ? 'Pausa' : 'Esc   ·   Pausa') : touch ? 'Pausa y zonas' : 'Esc   ·   Zonas',
+    1124,
+    47,
+    19,
+    ivory,
+    'Georgia',
+  )
+  if (trial.immortal) text('Invulnerable', 1121, 190, 19, ice)
   if (combo >= 2) {
     text('×' + combo, 108, 149, 43, gold)
     text('Golpes', 108, 186, 16, ivory, 'Templo', 1.8)
@@ -1150,6 +1163,7 @@ function updateTouch() {
     ['k', p.dashWait || p.used],
     ['e', !nearHook() && !p.rope && p.x < zone().w - 246],
     ['l', p.energy < 100],
+    ['f', trial.divine.cool],
   ]) {
     const b = (trialControls[k] ||= document.querySelector('[data-k=' + k + ']'))
     b.classList.toggle('cool', !!dim)

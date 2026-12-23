@@ -1,7 +1,7 @@
-;() => {
+;(currentOnly = false) => {
   let result = []
-  for (let idx of [1, 3, 5]) {
-    beginTrial(idx)
+  for (let idx of currentOnly ? [trial.index] : [1, 3, 5]) {
+    if (!currentOnly) beginTrial(idx)
     const stages = new Set()
     let frames = 0
     for (; frames < 2000 && scene === 'play'; frames++) {
@@ -16,6 +16,7 @@
         m += 'w'
       if ((boss.stage === 'aim' && boss.t < 10) || boss.stage === 'rush' || boss.stage === 'charge') m += 'w'
       if ((boss.stage === 'rush' || boss.stage === 'charge') && abs(dx) < 164) m += 'k'
+      if (ascent?.eclipse && !trial.divine.cool) m += 'f'
       for (const k of Object.keys(keys)) if (!m.includes(k)) keys[k] = false
       for (const k of m) if (!keys[k]) tap(k)
       stages.add(boss.stage)

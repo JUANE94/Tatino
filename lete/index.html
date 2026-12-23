@@ -28,14 +28,18 @@ button[data-k=a]::before{transform:rotate(-135deg)}button[data-k=e]{margin-left:
 .trial button.cool{opacity:.55}
 @media (orientation:portrait){.trial nav{bottom:-36%}.trial button{width:12.5vw}}
 [data-k=s]{display:none}.vertical [data-k=s]{display:block}
+[data-k=f]{display:none}
+.trial.blessed [data-k=f]{display:block;border-color:#7fe8fb;color:#b9f4ff}
+@media (orientation:portrait){.trial.blessed button{width:9.5vw}}
 </style>
 <main><canvas width="1280" height="720" aria-label="Ecos del Lete. Pulsa Intro para jugar."></canvas>
 <div id="turn">Gira el dispositivo para jugar en horizontal</div>
-<nav><button aria-label="Izquierda" data-k="a">◀</button><button aria-label="Derecha" data-k="d">▶</button><button data-k="s">Bajar</button><button data-k="e">Usar</button><button data-k="k">Velo</button><button class="extra" data-k="l">Alba</button><button data-k="j">Corte</button><button data-k="w">Salto</button></nav>
+<nav><button aria-label="Izquierda" data-k="a">◀</button><button aria-label="Derecha" data-k="d">▶</button><button data-k="s">Bajar</button><button data-k="e">Usar</button><button data-k="f">Don</button><button data-k="k">Velo</button><button class="extra" data-k="l">Alba</button><button data-k="j">Corte</button><button data-k="w">Salto</button></nav>
 </main>
 <script src="trial-art.js"></script>
 <script src="trial.js"></script>
 <script src="depths.js"></script>
 <script src="score.js"></script>
+<script src="ascent.js"></script>
 <script src="game.js"></script>
 </html>

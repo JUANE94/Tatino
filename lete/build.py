@@ -12,7 +12,7 @@ for name in ('mar','jardin','oro'):
     src = src.replace('assets/' + path, url(path, 'image/webp'))
 html=(base/'index.html').read_text().replace('assets/cinzel.ttf',url('cinzel.ttf','font/ttf'))
 html=html.replace('<script src="game.js"></script>', '<script>\n'+src+'\n</script>')
-for file in ('trial-art.js', 'trial.js', 'depths.js', 'score.js'):
+for file in ('trial-art.js', 'trial.js', 'depths.js', 'score.js', 'ascent.js'):
     html = html.replace(f'<script src="{file}"></script>', '<script>\n'+(base/file).read_text()+'\n</script>')
 for path in ('ceto.mp3', 'morfeo.mp3', 'helios.mp3'):
     assert 'assets/' + path in html

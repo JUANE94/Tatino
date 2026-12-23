@@ -62,6 +62,9 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         assert abs(item['duration'] - duration) < .02 and item['peak'] > .01, item
         assert item['loud'] > 1 and all(item[k] for k in ('loop', 'quiet', 'mute', 'stopped')), item
     print('Música', tracks)
+    for file in ('platforms','duels'):
+        page.add_script_tag(content='window.' + file + ' = ' + (here / (file+'.js')).read_text().lstrip(';'))
+    print('Ascenso', page.evaluate((here / 'ascent.js').read_text()))
     phone = browser.new_page(has_touch=True,viewport={'width':844,'height':390})
     phone.on('pageerror', lambda e: errors.append(str(e)))
     phone.context.set_offline(True)
@@ -85,6 +88,9 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     phone.wait_for_function("scene==='map'")
     phone.touchscreen.tap(423, 55)
     phone.locator('[data-k=s]').tap()
+    phone.wait_for_function("p.ground && p.y>=590",timeout=3000)
+    if phone.evaluate("p.y===590"):
+        phone.locator('[data-k=s]').tap()
     phone.wait_for_function("p.y>800",timeout=3000)
     phone.touchscreen.tap(686,32)
     phone.wait_for_function("scene==='pause'")
@@ -92,6 +98,15 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     phone.wait_for_function("trial.index===3&&scene==='play'")
     phone.locator('[data-k=l]').tap()
     phone.wait_for_function("p.energy<100")
+    phone.locator('[data-k=f]').tap()
+    phone.wait_for_function("trial.divine.cool>0",timeout=2000)
+    phone.touchscreen.tap(695,70)
+    phone.wait_for_function("trial.divine.selected===2",timeout=2000)
+    phone.evaluate("()=>tap('q')")
+    phone.touchscreen.tap(286,280)
+    phone.wait_for_function("scene==='invitation'",timeout=2000)
+    phone.touchscreen.tap(515,295)
+    phone.wait_for_function("scene==='play' && ascent && !trial.divine.count",timeout=2000)
     assert not errors, errors
     browser.close()
     print('Dos finales, recuerdos, reintento y salto táctil correctos.')
