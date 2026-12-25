@@ -327,11 +327,11 @@ const arena = (() => {
 
   // The six fighters stand on (0, 0), face right and measure about 110 px before scaling.
   // hold() turns the simulation's windup, strike and recovery into a weapon angle.
-  function pose(o, god) {
+  function pose(o, god, self = o) {
     const strike = god ? o.cast : o.slash,
       t = god ? (o.charge || 0) / 11 : 1 - (o.slash || 0) / 11,
       swing = min(1, t * 2.2)
-    return {
+    const p = {
       run: !!o.run && !o.dash,
       air: !!o.vy,
       step: o.step || 0,
@@ -343,12 +343,12 @@ const arena = (() => {
       ghost: o.t !== undefined && !god,
       casting: !god && spell && spell.age < 16 && o === hero,
       hold(rest, up, down) {
-        if (this.casting) return up * 0.7
-        if (this.wind) return this.back ? down : up
-        if (!strike) return rest + 0.05 * sin(tick * 0.05)
-        return this.back ? down + (up - down) * swing : up + (down - up) * swing
+        const { up: u, down: d } = this.m
+        return (rest + 0.05 * sin(tick * 0.05)) * (1 - u - d) + up * u + down * d
       },
     }
+    p.m = animar.of(self, p)
+    return p
   }
   function legs(p, color, gap = 8) {
     for (const d of [-1, 1])
@@ -372,7 +372,7 @@ const arena = (() => {
     })
   }
   function bob(p) {
-    return p.run ? -abs(sin(p.step)) * 4 : -1 - sin(tick * 0.06) * 2
+    return -abs(sin(p.step)) * 5 * p.m.run - (1 + sin(tick * 0.06) * 2) * (1 - p.m.run)
   }
   function eye(x, y, color) {
     disc(x, y, 4.2, 5.4, color)
@@ -608,11 +608,10 @@ const arena = (() => {
   function figure(n, o, scale) {
     const god = n > 2,
       p = pose(o, god),
-      hit = god ? o.inv : o.hurt
-    at(o.x, o.y, o.dir * 0.4 * scale, 0.4 * scale, 0, () => {
-      if (p.dash) c.rotate(0.24)
-      else if (hit > 4) c.rotate(-0.14)
-      else if (p.strike) c.rotate(0.07)
+      { m } = p
+    at(o.x, o.y, animar.side(m) * 0.4 * scale * (1 + 0.045 * m.crouch), 0.4 * scale * (1 - 0.075 * m.crouch), 0, () => {
+      c.rotate(m.rot + m.kick * 1.6)
+      c.translate(11 * m.hit - 9 * m.wind + 60 * m.kick, 0)
       c.translate(0, n === 5 ? 6 * sin(tick * 0.05) : bob(p))
       if (!piezas.fighter(n, p)) draw[n](p)
     })

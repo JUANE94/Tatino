@@ -102,6 +102,7 @@ const efectos = (() => {
       lead = 0
     }
     watchPlace()
+    animar.step()
     divino.track()
     if (divine && divine.t < 3 && card?.divine !== run.forms)
       card = { t: 0, over: 'Forma divina', name: forms[id].name, color: cast[id][1], long: false, divine: run.forms }

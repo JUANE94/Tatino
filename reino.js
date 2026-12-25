@@ -409,15 +409,28 @@ const reino = (() => {
   const kinds = { shade, wing: harpy, guard: hoplite, crab, jelly, nereid },
     heights = { shade: 52, wing: 50, guard: 60, crab: 44, jelly: 46, nereid: 62 }
   function creature(e) {
+    const m = animar.of(e, animar.guise(e))
     disc(e.x, e.y, 15, 2.2, '#05030daa')
     const paint = () =>
-      at(e.x, e.y, (e.dir || 1) * U, U, 0, () => {
-        if (e.inv > 4) c.rotate(-0.14)
+      at(e.x, e.y, animar.side(m) * U, U, 0, () => {
+        c.rotate(m.kick * 1.8)
+        c.translate(70 * m.kick, 0)
         if (!piezas.beast(e.kind, e)) kinds[e.kind](e)
       })
     luz.body(e.x, e.y, 54, 62, paint, e.inv > 7 ? 0.62 : e.inv > 4 ? 0.25 : 0)
   }
   function enemies() {
+    // The defeated are thrown back and fade.
+    for (const { e, t, way } of animar.fallen()) {
+      const k = t / 26
+      c.save()
+      c.globalAlpha *= 1 - k * k
+      at(e.x + way * 30 * k, e.y - 34 * k + 62 * k * k, 1, 1, way * 1.5 * k, () => {
+        c.translate(-e.x, -e.y)
+        creature(e)
+      })
+      c.restore()
+    }
     for (const e of route.enemies) {
       if (!e.hp || e.x < route.camera - 58 || e.x > route.camera + 538) continue
       creature(e)

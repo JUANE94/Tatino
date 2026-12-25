@@ -1,7 +1,7 @@
 // Personajes ilustrados por piezas. Cada pieza gira sobre su articulación con la misma pose
 // que usan los personajes de trazo: el ataque, la carrera y la esquiva no cambian.
 const piezas = (() => {
-  const { sin, cos, max, abs, atan2, PI } = Math
+  const { sin, cos, max, min, abs, atan2, PI } = Math
   // x, y, width, height on the sheet; the joint inside the piece; units per pixel
   const rigs = {
     tifon: {
@@ -109,19 +109,19 @@ const piezas = (() => {
     arena.kit.at(px, py, k * sx, k * sy, turn, () => c.drawImage(image, x, y, w, h, -u, -v, w, h))
   }
   // Cloth: vertical strips that follow a wave, wider towards the free end.
-  function cloth(image, [x, y, w, h, u, v, k], px, py, turn, speed) {
+  function cloth(image, [x, y, w, h, u, v, k], px, py, turn, speed, phase = tick * speed) {
     const n = 16,
       size = w / n
     arena.kit.at(px, py, k, k, turn, () => {
       for (let i = 0; i < n; i++) {
         const t = max(0, 1 - ((i + 0.5) * size) / u),
-          bend = (q) => (16 * q + 6) * q * sin(5 * q - tick * speed),
+          bend = (q) => (16 * q + 6) * q * sin(5 * q - phase),
           a = bend(max(0, 1 - (i * size) / u)),
           b = bend(max(0, 1 - ((i + 1) * size) / u))
         c.save()
         c.transform(1, (b - a) / size, 0, 1, i * size - u, a - v)
         // One pixel of overlap hides the seams between strips.
-        c.drawImage(image, x + i * size, y, size, h, 0, 0, size + (i < n - 1 ? 1 : 0), h * (1 + 0.05 * t * sin(tick * speed * 0.7)))
+        c.drawImage(image, x + i * size, y, size, h, 0, 0, size + (i < n - 1 ? 1 : 0), h * (1 + 0.05 * t * sin(phase * 0.7)))
         c.restore()
       }
     })
@@ -167,14 +167,15 @@ const piezas = (() => {
     }
     return [dyed[key], [0, 0, ...rig.slice(2)]]
   }
-  const rushing = (p) => p.run || p.dash,
-    swing = (p, d) => (p.run ? d * 0.85 * sin(p.step) : p.air ? d * 0.6 : p.strike ? d * -0.4 : 0.1 * d),
+  const // Legs run, gather on the way up, open on the way down and plant themselves for a blow.
+    swing = ({ m, step }, d) => d * (0.1 * (1 - m.run) + 0.85 * sin(step) * m.run + m.air * (0.42 + 0.06 * m.fall) - 0.5 * m.hit + 0.3 * m.wind),
+    foot = ({ m, step }, d) => -29 - 6 * m.run * max(0, d * Math.cos(step)) - (d > 0 ? 5 : 1) * m.air,
     breath = () => 1 + 0.012 * sin(tick * 0.06),
-    lean = (p) => (p.strike ? 0.06 : rushing(p) ? 0.1 : 0),
-    nod = (p) => sin(tick * 0.055) * 0.035 + (p.wind ? -0.1 : p.strike ? 0.08 : 0),
+    lean = ({ m }) => 0.07 * m.hit + 0.1 * m.run - 0.06 * m.wind + 0.5 * m.kick,
+    nod = (p) => sin(tick * 0.055) * 0.035 + p.m.wind * -0.13 + p.m.hit * 0.1 + p.m.fall * 0.016 - p.m.rot * 0.35 + p.m.kick,
     reach = (p, far = 6) => (p.strike ? far * sin(p.swing * PI) : 0)
   const drape = (p, image, rig, x, y, rest = -0.16) =>
-    cloth(image, rig, x, y, rushing(p) ? 0.2 : p.air ? 0.34 : rest, rushing(p) ? 0.2 : 0.09)
+    cloth(image, rig, x, y, p.m.cape + rest + 0.16, 0.09, p.m.phase)
   // The hand keeps the light that announces an attack.
   function grip(p, x, y) {
     if (!p.wind && !p.casting) return
@@ -188,16 +189,16 @@ const piezas = (() => {
     if (!p.ghost) glow(0, -60, 100, '#ff8a3d', 0.35)
     if (!p.ghost) part(image, rig.sphere, -31, -93 + 2 * sin(tick * 0.04), -0.2 + 0.09 * sin(tick * 0.013))
     part(image, rig.gauntlet, -23, -27, 1.9 + 0.05 * sin(tick * 0.05), 0.85, 0.85)
-    part(image, rig.leg, -12, -29, swing(p, -1))
+    part(image, rig.leg, -12, foot(p, -1), swing(p, -1))
     drape(p, image, rig.cape, -10, -58)
-    part(image, rig.leg, 11, -29, swing(p, 1))
+    part(image, rig.leg, 11, foot(p, 1), swing(p, 1))
     part(image, rig.torso, 0, -65, lean(p), 1, breath())
     part(image, rig.head, 1, -83, nod(p))
     if (!p.ghost) glow(14, -87, 17 + 2 * sin(tick * 0.09), '#ffbe62', 0.75)
-    const push = p.strike ? 34 * sin(p.swing * PI * 0.5) : p.wind ? -20 : 0,
+    const push = p.m.push,
       lift = p.casting ? -40 : p.back && p.strike ? -18 * p.swing : 0
     at(27 + push, -34 + lift, 1, 1, 0, () => {
-      part(image, rig.gauntlet, 0, 0, p.strike ? 0.08 : p.casting ? -0.5 : 0.42)
+      part(image, rig.gauntlet, 0, 0, p.casting ? -0.5 : 0.42 - 0.34 * p.m.hit)
       grip(p, 2, 0)
     })
     part(image, rig.shoulder, -19 + push * 0.2, -55, 0.1)
@@ -206,12 +207,12 @@ const piezas = (() => {
     const { glow, at } = arena.kit,
       rig = rigs.prometeo
     if (!p.ghost) glow(0, -64, 95, '#2fe6d4', 0.38)
-    part(image, rig.leg, -8, -29, swing(p, -1))
+    part(image, rig.leg, -8, foot(p, -1), swing(p, -1))
     drape(p, image, rig.cape, -5, -57)
-    part(image, rig.leg, 7, -29, swing(p, 1))
+    part(image, rig.leg, 7, foot(p, 1), swing(p, 1))
     part(image, rig.torso, -1, -62, lean(p), 1, breath())
     at(0, -72, 1, 1, nod(p), () => {
-      const rush = rushing(p) ? -34 : 0
+      const rush = -34 * max(p.m.run, p.m.rush) - 5 * p.m.fall
       sway(image, rig.fire, -5, -8, -0.12, 200, -1, (q) => rush * q + 22 * q * sin(4 * q - tick * 0.15) + 9 * sin(tick * 0.09))
       part(image, rig.head, 0, 0, 0)
       if (!p.ghost) glow(12, 2, 17 + 2 * sin(tick * 0.09), '#8dfff0', 0.75)
@@ -236,9 +237,9 @@ const piezas = (() => {
         line(0, 0, 0, -78, '#8c3a35', 3)
         art('M-7 -76L0 -102L7 -76L0 -70Z', '#d6b7a0', ink, 3)
       })
-    part(image, rig.leg, -11, -29, swing(p, -1))
+    part(image, rig.leg, -11, foot(p, -1), swing(p, -1))
     drape(p, image, rig.cape, -6, -62)
-    part(image, rig.leg, 10, -29, swing(p, 1))
+    part(image, rig.leg, 10, foot(p, 1), swing(p, 1))
     part(image, rig.torso, 0, -67, lean(p), 1, breath())
     part(image, rig.head, 0, -88, nod(p))
     glow(11, -82, 18 + 2 * sin(tick * 0.09), '#ff6a4a', 0.75)
@@ -254,9 +255,9 @@ const piezas = (() => {
       rig = rigs.dios_poseidon
     halo(-8, -78, 70, '#63e8f0', 18)
     glow(0, -60, 115, '#1fb6d8', 0.42)
-    part(image, rig.leg, -10, -29, swing(p, -1))
+    part(image, rig.leg, -10, foot(p, -1), swing(p, -1))
     drape(p, image, rig.cape, -6, -62)
-    part(image, rig.leg, 9, -29, swing(p, 1))
+    part(image, rig.leg, 9, foot(p, 1), swing(p, 1))
     part(image, rig.torso, -1, -68, lean(p), 1, breath())
     part(image, rig.head, 0, -88, nod(p))
     glow(12, -83, 18 + 2 * sin(tick * 0.09), '#9cf4ff', 0.75)
@@ -295,21 +296,21 @@ const piezas = (() => {
   function shade(e, image) {
     const { glow, at } = arena.kit,
       rig = rigs.sombras,
-      up = e.wind ? 1 : 0,
-      hit = e.swing ? 1 : 0
+      { wind: up, hit, run } = animar.of(e, animar.guise(e))
     glow(0, -56, 74, '#43ffd3', 0.4)
     at(0, -5 + sin(frame * 0.12 + e.left) * 4, 1, 1, hit * 0.24 - up * 0.12, () => {
-      sway(image, rig.shade, -4, 0, 0, 130, 1, (q) => (e.run ? -16 : 0) * q + 13 * sin(3 * q - frame * 0.12 + e.left))
-      eye(23.5, -75, up ? ember : '#7dffe6')
+      sway(image, rig.shade, -4, 0, 0, 130, 1, (q) => -20 * run * q + 13 * sin(3 * q - frame * 0.12 + e.left))
+      eye(23.5, -75, e.wind ? ember : '#7dffe6')
       part(image, rig.claw, 17 + hit * 26, -36 - up * 30, up * -0.9 + hit * 0.3)
     })
   }
   function harpy(e, image) {
     const { glow, at } = arena.kit,
       rig = rigs.sombras,
-      flap = sin(frame * 0.24)
+      { wind: up, hit } = animar.of(e, animar.guise(e)),
+      flap = sin(frame * 0.24) * (1 - 0.6 * up)
     glow(0, -46, 74, '#d23cff', 0.42)
-    at(0, -44, 1, 1, e.wind ? -0.25 : 0.05, () => {
+    at(20 * hit - 9 * up, -44 - 7 * up, 1, 1, 0.05 - 0.36 * up + 0.3 * hit, () => {
       part(image, rig.wing, -2, -12, 0.85 + 0.5 * flap, 0.8, 0.8)
       part(image, rig.harpy, 0, 0, 0)
       part(image, rig.wing, -6, -4, 0.45 + 0.6 * flap)
@@ -321,12 +322,12 @@ const piezas = (() => {
       { glow, at, ivory } = kit,
       rig = rigs.guardias,
       a = e.trait.color,
-      p = kit.pose({ ...e, cast: e.swing > 0, charge: 12 - e.swing, run: e.run && !e.wind && !e.swing }, true)
+      p = kit.pose({ ...e, cast: e.swing > 0, charge: 12 - e.swing, run: e.run && !e.wind && !e.swing }, true, e)
     glow(0, -56, 88, a, 0.42)
-    at(0, kit.bob(p), 1, 1, p.strike ? 0.08 : 0, () => {
-      part(image, rig.leg, -10, -30, swing(p, -1))
+    at(8 * p.m.hit - 7 * p.m.wind, kit.bob(p), 1 + 0.04 * p.m.crouch, 1 - 0.06 * p.m.crouch, p.m.rot, () => {
+      part(image, rig.leg, -10, foot(p, -1), swing(p, -1))
       kit.cape(p, [a, '#4a1b33'], 84)
-      part(image, rig.leg, 9, -30, swing(p, 1))
+      part(image, rig.leg, 9, foot(p, 1), swing(p, 1))
       part(image, rig.torso, 0, -64, 0, 1, breath())
       at(0, -80, 1, 1, 0.02 * sin(tick * 0.05), () => {
         part(...dye(image, rig.crest, a), 4, -33, 0.04 * sin(tick * 0.08))
@@ -334,8 +335,8 @@ const piezas = (() => {
         eye(11, 3, a)
       })
       // The spear thrusts exactly as far as the attack reaches.
-      const push = p.strike ? 40 * sin(p.swing * PI * 0.6) : p.wind ? -26 : 0
-      at(8 + push, -40, 1, 1, p.strike || p.wind ? 0 : -0.25, () => {
+      const push = p.strike ? 40 * sin(p.swing * PI * 0.6) : -26 * p.m.wind
+      at(8 + push, -40, 1, 1, -0.25 * (1 - max(p.m.hit, p.m.wind)), () => {
         part(image, rig.spear, 0, 0, 0, 1, 0.8)
         kit.fist(p, 6, 0, '#a86b40', 7)
       })
@@ -347,20 +348,23 @@ const piezas = (() => {
   function crab(e, image) {
     const { glow, at } = arena.kit,
       rig = rigs.marinos,
-      raise = e.wind ? 26 : e.swing ? 6 : 0
+      m = animar.of(e, animar.guise(e)),
+      raise = 26 * m.wind + 6 * m.hit
     glow(0, -36, 74, '#ff8356', 0.38)
+    c.translate(6 * m.hit - 8 * m.wind, 5 * m.wind)
     for (const d of [-1, 1])
       at(0, 0, d, 1, 0, () => {
         for (let i = 2; i >= 0; i--) part(image, rig.leg, 19 + i * 8, -29, -0.12 * i + 0.16 * sin(frame * 0.25 + i * 2.1 + d), 1, 0.92)
-        part(image, rig.pincer, 50 + (e.swing && d > 0 ? 22 : 0), -46 - raise, e.wind ? -0.5 : 0.05 * sin(frame * 0.07 + d), 0.95, 0.95)
+        part(image, rig.pincer, 50 + (d > 0 ? 24 * m.hit : 0), -46 - raise, -0.55 * m.wind + 0.05 * sin(frame * 0.07 + d), 0.95, 0.95)
       })
     part(image, rig.shell, 0, -10, 0, 1, 1 + 0.02 * sin(frame * 0.1))
     for (const x of [-7, 11.5]) eye(x, -24, e.wind ? '#fff0a0' : '#ffcf5a')
   }
   function jelly(e, image) {
     const { glow, at, ink2, ink } = arena.kit,
-      pulse = 1 + 0.06 * sin(frame * 0.12)
-    glow(0, -50, 92, '#dc8bff', 0.55)
+      m = animar.of(e, animar.guise(e)),
+      pulse = 1 + 0.06 * sin(frame * 0.12) + 0.17 * m.wind - 0.14 * m.hit
+    glow(0, -50, 92, '#dc8bff', 0.55 + 0.3 * m.wind)
     for (let j = -3; j <= 3; j++) {
       const s = sin(frame * 0.09 + j) * 7,
         q = new Path2D(`M${j * 9} -44Q${j * 12 + s} -20 ${j * 8 - s} 0Q${j * 7 + s} 14 ${j * 10 + s} 26`)
@@ -376,7 +380,7 @@ const piezas = (() => {
     const { glow, at, halo, ivory, star, cape } = arena.kit,
       rig = rigs.guardias,
       a = e.trait.color,
-      up = e.wind ? 1 : 0
+      { wind: up, hit } = animar.of(e, animar.guise(e))
     halo(-4, -74, 52, a, 9)
     glow(0, -60, 96, a, 0.45)
     cape({ run: false }, [a + 'dd', '#1c4f7a'], 66)
@@ -386,9 +390,9 @@ const piezas = (() => {
       part(image, rig.helm, 0, 0, 0)
       eye(11.5, -2, a)
     })
-    at(33, -42 - up * 16, 1, 1, up * -0.2 + 0.14, () => {
+    at(33, -42 - up * 16, 1, 1, up * -0.24 + 0.14 + 0.42 * hit, () => {
       part(image, rig.staff, 0, 0, 0)
-      if (up) glow(0, -53, 50, ivory, 0.9)
+      if (up > 0.05) glow(0, -53, 50, ivory, 0.9 * min(1, up))
       glow(0, -53, 24, a, 0.95)
       star(0, -53, 13)
       arena.kit.disc(0, 0, 7, 7, '#f0c9ae', arena.kit.ink, 3)
@@ -418,18 +422,18 @@ const piezas = (() => {
     const { glow, at, star, ink } = arena.kit,
       rig = rigs.hidra,
       t = o.hp ? frame : tick,
-      open = o.cast ? 1 : 0
+      { wind: up, hit: open } = animar.of(o, arena.kit.pose(o, true))
     glow(0, -72, 150, '#38ffd9', 0.45)
     part(image, rig.body, 0, 0, 0)
     for (const j of [-1, 1, 0]) {
-      const u = j * 56 + open * 26 + sin(t * 0.067 + j) * 9,
-        v = -146 + abs(j) * 42 + 9 * sin(t * 0.086 + j) - (o.wind ? 12 : 0),
+      const u = j * 56 + open * 30 - up * 14 + sin(t * 0.067 + j) * 9,
+        v = -146 + abs(j) * 42 + 9 * sin(t * 0.086 + j) - 16 * up,
         X = [9 + j * 13, 9 + j * 58 - 34, u - 46, u - 8],
         Y = [-14, -50, v * 0.6, v + 5]
       neck(image, rig.neck, X, Y, 31, 26)
-      at(u, v, 1, 1, o.wind ? -0.22 : open * 0.1, () => {
+      at(u, v, 1, 1, open * 0.14 - up * 0.24, () => {
         if (o.wind) glow(40, 16, 40, '#63ffd9', 0.9)
-        part(image, o.wind || open ? rig.open : rig.head, 0, 0, 0)
+        part(image, o.wind || o.cast ? rig.open : rig.head, 0, 0, 0)
         glow(17, -8, 18, o.wind ? ember : '#fff0a0', 0.7)
         if (o.wind) eye(17, -8, ember)
       })
@@ -450,38 +454,35 @@ const piezas = (() => {
   function talos(o, image) {
     const { glow, at, star } = arena.kit,
       rig = rigs.talos,
-      lift = o.wind ? 1 : 0,
-      walk = o.run ? sin(frame * 0.21) * 12 : 0
+      { wind: lift, hit, run } = animar.of(o, arena.kit.pose(o, true)),
+      walk = run * sin(frame * 0.21) * 12
     glow(0, -76, 150, '#ff7a35', 0.45)
     const arm = () => {
       part(image, rig.arm, 0, 0, 0)
-      if (lift) glow(0, 72, 56, '#ff643e', 0.9)
+      if (lift > 0.05) glow(0, 72, 56, '#ff643e', 0.9 * min(1, lift))
     }
-    at(-48, -108, 1, 1, lift ? 2.4 : 0.22 + walk * 0.02, arm)
+    at(-48, -108, 1, 1, 0.22 + 2.18 * lift + walk * 0.02, arm)
     for (const d of [-1, 1]) part(image, rig.leg, d * 23 - 2, -66, -d * walk * 0.022)
     part(image, rig.head, 0, -140, 0.02 * sin(tick * 0.04))
     part(image, rig.torso, 0, -92, 0, 1, 1 + 0.01 * sin(tick * 0.05))
     glow(1, -96, 40, '#ff9a51', 0.7 + 0.2 * sin(tick * 0.08))
     star(1, -96, 13)
     eye(17, -143, o.wind ? '#fff0a0' : '#ffb14a')
-    at(50, -108, 1, 1, lift ? -2.5 : o.cast ? -0.5 : -0.14 - walk * 0.02, arm)
+    at(50, -108, 1, 1, -0.14 - 2.36 * lift - 0.36 * hit - walk * 0.02, arm)
   }
 
   function cronos(p, image) {
     const { halo, glow, fist, gold } = arena.kit,
-      rig = rigs.cronos,
-      rush = p.run || p.dash
+      rig = rigs.cronos
     if (!p.ghost) {
       halo(-6, -64, 62, '#c9a2ff', 12)
       glow(0, -60, 95, '#8a55e8', 0.35)
     }
-    const swing = (d) => (p.run ? d * 0.85 * sin(p.step) : p.air ? d * 0.6 : p.strike ? d * -0.4 : 0.1 * d)
-    part(image, rig.leg, -9, -29, swing(-1))
-    cloth(image, rig.cape, -5, -57, rush ? 0.2 : p.air ? 0.34 : -0.16, rush ? 0.2 : 0.09)
-    part(image, rig.leg, 8, -29, swing(1))
-    const breath = 1 + 0.012 * sin(tick * 0.06)
-    part(image, rig.torso, -2, -62, p.strike ? 0.06 : rush ? 0.1 : 0, 1, breath)
-    part(image, rig.head, 0, -75, sin(tick * 0.055) * 0.035 + (p.wind ? -0.1 : p.strike ? 0.08 : 0))
+    part(image, rig.leg, -9, foot(p, -1), swing(p, -1))
+    drape(p, image, rig.cape, -5, -57)
+    part(image, rig.leg, 8, foot(p, 1), swing(p, 1))
+    part(image, rig.torso, -2, -62, lean(p), 1, breath())
+    part(image, rig.head, 0, -75, nod(p))
     if (!p.ghost) glow(10, -66, 17 + 2 * sin(tick * 0.09), '#d9b3ff', 0.75)
     const angle = p.hold(0.1, -1.5, 1.1),
       reach = p.strike ? 6 * sin(p.swing * PI) : 0

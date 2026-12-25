@@ -20,6 +20,7 @@ Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 
 - **Imagen para compartir.** Al terminar cualquier partida, «Compartir» crea una imagen con tu titán, tu tiempo, tu mayor combo y tus reliquias.
 - **Ataques a distancia más justos.** Los disparos vuelan un 26 % más despacio, avisan antes y tienen que acertarte de lleno. Los fuegos y los rayos también tardan más en estallar.
 - **Corta los disparos.** Un golpe a tiempo rompe el proyectil que tengas delante y llena un poco la forma divina.
+- **Animaciones con peso.** Los personajes se preparan antes de golpear, el arma sigue su impulso, la capa responde a la velocidad, los giros son graduales y los golpes empujan. Los derrotados salen despedidos en vez de desaparecer.
 - Las rutas de cada semilla no cambian.
 
 ## V14 · Forma divina y Tifón

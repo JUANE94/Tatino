@@ -15,7 +15,7 @@ const divino = (() => {
       return
     }
     const { x, y, dir, run, step, dash, vy, wind, slash, style } = hero
-    past.unshift({ x, y, dir, run, step, dash, vy, wind, slash, style })
+    past.unshift(animar.copy(hero, { x, y, dir, run, step, dash, vy, wind, slash, style }))
     past.length = min(past.length, 24)
   }
   // It grows in the first moments and fades in the last ones.
