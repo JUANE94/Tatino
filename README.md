@@ -12,7 +12,15 @@ Descomprime el ZIP, abre `index.html` en un navegador moderno y pulsa 1, 2 o 3 p
 
 El portal y las victorias no te curan automáticamente. Las franjas rojas anticipan los rayos de Zeus. Salta para alcanzarlo cuando se eleve.
 
-Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni recursos externos.
+Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni conexión. Conserva `arena.js` y la carpeta `arte` junto a `index.html`, o ejecuta `python3 build.py` para reunirlo todo en un único `Titanomaquia.html`.
+
+## V9 · Duelos ilustrados
+
+![Atlas ante Ares bajo el eclipse](ares.png)
+
+Los duelos contra Ares, Poseidón y Zeus adoptan el estilo de Ecos del Lete. Cada arena tiene un fondo ilustrado, y los tres titanes y los tres dioses se han redibujado con contorno de tinta, silueta propia y arma. También cambian los poderes, los proyectiles, las erupciones, los rayos y la marea de los duelos. El daño, los tiempos, los alcances y las semillas son los mismos de la V8. Los recorridos conservan su escenario.
+
+El juego se dibuja a 1920 × 1080 y reduce la resolución si el dispositivo no mantiene el ritmo.
 
 ## V8 · Nivel II · El reino de las mareas
 
@@ -131,11 +139,11 @@ El recorrido y cada duelo empiezan con el poder listo. Cuando termina el efecto 
 
 El brazo del rival se ilumina justo antes de atacar. Salta o esquiva cuando veas el destello. La barra fina bajo tu vida se rellena cuando vuelve a estar disponible la esquiva. Al encadenar impactos cambian la postura y el arco del ataque. El tercer golpe tiene una pausa de impacto más larga. Recibir daño o pasar demasiado tiempo sin acertar reinicia el contador.
 
-El dibujo en Canvas 2D usa capas de fondo precalculadas y figuras articuladas. La simulación avanza a 60 pasos por segundo. El zoom sigue la separación de los luchadores. El eclipse de Ares, las galeras de Poseidón y los templos flotantes de Zeus distinguen las tres arenas.
+El dibujo en Canvas 2D usa capas de fondo precalculadas y figuras articuladas. La simulación avanza a 60 pasos por segundo. El zoom sigue la separación de los luchadores. `arena.js` contiene el arte de los duelos y de los personajes, y no modifica la simulación. La tipografía Cinzel se distribuye con su [licencia OFL](arte/OFL.txt).
 
 
 ![El trono de Zeus](olimpo.png)
 
 ## Pruebas opcionales
 
-Con Python, Playwright y Chromium instalados, ejecuta `python tests/check.py`. Se comprueban en Chromium los cruces de ambos niveles con la velocidad de Atlas, las semillas, los controles táctiles, los desvíos, las compras, las maldiciones, las mareas y las transiciones de campaña y práctica. La prueba de conectividad evalúa saltos sin enemigos.
+Con Python, Playwright y Chromium instalados, ejecuta `python tests/check.py`. Se dibujan los nueve duelos posibles y se verifica que el arte no altera el combate. Se comprueban en Chromium los cruces de ambos niveles con la velocidad de Atlas, las semillas, los controles táctiles, los desvíos, las compras, las maldiciones, las mareas y las transiciones de campaña y práctica. La prueba de conectividad evalúa saltos sin enemigos.

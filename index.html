@@ -3,6 +3,11 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Titanomaquia · El asalto al Olimpo</title>
   <style>
+    @font-face {
+      font-family: Templo;
+      src: url(arte/cinzel.ttf);
+      font-weight: 400 900;
+    }
     * {
       box-sizing: border-box;
       touch-action: none;
@@ -21,7 +26,6 @@
     canvas {
       width: min(100vw, calc((100dvh - 48px) * 1.777), 1440px);
       display: block;
-      image-rendering: pixelated;
       cursor: pointer;
     }
     footer {
@@ -66,12 +70,13 @@
       }
     }
   </style>
-  <canvas width="960" height="540" aria-label="Titanomaquia, elige un titán con 1, 2 o 3"></canvas>
+  <canvas width="1920" height="1080" aria-label="Titanomaquia, elige un titán con 1, 2 o 3"></canvas>
   <footer>A D / ← → mover　·　Espacio saltar　·　J atacar　·　K esquivar　·　L poder　·　P pausa</footer>
   <nav>
     <button data-k="a">◀</button><button data-k="d">▶</button><button data-k="l">Poder</button
     ><button data-k="k">Esq.</button><button data-k=" ">Salto</button><button data-k="j">Golpe</button>
   </nav>
+  <script src="arena.js"></script>
   <script>
     const canvas = document.querySelector('canvas'),
       gold = '#ffdc8d',
@@ -79,12 +84,13 @@
       ink = '#110e25',
       rand = Math.random
     let c = canvas.getContext('2d')
-    c.scale(2, 2)
+    c.scale(canvas.width / 480, canvas.width / 480)
     function box(x, y, w, h, color) {
       c.fillStyle = color
       c.fillRect(Math.round(x * 2) / 2, Math.round(y * 2) / 2, w, h)
     }
     function label(s, x, y, size, color = white, font = 'monospace') {
+      if (arena.active() && mode === 'play') font = 'Templo, ' + serif
       c.font = 'bold ' + size + 'px ' + font
       c.textAlign = 'center'
       c.fillStyle = color
@@ -1548,7 +1554,8 @@
     const { sin, cos, PI } = Math,
       dark = '#0c091b',
       brass = '#a86b40',
-      serif = 'Georgia, "Times New Roman", serif'
+      serif = 'Georgia, "Times New Roman", serif',
+      temple = 'Templo, ' + serif
     function poly(color, ...p) {
       c.beginPath()
       c.moveTo(p[0], p[1])
@@ -2148,6 +2155,7 @@
       label('POSEIDÓN', x, 109, 12, gold, serif)
     }
     function tideArt() {
+      if (arena.active()) return arena.tide()
       const t = tideClock(),
         warn = t >= -85 && t < 0,
         high = t >= 0 && t < 52
@@ -2254,8 +2262,9 @@
     }
 
     function sky() {
+      if (arena.active() && arena.sky()) return
       if (route?.sea) return seaScenery()
-      const arena = mode === 'menu' || mode === 'gift' ? 0 : level
+      const place = mode === 'menu' || mode === 'gift' ? 0 : level
       const shift = route
         ? sin(route.camera * 0.002) * 16
         : mode === 'menu' || mode === 'gift'
@@ -2264,10 +2273,10 @@
       function drawLayer(img, k) {
         c.drawImage(img, -30 + Math.round(shift * k * 2) / 2, 0, 540, 270)
       }
-      if (arena === 1) {
+      if (place === 1) {
         drawLayer(coast, 0.3)
         ocean()
-      } else if (arena === 2) {
+      } else if (place === 2) {
         drawLayer(peaks, 0.4)
         clouds()
       } else {
@@ -2299,6 +2308,7 @@
       }
     }
     function platform(x, y, w) {
+      if (arena.active()) return arena.platform(x, y, w)
       if (route?.sea) return seaStone(x, y, w)
       const ground = y === 223
       box(x, y, w, ground ? 50 : 9, dark)
@@ -2627,6 +2637,7 @@
       c.restore()
     }
     function strike(o, color, radius, phase, style) {
+      if (arena.active()) return arena.strike(o, color, radius, phase, style)
       const t = 1 - phase / 11
       c.save()
       c.translate(o.x, o.y - 21)
@@ -2679,7 +2690,8 @@
       gem(20, 254, 10, col)
       gem(20, 254, 8, dark)
       label('L', 20, 258, 11, col, serif)
-      label(powers[id].name, 67, 254, 9.5, col, serif)
+      if (arena.active() && mode === 'play') label(powers[id].name, 76, 254, 8, col, serif)
+      else label(powers[id].name, 67, 254, 9.5, col, serif)
       if (!ready && !live) label(text, 111, 254, 7, white)
       box(35, 258, 80, 2, '#48314e')
       box(35, 258, 80 * ratio, 2, a)
@@ -2752,6 +2764,7 @@
     }
     function spellArt(front) {
       if (!spell) return
+      if (arena.active()) return arena.magic(front)
       const s = spell,
         t = s.age,
         a = cast[id][1],
@@ -2818,9 +2831,9 @@
       gem(x, y, 1.7, gold)
     }
     function title(s, y, size) {
-      label(s, 240, y + 2, size, dark, serif)
-      label(s, 240, y + 0.8, size, brass, serif)
-      label(s, 240, y, size, grad(y - size, size, white, white, '#ffcf88'), serif)
+      label(s, 240, y + 2, size, dark, temple)
+      label(s, 240, y + 0.8, size, brass, temple)
+      label(s, 240, y, size, grad(y - size, size, white, white, '#ffcf88'), temple)
     }
     function menu() {
       box(0, 0, 480, 270, grad(0, 270, '#060415dc', '#250d2196', '#090514b0', '#070411eb'))
@@ -2884,8 +2897,8 @@
         gem(x, 98, 3, edge)
         label(['I', 'II', 'III'][i], x - 44, 114, 10, edge, serif)
         if (mode === 'menu') {
-          if (i === 1) dial(x, 147, 36, tick)
-          if (i === 2) phoenix(x, 146, 1, tick, 0.98)
+          if (i === 1) arena.clock(x, 147, 36, tick)
+          if (i === 2) arena.phoenix(x - 10, 122, 1, tick, 0.98)
           if (i === 0) {
             for (let k = -2; k <= 2; k++) {
               const u = x + k * 16,
@@ -2896,7 +2909,7 @@
             }
           }
           oval(x, 183, 34, 2, dark)
-          fighter(i, { x: x + 4, y: 183, dir: 1, step: 0 }, 1.66)
+          arena.fighter(i, { x: x + 4, y: 183, dir: 1, step: 0 }, 1.66)
           label(cast[i][0], x, 202, 15, white, serif)
           label(powers[i].name, x, 216, 9.5, a, serif)
         }
@@ -3898,7 +3911,8 @@
         drawItems()
         drawForks()
       }
-      if (!route && b.lunge) {
+      if (!route && b.lunge && arena.active()) arena.lunge(b)
+      else if (!route && b.lunge) {
         const { t, dir } = b.lunge
         c.save()
         c.translate(b.x, b.y)
@@ -3915,6 +3929,11 @@
       spellArt(false)
       if (route) drawEnemies()
       for (let m of marks) {
+        if (arena.active()) {
+          if (m.flame) arena.flames(m)
+          else arena.bolt(m)
+          continue
+        }
         if (m.flame) {
           flameArt(m)
           continue
@@ -3940,6 +3959,10 @@
         }
       }
       for (let s of shots) {
+        if (arena.active()) {
+          arena.shot(s)
+          continue
+        }
         let x = s.x,
           y = s.y,
           d = Math.sign(s.vx)
@@ -3950,7 +3973,7 @@
       }
       for (let e of echoes) {
         c.globalAlpha = e.t * 0.042
-        fighter(id, e)
+        arena.fighter(id, e)
         glow(e.x, e.y - 16, 25, a)
         c.globalAlpha = 1
       }
@@ -3967,7 +3990,7 @@
           c.translate(0, endTime - 44)
         }
         if (chamber && o === b) championSprite(chamber.champion, o.x, o.y, o.dir, o)
-        else fighter(n, o, r)
+        else arena.fighter(n, o, r)
         c.restore()
       }
       spellArt(true)
@@ -3987,7 +4010,8 @@
         if (p.y < 224) line(p.x, p.y, p.x - p.vx * 1.6, p.y - p.vy * 1.5, Math.min(1.35, p.t / 6), p.color)
       c.restore()
       c.restore()
-      box(0, 240, 480, 30, grad(240, 30, '#0a071800', '#0a07188a', '#0a0718eb'))
+      if (arena.active()) arena.foreground()
+      else box(0, 240, 480, 30, grad(240, 30, '#0a071800', '#0a07188a', '#0a0718eb'))
       hud()
       if (level === 1) tideHud()
       if (route?.transition) box(0, 0, 480, 270, 'rgba(12,7,23,' + (1 - route.transition / 45) + ')')
@@ -3997,7 +4021,19 @@
     }
     let last = 0,
       elapsed = 0
+    // Slow devices keep the pace by drawing fewer pixels. The game units never change.
+    let slow = 0
+    function watchPace(gap) {
+      if (mode !== 'play' || gap > 250 || canvas.width <= 960) return
+      slow = Math.max(0, slow + (gap > 24 ? 1 : -0.5))
+      if (slow < 45) return
+      slow = 0
+      canvas.width = canvas.width > 1280 ? 1280 : 960
+      canvas.height = (canvas.width * 9) / 16
+      c.scale(canvas.width / 480, canvas.width / 480)
+    }
     function loop(now) {
+      watchPace(now - last)
       elapsed += Math.min(90, now - last)
       last = now
       while (elapsed >= 1000 / 60) {

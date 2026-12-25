@@ -1,0 +1,741 @@
+// Capa ilustrada de los duelos y de los seis personajes, con el trazo de Ecos del Lete.
+// Solo dibuja: lee el estado de index.html y nunca cambia la simulación.
+const arena = (() => {
+  const { sin, cos, abs, min, max, round, PI } = Math,
+    tau = PI * 2,
+    ink = '#080c1d',
+    ivory = '#fff3d2',
+    gold = '#ffd47c',
+    U = 0.375 // The scenery is drawn on a 1280 px wide sheet; the game uses 480 units.
+  const seed = (n) => sin(n * 935.38) * 0.5 + 0.5
+  const realms = [
+    { file: 'ares', hue: '#ff9a55', stone: ['#b8655a', '#54263a', '#1d0d1c'], leaf: '#7d3440', deep: '#160510', veil: '#20040d' },
+    { file: 'poseidon', hue: '#7de9ee', stone: ['#70929f', '#283c54', '#10182a'], leaf: '#44748b', deep: '#030914', veil: '#03081d' },
+    { file: 'zeus', hue: '#ffe08a', stone: ['#c8b0b9', '#4d4068', '#1a1530'], leaf: '#8a6f79', deep: '#0b0719', veil: '#0d0722' },
+  ]
+  for (const r of realms) {
+    r.image = new Image()
+    r.image.src = 'arte/' + r.file + '.webp'
+  }
+  const realm = () => realms[level]
+  const ready = (r) => r.image.complete && r.image.naturalWidth > 0
+  const active = () => mode !== 'menu' && mode !== 'gift' && !route && !chamber
+
+  // Ink, gilding and light
+  const paths = new Map()
+  function art(d, fill, out, w = 2) {
+    if (!paths.has(d)) paths.set(d, new Path2D(d))
+    ink2(paths.get(d), fill, out, w)
+  }
+  function ink2(path, fill, out, w = 2) {
+    if (fill) {
+      c.fillStyle = fill
+      c.fill(path)
+    }
+    if (out) {
+      c.lineWidth = w
+      c.lineCap = c.lineJoin = 'round'
+      c.strokeStyle = out
+      c.stroke(path)
+      c.lineCap = 'butt'
+      c.lineJoin = 'miter'
+    }
+  }
+  function at(x, y, sx, sy, r, fn) {
+    c.save()
+    c.translate(x, y)
+    c.rotate(r)
+    c.scale(sx, sy)
+    fn()
+    c.restore()
+  }
+  function disc(x, y, w, h, fill, out, l) {
+    const p = new Path2D()
+    p.ellipse(x, y, w, h, 0, 0, tau)
+    ink2(p, fill, out, l)
+  }
+  function line(x, y, u, v, color, w) {
+    c.strokeStyle = color
+    c.lineWidth = w
+    c.beginPath()
+    c.moveTo(x, y)
+    c.lineTo(u, v)
+    c.stroke()
+  }
+  function fade(x, y, u, v, ...cols) {
+    const g = c.createLinearGradient(x, y, u, v)
+    cols.forEach((s, i) => g.addColorStop(i / (cols.length - 1), s))
+    return g
+  }
+  function glow(x, y, r, color, a = 0.5) {
+    const g = c.createRadialGradient(x, y, 0, x, y, r)
+    g.addColorStop(0, color)
+    g.addColorStop(1, color.slice(0, 7) + '00')
+    const old = c.globalAlpha
+    c.globalAlpha = old * a
+    c.fillStyle = g
+    c.fillRect(x - r, y - r, 2 * r, 2 * r)
+    c.globalAlpha = old
+  }
+  function star(x, y, r, color = ivory) {
+    at(x, y, r, r, 0, () => art('M0 -1Q.04 -.05 .72 0Q.04 .05 0 1Q-.04 .05 -.72 0Q-.04 -.05 0 -1', color))
+  }
+  function halo(x, y, r, color, n) {
+    at(x, y, r / 100, r / 100, tick * 0.003, () => {
+      disc(0, 0, 100, 100, null, color, 1.4)
+      disc(0, 0, 92, 92, null, color, 1)
+      for (let i = 0; i < n; i++) {
+        c.rotate(tau / n)
+        line(0, 92, 0, 100, color, 2)
+        if (!(i % 3)) star(0, 99, 10, color)
+      }
+    })
+  }
+
+  // Scenery
+  function foliage(x, y, s, color, light, i) {
+    at(x, y, s, s, 0.4 * sin(i), () => {
+      art('M0 0Q-1 -22 20 -43Q3 -20 0 0', color)
+      for (let j = 0; j < 7; j++)
+        at(j * j * 0.34, -j * 6, (j % 2 ? -1 : 1) * (1 - j * 0.07), 1 - j * 0.07, 0.3, () => {
+          art('M0 0Q-1 -13 19 -20Q10 -17 13 -14Q11 -3 0 0', color)
+          if (light) art('M0 0Q6 -12 16 -18Q4 -9 0 0', light)
+        })
+    })
+  }
+  function bloom(x, y, h, i) {
+    const sway = sin(tick * 0.02 + i) * 3,
+      { hue, leaf } = realm()
+    line(x, y, x + sway, y - h, leaf, 1.8)
+    at(x + sway, y - h, 1, 1, sway * 0.1, () => {
+      glow(0, 0, 27, hue, 0.35)
+      for (let j = 0; j < 5; j++)
+        at(4 * sin(j * 1.257), 4 * cos(j * 1.257), 1, 1, -j * 1.257, () => disc(0, 0, 2.6, 5.5, hue + 'ae'))
+      star(0, 0, 5)
+    })
+  }
+  // Each platform is painted once at screen resolution. Its flowers keep moving.
+  const slabs = new Map()
+  function sheet(width, height, scale, fn) {
+    const page = document.createElement('canvas'),
+      screen = c
+    page.width = width * scale
+    page.height = height * scale
+    c = page.getContext('2d')
+    c.scale(scale, scale)
+    fn()
+    c = screen
+    return page
+  }
+  function slab(w, ground) {
+    const key = level + '-' + w + '-' + ground
+    if (slabs.has(key)) return slabs.get(key)
+    slabs.set(key, sheet(w + 64, 245, 1.5, () => carve(w, ground)))
+    return slabs.get(key)
+  }
+  function carve(w, ground) {
+    const { stone, hue } = realm()
+    c.translate(32, 42)
+    c.fillStyle = fade(0, 0, 0, 96, stone[1], ink)
+    c.fillRect(6, 5, w - 12, ground ? 114 : 36)
+    const n = Math.ceil(w / 62),
+      size = w / n
+    for (let i = 0; i < n; i++) {
+      const l = size * i,
+        h = seed(i) * 13
+      if (!ground) ink2(new Path2D(`M${l + 6} 25L${l + size - 4} 29L${l + size * 0.46} ${56 + h * 1.5}Z`), stone[2])
+      for (let j = ground ? 3 : 0; j >= 0; j--) {
+        const y = j * 31,
+          block = new Path2D(),
+          face = new Path2D()
+        block.rect(l, y, size, 35)
+        face.rect(l + 1.5, y + 1, size - 3.5, 30)
+        ink2(block, ink)
+        ink2(face, j ? stone[2] : stone[1])
+        ink2(new Path2D(`M${l + 2} ${y + 2}h${size - 5}l-6 5 -19 1 -3 4 -14 -4 -10 3Z`), stone[0] + (j ? '22' : '92'))
+        ink2(new Path2D(`M${l + 11 + h} ${y + 3}l5 8 -4 5 9 11`), null, ink, 1.6)
+      }
+      c.fillStyle = hue
+      c.fillRect(l + 3, 0, size - 5, 1.8)
+      c.fillStyle = hue + '44'
+      c.fillRect(l + 1, 26, size - 3, 1)
+    }
+    for (let i = 0; i < w / 3; i++) {
+      const x = seed(i + 8) * w,
+        b = seed(i + 45)
+      ink2(new Path2D(`M${x} 0q1 -6 ${b * 12 - 6} ${-b * 18}q7 12 4 ${b * 18}`), stone[1])
+    }
+    for (let i = 0; !ground && i < w / 21; i++) {
+      const x = seed(i + 160) * w,
+        h = 13 + seed(i + 28) * 50
+      ink2(new Path2D(`M${x} 17Q${x + 12} 30 ${x} ${30 + h}`), null, ink, 2)
+      for (let j = 0; j < h / 7; j++)
+        at(x + 5 + (j % 2 ? 3 : -3), 23 + j * 7, 1, 1, j % 2 ? 1 : -1, () => disc(0, 0, 4, 8, j % 3 ? stone[2] : ink))
+    }
+  }
+  function platform(x, y, w) {
+    const ground = y === 223,
+      size = round(w / U)
+    at(x, y, U, U, 0, () => {
+      c.drawImage(slab(size, ground), -32, -42, size + 64, 245)
+      for (let i = 0; i < size / 95; i++) {
+        const u = seed(i * 13 + 2 + (ground ? 0 : round(x))) * (size - 40) + 10
+        foliage(u, 0, 0.5, ink, realm().leaf, i)
+        if (i % 2 === 0) bloom(u + 6, 0, 18 + seed(i + 9) * 15, i)
+      }
+    })
+  }
+  function sky() {
+    const r = realm(),
+      shift = (240 - hero.x) * 0.16
+    if (!ready(r)) return false
+    r.backdrop ||= sheet(570, 321, 4, () => {
+      c.drawImage(r.image, 0, 0, 570, 321)
+      c.fillStyle = fade(0, 6, 0, 276, r.veil + '70', r.veil + '10', r.veil + '20', r.veil + 'b0')
+      c.fillRect(0, 0, 570, 321)
+    })
+    c.drawImage(r.backdrop, -45 + shift, -6, 570, 321)
+    // Zeus answers from the clouds between attacks.
+    if (level === 2 && tick % 260 < 9) {
+      c.fillStyle = '#fff2c2' + (tick % 4 < 2 ? '26' : '10')
+      c.fillRect(-8, -8, 496, 286)
+    }
+    at(0, 0, U, U, 0, () => {
+      for (let i = 0; i < 70; i++) {
+        const x = ((i * 339.7 + tick * (0.05 + (i % 4) * 0.12)) % 1400) - 65,
+          y = 715 - ((i * 87.1 + tick * (0.12 + (i % 5) * (level ? 0.1 : 0.28))) % 720)
+        c.globalAlpha = 0.5 + 0.38 * sin(tick * 0.028 + i)
+        if (i % 6 === 0) {
+          glow(x, y, 14, r.hue)
+          star(x, y, 4.5)
+        } else disc(x, y, (i % 3) + 1, 1.6, r.hue)
+      }
+      c.globalAlpha = 1
+    })
+    return true
+  }
+  function foreground() {
+    const r = realm(),
+      { deep, leaf } = r
+    r.frame ||= sheet(1280, 720, 1, () => {
+      c.fillStyle = fade(0, 585, 0, 720, deep + '00', deep)
+      c.fillRect(0, 585, 1280, 135)
+      for (let i = 0; i < 26; i++) {
+        const x = ((i * 179 + 3100) % 1450) - 80
+        if (x > 350 && x < 930) continue
+        foliage(x, 752, 1 + seed(i) * 0.8, deep, leaf + '55', i)
+      }
+      const shade = c.createRadialGradient(640, 334, 315, 640, 334, 752)
+      shade.addColorStop(0, deep + '00')
+      shade.addColorStop(1, deep + 'b0')
+      c.fillStyle = shade
+      c.fillRect(0, 0, 1280, 720)
+    })
+    c.drawImage(r.frame, 0, 0, 480, 270)
+  }
+
+  // The six fighters stand on (0, 0), face right and measure about 110 px before scaling.
+  // hold() turns the simulation's windup, strike and recovery into a weapon angle.
+  function pose(o, god) {
+    const strike = god ? o.cast : o.slash,
+      t = god ? (o.charge || 0) / 11 : 1 - (o.slash || 0) / 11,
+      swing = min(1, t * 2.2)
+    return {
+      run: !!o.run && !o.dash,
+      air: !!o.vy,
+      step: o.step || 0,
+      dash: !!o.dash,
+      wind: !!o.wind,
+      strike: !!strike,
+      swing: strike ? swing : 0,
+      back: !god && o.style === 1,
+      ghost: o.t !== undefined && !god,
+      casting: !god && spell && spell.age < 16 && o === hero,
+      hold(rest, up, down) {
+        if (this.casting) return up * 0.7
+        if (this.wind) return this.back ? down : up
+        if (!strike) return rest + 0.05 * sin(tick * 0.05)
+        return this.back ? down + (up - down) * swing : up + (down - up) * swing
+      },
+    }
+  }
+  function legs(p, color, gap = 8) {
+    for (const d of [-1, 1])
+      at(gap * d, -25, 1.15, 1.1, p.run ? d * 0.85 * sin(p.step) : p.air ? d * 0.6 : p.strike ? d * -0.4 : 0.15 * d, () => {
+        art('M-6 -5L-5 19Q-2 24 11 22Q14 19 6 16L7 -7', ink, ink, 3)
+        art('M-5 8L6 6M-5 12L5 10', null, color, 2)
+      })
+  }
+  function cape(p, colors, length) {
+    const drop = p.run || p.air || p.dash ? 4 : 32
+    colors.forEach((color, j) => {
+      const path = new Path2D()
+      for (let k = 0; k <= 36; k++) {
+        const t = (k > 18 ? 36 - k : k) / 18,
+          x = -4 - t * (length - j * 20),
+          y = -60 + (drop + j * 12) * t + (9 + j * 3) * sin(5 * t - tick * 0.12 + j) * t + (k > 18 ? 0 : 26 - 6 * t)
+        if (k) path.lineTo(x, y)
+        else path.moveTo(x, y)
+      }
+      ink2(path, color, ink, 3)
+    })
+  }
+  function bob(p) {
+    return p.run ? -abs(sin(p.step)) * 4 : -1 - sin(tick * 0.06) * 2
+  }
+  function eye(x, y, color) {
+    disc(x, y, 4.2, 5.4, color)
+    glow(x, y, 16, color, 0.85)
+  }
+  function fist(p, x, y, color, r = 8) {
+    disc(x, y, r, r, color, ink, 3)
+    if (p.wind || p.casting) {
+      glow(x, y, 46, ivory, 0.9)
+      star(x, y, 22)
+    }
+  }
+  const FACE = 'M-22 8Q-32 -19 -8 -24C11 -29 24 -19 27 -3L19 17L-2 22Z'
+
+  const draw = [
+    function atlas(p) {
+      if (!p.ghost) {
+        glow(0, -60, 100, '#ff8a3d', 0.35)
+        at(-14, -84, 1, 1, tick * 0.004, () => {
+          disc(0, 0, 47, 47, '#2a1220aa', '#ffb469', 2.5)
+          for (const w of [16, 34]) disc(0, 0, w, 47, null, '#ffb469', 1.5)
+          line(-47, 0, 47, 0, '#ffb469', 1.5)
+          star(0, -47, 9, ivory)
+        })
+      }
+      legs(p, '#d98a4a', 12)
+      cape(p, ['#d8622c', '#8f3322'], 88)
+      // Back gauntlet, torso of slate and bronze
+      disc(-22, -32, 12, 12, '#7b4630', ink, 3.5)
+      art('M-30 -62Q-34 -34 -26 -16L-8 -10L10 -10L26 -17Q34 -40 24 -63Z', '#51302f', ink, 4)
+      art('M-22 -56Q-24 -38 -4 -34Q18 -36 20 -56Z', '#c8743c', ink, 2.5)
+      art('M-20 -26L-6 -20L8 -20L22 -27M-2 -54V-36', null, gold, 2.4)
+      star(0, -46, 8)
+      disc(-24, -60, 14, 12, '#d98a4a', ink, 3.5)
+      art('M-34 -62L-22 -70L-13 -61', null, gold, 2)
+      at(0, -76, 1.08, 1.08, sin(tick * 0.05) * 0.03, () => {
+        art(FACE, ink, ink, 4)
+        art('M-26 14C-38 -26 4 -40 25 -16L30 -5L9 -8L-1 -2L-4 18L-17 15Z', fade(-13, -28, 4, 13, '#ffe0a8', '#d98a4a', '#7b4630'), ink, 3)
+        // A broken crown of mountain rock
+        art('M-25 -14L-31 -30L-20 -30L-17 -44L-5 -34L4 -48L11 -32L23 -36L21 -15Q0 -34 -25 -14Z', '#8a5647', ink, 3)
+        art('M-19 -29L-15 -38M-3 -33L3 -42M12 -31L20 -33', null, '#ffb469', 2)
+        art('M-6 9Q6 14 18 9L16 23L6 30L-6 24Z', '#7b4630', ink, 2.5)
+        eye(10, 1, '#ffbe62')
+      })
+      const reach = p.strike ? 34 * sin(p.swing * PI * 0.5) : p.wind ? -20 : 0
+      const lift = p.casting ? -40 : p.back && p.strike ? -18 * p.swing : 0
+      at(22 + reach, -36 + lift, 1, 1, p.strike ? 0 : 0.1, () => {
+        art('M-20 -9L4 -13V13L-20 8Z', '#c8743c', ink, 3)
+        art('M-4 -17L12 -20L25 -10L26 9L14 19L-4 16L-9 0Z', '#9a5a3d', ink, 3.5)
+        art('M0 -10L12 -13L20 -5M1 10L14 11', null, '#ffb469', 2.4)
+        fist(p, 7, 0, gold, 5)
+      })
+    },
+    function cronos(p) {
+      if (!p.ghost) {
+        halo(-6, -64, 62, '#c9a2ff', 12)
+        glow(0, -60, 95, '#8a55e8', 0.4)
+      }
+      legs(p, '#a98bd8')
+      cape(p, ['#9a63f2', '#5a2ba8', '#341a6e'], 112)
+      art('M-17 -56Q-22 -34 -34 -18Q-22 -13 -14 -17L-8 -10L0 -17L10 -9L22 -17L15 -52Z', '#2b1c55', ink, 3.5)
+      art('M-9 -50Q-8 -34 -18 -19L-3 -23L12 -20L6 -48Z', '#5636a0')
+      art('M-30 -20L-14 -23L0 -21L20 -21', null, gold, 1.8)
+      art('M-6 -40H8L2 -32L8 -24H-6L0 -32Z', ivory, ink, 2)
+      art('M-22 -58L15 -60Q26 -54 15 -45Q0 -40 -18 -46Q-27 -51 -22 -58Z', '#8d5bea', ink, 3)
+      disc(9, -48, 5.5, 5.5, gold, ink)
+      at(0, -72, 1.05, 1.05, sin(tick * 0.055) * 0.04, () => {
+        art('M6 -22C-14 -44 -34 -24 -60 -30Q-46 -18 -36 -16Q-50 -10 -62 -12Q-46 2 -30 0Q-38 8 -48 10Q-28 18 -12 8Z', '#e9e2ff', ink, 3.2)
+        art('M-52 -27Q-30 -20 -12 -23M-52 -10Q-34 -7 -20 -9', null, '#a88fdb', 2.4)
+        art(FACE, ink, ink, 4)
+        art('M-23 13C-37 -26 4 -40 23 -16L30 -6L9 -9L-1 -3L-4 17L-16 12Z', fade(-13, -28, 4, 13, '#ffffff', '#ddd2fb', '#8f7ac9'), ink, 3)
+        art('M-16 8L-13 -8L-5 -6L9 -14L24 -10', null, gold, 2.2)
+        art('M-14 -22Q-26 -40 -14 -54Q-10 -36 2 -29ZM8 -28Q14 -48 32 -50Q22 -38 22 -22Z', gold, ink, 3)
+        eye(10, 2, '#d9b3ff')
+        star(0, -20, 7, '#c08bff')
+      })
+      at(15, -34, 1, 1, p.hold(0.1, -1.5, 1.1), () => {
+        line(-14, 5, 42, -10, ink, 8)
+        line(-14, 5, 42, -10, gold, 3.5)
+        art('M34 -12Q66 -8 74 -40Q70 -62 46 -68Q62 -52 58 -38Q54 -24 32 -20Z', ivory, ink, 3)
+        art('M40 -15Q62 -16 66 -40', null, '#b48cf5', 2)
+        fist(p, 0, 0, '#6b4bb8')
+      })
+    },
+    function prometeo(p) {
+      if (!p.ghost) glow(0, -64, 95, '#2fe6d4', 0.38)
+      legs(p, '#59cfc1', 7)
+      cape(p, ['#23b8ad', '#0f6f78'], 104)
+      art('M-15 -56Q-16 -36 -27 -17L-12 -20L-5 -11L4 -19L14 -12L18 -20L13 -54Z', '#173a4c', ink, 3.5)
+      art('M-8 -50L-3 -22L9 -22L6 -49Z', '#2b6b7a')
+      art('M-18 -27Q0 -20 16 -27M1 -47V-26', null, gold, 2)
+      art('M-20 -57L14 -59Q22 -53 13 -45L-15 -46Q-26 -50 -20 -57Z', '#3ad6c6', ink, 3)
+      at(0, -72, 1, 1, sin(tick * 0.06) * 0.04, () => {
+        // Living fire instead of a helmet crest
+        const a = 5 * sin(tick * 0.16),
+          b = 5 * sin(tick * 0.13 + 2),
+          outer = new Path2D(
+            `M-24 -4Q-46 -14 ${-50 + a} -36Q-36 -30 -31 -34Q-38 -52 ${-22 + b} -66Q-20 -50 -9 -47Q-8 -64 ${8 + a} -76Q6 -56 17 -48Q24 -52 ${28 + b} -60Q34 -34 22 -14Z`,
+          )
+        ink2(outer, '#27c9bb', ink, 3.2)
+        ink2(new Path2D(`M-18 -10Q-30 -26 ${-20 + b * 0.6} -46Q-14 -36 -5 -36Q0 -48 ${5 + a * 0.6} -56Q6 -40 15 -34Q22 -26 16 -14Z`), '#b6fff0')
+        art(FACE, ink, ink, 4)
+        art('M-23 13C-35 -26 4 -34 23 -15L29 -5L8 -8L-2 -2L-5 17L-16 12Z', fade(-13, -28, 4, 13, '#fff0cf', '#eec48e', '#a76d58'), ink, 3)
+        art('M-19 -10Q0 -25 23 -13', null, gold, 3.4)
+        star(8, -19, 6)
+        eye(10, 2, '#8dfff0')
+      })
+      // Titan's chain, broken at the wrist
+      disc(-17, -31, 6, 6, '#eec48e', ink, 2.5)
+      for (let i = 0; i < 3; i++) disc(-20 - i * 3, -21 + i * 8 + sin(tick * 0.08 + i), 3, 4.5, null, '#c9d3dd', 2.4)
+      at(15, -36, 1, 1, p.hold(0.05, -1.4, 1.1), () => {
+        const f = 4 * sin(tick * 0.2)
+        line(-14, 4, 26, -7, ink, 9)
+        line(-14, 4, 26, -7, '#b87343', 4.5)
+        glow(48, -18, 40, '#3dffe6', 0.7)
+        ink2(new Path2D(`M22 -14Q34 -34 ${76 + f} -36Q62 -28 66 -20Q74 -20 ${82 - f} -22Q62 0 25 1Z`), '#2fd8c9', ink, 3)
+        ink2(new Path2D(`M28 -10Q42 -24 ${66 + f} -29Q50 -14 ${62 - f} -14Q46 -4 28 -3Z`), '#e6fffa')
+        fist(p, 0, 0, '#eec48e', 7)
+      })
+    },
+    function ares(p) {
+      glow(0, -66, 115, '#ff3b35', 0.38)
+      // Broken spears planted behind his back
+      for (const d of [-0.62, -0.2, 0.3])
+        at(-8, -52, 1, 1, d, () => {
+          line(0, 0, 0, -78, ink, 7)
+          line(0, 0, 0, -78, '#8c3a35', 3)
+          art('M-7 -76L0 -102L7 -76L0 -70Z', '#d6b7a0', ink, 3)
+        })
+      legs(p, '#c2443c', 11)
+      cape(p, ['#e23a3b', '#a01b33', '#5d1028'], 126)
+      art('M-28 -66Q-32 -34 -34 -15L-20 -20L-12 -8L-2 -19L9 -8L18 -20L30 -14Q32 -40 23 -66Z', '#3a1526', ink, 4)
+      art('M-20 -60Q-24 -40 -6 -31Q18 -35 19 -60Z', '#a63232', ink, 3)
+      art('M-14 -52L0 -44L14 -53M-12 -44L0 -37L11 -44', null, gold, 2.6)
+      at(-24, -62, 1, 1, 0, () => {
+        art('M-17 8L-22 -8L-8 -14L-6 -26L4 -14L14 -8L11 8Z', '#7c2430', ink, 3.5)
+        art('M-13 2L-3 -5L8 1', null, gold, 2.4)
+      })
+      at(0, -88, 1.16, 1.16, sin(tick * 0.05) * 0.03, () => {
+        const w = 4 * sin(tick * 0.1)
+        ink2(new Path2D(`M18 -28Q4 -62 -30 -50Q-60 -38 ${-58 + w} 6Q-50 0 -46 4Q-48 18 ${-54 + w} 26Q-30 18 -20 -8Q-14 -24 18 -28Z`), '#e8302f', ink, 3.5)
+        art('M8 -40Q-12 -52 -32 -38Q-46 -26 -48 -8M2 -33Q-16 -40 -28 -28Q-36 -18 -36 -4', null, '#ff8a5c', 2.6)
+        art(FACE, ink, ink, 4)
+        art('M-25 20C-38 -26 6 -44 26 -16L31 0L25 24L15 28L17 8L9 -4L-1 -3L-2 26L-14 22Z', fade(-13, -28, 6, 20, '#f2c9a0', '#b3573f', '#4d1c28'), ink, 3.2)
+        art('M-17 14L-15 -6L-5 -11L10 -10L26 -6', null, gold, 2.4)
+        eye(9, 4, '#ff6a4a')
+      })
+      // Shield on the far arm, serrated sword in front
+      if (!p.strike)
+        at(27, -30, 0.72, 1, 0, () => {
+          disc(0, 0, 25, 25, '#7c2430', ink, 4)
+          disc(0, 0, 18, 18, null, gold, 2.6)
+          star(0, 0, 15, '#ffb27a')
+        })
+      at(18, -46, 1.12, 1.12, p.hold(-0.6, -1.25, 0.75), () => {
+        art('M8 -8L60 -13L66 -21L72 -12L84 -14L90 -21L108 -2L88 9L14 9Z', fade(0, -14, 0, 9, '#ffeed8', '#c98b78', '#7a3340'), ink, 3.5)
+        art('M16 0L94 -3', null, '#ff5a41', 2.6)
+        art('M4 -18L13 -14V15L4 19Z', gold, ink, 3)
+        line(-14, 0, 4, 0, ink, 9)
+        fist(p, -3, 0, '#a63232', 9)
+      })
+    },
+    function poseidon(p) {
+      halo(-8, -78, 70, '#63e8f0', 18)
+      glow(0, -60, 115, '#1fb6d8', 0.42)
+      legs(p, gold)
+      cape(p, ['#27a9cf', '#12608f', '#0b3560'], 124)
+      art('M-24 -66Q-30 -34 -36 -16Q-24 -10 -15 -16L-6 -8L4 -16L14 -8L28 -17L22 -62Z', '#103a5c', ink, 4)
+      for (let r = 0; r < 3; r++)
+        for (let i = 0; i < 4; i++) disc(-13 + i * 9 + (r % 2) * 4, -44 + r * 9, 5.5, 5.5, ['#3bb3c4', '#26849f', '#1a5f80'][r], ink, 1.4)
+      art('M-27 -68L20 -70Q34 -62 20 -50Q0 -44 -22 -51Q-34 -58 -27 -68Z', '#d99a4c', ink, 3.5)
+      art('M-34 -62Q-32 -78 -14 -72Q-10 -58 -20 -50Q-32 -50 -34 -62Z', gold, ink, 3.5)
+      star(-21, -61, 8)
+      at(0, -88, 1.2, 1.2, sin(tick * 0.045) * 0.04, () => {
+        art('M4 -22C-16 -40 -30 -26 -50 -34Q-42 -18 -34 -14Q-46 -8 -56 -12Q-44 6 -28 4Q-34 14 -42 16Q-20 24 -8 10Z', '#5fe3e0', ink, 3)
+        art(FACE, '#08152a', ink, 4)
+        art('M-23 11C-34 -26 6 -40 23 -16L29 -5L9 -8L-1 -2L-4 14L-16 12Z', fade(-13, -28, 4, 13, '#ffedb8', '#dda053', '#8b4f36'), ink, 3)
+        art('M-17 -24L-22 -52L-7 -37L2 -60L10 -37L25 -50L19 -22Q2 -34 -17 -24Z', gold, ink, 3)
+        disc(2, -33, 4, 5, '#9cf4ff', ink, 1.5)
+        art('M-6 8Q4 14 12 9Q22 10 26 4Q30 20 22 30Q20 24 16 27Q16 40 6 46Q8 36 2 34Q-4 40 -10 38Q-4 28 -10 22Z', '#7ef3ea', ink, 3)
+        art('M2 16Q6 26 4 34M12 15Q16 22 14 28', null, '#2a9fb4', 2.2)
+        eye(9, 0, '#9cf4ff')
+      })
+      at(26, -38, 1, 1, p.hold(0.12, -0.45, 1.35), () => {
+        line(0, 44, 0, -84, ink, 10)
+        line(0, 44, 0, -84, gold, 4.5)
+        art('M-4 -78Q-28 -82 -26 -124L-17 -108Q-14 -94 -5 -94L-6 -122L0 -142L6 -122L5 -94Q14 -94 17 -108L26 -124Q28 -82 4 -78Z', fade(0, -140, 0, -78, '#f4ffff', '#6fe6ee', '#2a8fae'), ink, 3.5)
+        star(0, -84, 12)
+        fist(p, 0, 0, '#d99a4c', 9)
+      })
+    },
+    function zeus(p) {
+      // He never touches the ground: the robe ends in storm cloud.
+      glow(0, -64, 135, '#ffcf5a', 0.42)
+      at(-4, -92, 1, 1, tick * 0.004, () => {
+        disc(0, 0, 56, 56, null, gold, 2.5)
+        disc(0, 0, 49, 49, null, gold, 1.2)
+        for (let i = 0; i < 16; i++) {
+          c.rotate(tau / 16)
+          art(i % 2 ? 'M-3.5 -58L0 -72L3.5 -58Z' : 'M-5 -58L0 -88L5 -58Z', gold, ink, 2)
+        }
+      })
+      cape(p, ['#f0b64b', '#a8683a', '#5a3557'], 118)
+      art('M-25 -66Q-30 -30 -46 -6Q-30 -12 -24 2Q-14 -10 -6 6Q4 -9 12 3Q20 -10 38 -4Q28 -34 22 -66Z', '#f7ecd3', ink, 4)
+      art('M-24 -60L20 -28Q26 -16 32 -9M-20 -46L10 -16M-14 -30L-18 -8', null, '#b99a86', 2.6)
+      art('M-28 -66L-14 -70L24 -34L20 -22Z', '#6a4a8f', ink, 3)
+      art('M-24 -25L22 -29L23 -20L-26 -16Z', gold, ink, 2.6)
+      for (let i = 0; i < 6; i++)
+        disc(-38 + i * 15, 4 + 3 * sin(tick * 0.05 + i * 2), 13, 9, i % 2 ? '#5b4a85' : '#77659f', ink, 2.6)
+      for (let i = 0; i < 5; i++) disc(-29 + i * 15, 1 + 3 * sin(tick * 0.05 + i * 2), 11, 7, '#9c8abd')
+      art('M-35 -62Q-32 -80 -13 -73Q-10 -58 -20 -51Q-33 -50 -35 -62Z', gold, ink, 3.5)
+      at(0, -92, 1.2, 1.2, sin(tick * 0.045) * 0.04, () => {
+        art('M2 -24C-18 -42 -38 -30 -52 -22Q-42 -16 -36 -12Q-48 -2 -54 6Q-38 6 -32 4Q-34 14 -40 22Q-18 22 -8 8Z', '#fffaf0', ink, 3)
+        art('M-44 -21Q-28 -20 -14 -20M-44 2Q-30 -2 -22 -6', null, '#c7b6cf', 2.4)
+        art(FACE, '#1b1130', ink, 4)
+        art('M-23 11C-34 -26 6 -38 23 -16L29 -5L9 -8L-1 -2L-4 14L-16 12Z', fade(-13, -28, 4, 13, '#ffe9cb', '#dba47c', '#96604f'), ink, 3)
+        // Golden laurel
+        for (let i = 0; i < 7; i++)
+          at(-22 + i * 7.5, -14 - 13 * sin((i + 0.6) * 0.44), 0.62, 0.62, -0.9 + i * 0.3, () => art('M0 6Q-12 -10 0 -26Q12 -10 0 6Z', gold, ink, 3.4))
+        art('M-8 7Q4 13 12 8Q22 10 27 3Q34 20 25 32Q22 27 19 30Q20 46 8 58Q9 45 3 42Q-5 48 -12 44Q-5 32 -12 24Z', '#fffaf0', ink, 3)
+        art('M0 17Q6 28 4 40M11 15Q17 26 14 38', null, '#c7b6cf', 2.4)
+        eye(9, 0, '#fff0a0')
+      })
+      at(44, -46, 1, 1, p.hold(0.3, -0.12, 1.7), () => {
+        glow(0, -40, 60, '#ffe270', 0.7)
+        art('M-6 34L4 6L-9 8L3 -34L-9 -32L12 -92L8 -48L20 -50L7 -8L18 -10Z', '#fff6c9', ink, 3.5)
+        art('M0 14L10 -10L-1 -7L9 -42L0 -40', null, '#ffb937', 3)
+        fist(p, 3, -5, '#dba47c', 9)
+      })
+    },
+  ]
+  function fighter(n, o, scale = 1) {
+    const god = n > 2,
+      p = pose(o, god),
+      hit = god ? o.inv : o.hurt
+    at(o.x, o.y, o.dir * 0.4 * scale, 0.4 * scale, 0, () => {
+      if (p.dash) c.rotate(0.24)
+      else if (hit > 4) c.rotate(-0.14)
+      else if (p.strike) c.rotate(0.07)
+      c.translate(0, n === 5 ? 6 * sin(tick * 0.05) : bob(p))
+      draw[n](p)
+      if (hit > 4) glow(0, -62, 92, ivory, 0.8)
+    })
+  }
+
+  // Attacks. Every shape stays within the reach that the simulation uses.
+  function strike(o, color, radius, phase, style) {
+    const t = 1 - phase / 11,
+      a = -1.9 + t * 2,
+      b = min(1.2, 0.1 + t * 3.4)
+    const blade = (r, w) => {
+      const p = new Path2D()
+      for (let i = 0; i <= 48; i++) {
+        const q = (i > 24 ? 48 - i : i) / 24,
+          g = a + (b - a) * q,
+          s = i > 24 ? r - w * sin(q * PI) : r
+        if (i) p.lineTo(cos(g) * s, sin(g) * s * 0.72)
+        else p.moveTo(cos(g) * s, sin(g) * s * 0.72)
+      }
+      return p
+    }
+    at(o.x, o.y - 21, o.dir, style === 1 ? -1 : 1, style === 2 ? -0.25 : 0, () => {
+      c.globalAlpha *= min(1, phase / 5)
+      ink2(blade(radius, 21), color + '88')
+      ink2(blade(radius, 13), ivory)
+      ink2(blade(radius, 5), color)
+      star(cos(b) * radius * 0.96, sin(b) * radius * 0.69, 8)
+    })
+  }
+  function shot(s) {
+    const color = level ? '#53daff' : '#ff5a3c',
+      pale = level ? '#dcfdff' : '#ffe3a8'
+    at(s.x, s.y, 1, 1, Math.atan2(s.vy, s.vx), () => {
+      const w = 2 * sin(tick * 0.4)
+      glow(0, 0, 24, color, 0.75)
+      ink2(new Path2D(`M8 0Q7 -8 -2 -8Q-12 -7 ${-27 + w} -8Q-17 -3 ${-32 - w} 0Q-17 3 ${-25 + w} 7Q-10 7 -2 8Q7 8 8 0Z`), color, ink, 1.4)
+      ink2(new Path2D(`M6 0Q5 -5 -2 -5Q-10 -3 ${-17 + w} 0Q-10 4 -2 5Q5 5 6 0Z`), pale)
+      star(0, 0, 5)
+    })
+  }
+  function lunge(b) {
+    const { t, dir } = b.lunge
+    at(b.x, b.y, dir, 1, 0, () => {
+      if (t > 0) {
+        c.fillStyle = fade(0, 0, 171, 0, '#ff453320', '#ff352588')
+        c.fillRect(0, -29, 171, 29)
+        line(0, -1, 171 * (1 - t / 35), -1, gold, 2)
+        for (let j = 28; j < 171; j += 28) art(`M${j} -21L${j + 9} -14L${j} -7L${j + 4} -14Z`, '#ffc79a', ink, 1)
+      } else
+        for (let j = 0; j < 6; j++)
+          art(`M4 ${-5 - j * 7}Q-20 ${-8 - j * 7} ${-48 - j * 5} ${-4 - j * 7}Q-20 ${-4 - j * 7} 4 ${-5 - j * 7}`, j % 2 ? ivory : '#ff6d4f')
+    })
+  }
+  function flames(m) {
+    at(m.x, m.y, 1, 1, 0, () => {
+      if (m.t > 0) {
+        const w = 21 * max(0, 1 - m.t / 36)
+        c.fillStyle = fade(0, -55, 0, 0, '#ff401000', '#ff352599')
+        c.fillRect(-21, -55, 42, 55)
+        line(-21, -1, 21, -1, '#7a2438', 2)
+        line(-w, -1, w, -1, gold, 2)
+        star(0, -44, 13, ivory)
+        return
+      }
+      glow(0, -26, 58, '#ff5a2c', 0.8)
+      for (let i of [-2, 2, -1, 1, 0]) {
+        const h = 62 - abs(i) * 13 + 6 * sin(tick * 0.5 + i * 2),
+          s = 3 * sin(tick * 0.35 + i),
+          x = i * 7
+        ink2(new Path2D(`M${x - 7} 0Q${x - 11} ${-h * 0.4} ${x + s} ${-h}Q${x + 2} ${-h * 0.6} ${x + 8} ${-h * 0.5}Q${x + 9} ${-h * 0.2} ${x + 6} 0Z`), '#e63a2e', ink, 1.4)
+        ink2(new Path2D(`M${x - 4} 0Q${x - 6} ${-h * 0.3} ${x + s * 0.6} ${-h * 0.66}Q${x + 6} ${-h * 0.25} ${x + 4} 0Z`), i ? '#ffa43f' : '#fff0b8')
+      }
+    })
+  }
+  function bolt(m) {
+    if (m.t > 0) {
+      c.fillStyle = fade(0, 0, 0, 223, '#ff2d4a10', '#ff3b4aa0')
+      c.fillRect(m.x - 16, -40, 32, 263)
+      for (const d of [-16, 16]) line(m.x + d, -40, m.x + d, 223, '#ff9a6b', 0.8)
+      star(m.x, 208 - m.t * 0.5, 13, gold)
+      return
+    }
+    const p = new Path2D()
+    for (let side of [1, -1])
+      for (let k = 0; k <= 11; k++) {
+        const i = side > 0 ? k : 11 - k,
+          x = m.x + sin(frame * 0.77 + i * i * 41 + m.x) * 7 * (i < 11) + side * (1.4 + i * 0.32)
+        p[side > 0 && !k ? 'moveTo' : 'lineTo'](x, -40 + i * 24)
+      }
+    p.closePath()
+    glow(m.x, 200, 60, '#ffd45a', 0.9)
+    ink2(p, null, '#ffc25299', 13)
+    ink2(p, ivory, '#ffb937', 2.5)
+    at(m.x, 223, 1, 0.45, 0, () => star(0, 0, 30))
+    star(m.x, 214, 20)
+  }
+  // The crest is the damage line, so its height still comes from the simulation.
+  function tide() {
+    const t = tideClock(),
+      warn = t >= -85 && t < 0,
+      high = t >= 0 && t < 52,
+      y = high ? 188 : warn ? 233 - (18 * (85 + t)) / 85 : 233
+    if (warn) {
+      c.fillStyle = fade(0, 188, 0, 232, '#ff53534a', '#ff875511')
+      c.fillRect(-8, 188, 500, 44)
+      for (let i = 0; i < 34; i++) line(-8 + i * 15, 188, 1 + i * 15, 188, '#ffbc77', 1.4)
+    }
+    const wave = (lift, k) => {
+      const p = new Path2D()
+      p.moveTo(-12, 290)
+      for (let x = -12; x <= 496; x += 4) p.lineTo(x, y + lift + sin(x * 0.07 + frame * 0.09 * k) * 2.4 + sin(x * 0.03 - frame * 0.06) * 2)
+      p.lineTo(496, 290)
+      p.closePath()
+      return p
+    }
+    ink2(wave(-3, -1), '#0c5f8c66')
+    const front = wave(0, 1)
+    ink2(front, fade(0, y, 0, y + 50, '#2fe0e080', '#0b70b060', '#0a235899'))
+    ink2(front, null, ink, 3.2)
+    ink2(front, null, '#c9fffa', 1.5)
+    for (let i = 0; high && i < 14; i++) {
+      const x = ((i * 37 + frame * 0.8) % 500) - 8
+      at(x, y + 2 + 2 * sin(x * 0.07), 0.24, 0.24, 0, () => art('M-34 6Q-20 -30 12 -26Q30 -20 24 -4Q14 -16 4 -8Q14 6 34 6Z', '#e6fffb', ink, 5))
+    }
+  }
+  function clock(x, y, r, time) {
+    at(x, y, r / 100, r / 100, 0, () => {
+      glow(0, 0, 165, '#8a3dff', 0.7)
+      disc(0, 0, 100, 100, '#1a0d4ac8', ink, 9)
+      disc(0, 0, 100, 100, null, '#e3c4ff', 3.5)
+      disc(0, 0, 78, 78, null, '#a679f0', 2)
+      for (let i = 0; i < 12; i++) {
+        c.rotate(tau / 12)
+        if (i % 3 === 2) star(0, -88, 17, gold)
+        else line(0, -95, 0, -82, '#e3c4ff', 4)
+      }
+      for (let i = 0; i < 8; i++)
+        at(0, 0, 1, 1, (i * tau) / 8 + time * 0.018, () => art('M0 -68Q-11 -34 0 -14Q11 -34 0 -68Z', '#b98aff66'))
+      at(0, 0, 1, 1, -time * 0.052, () => art('M0 -76L-6 -20L0 14L6 -20Z', ivory, ink, 3))
+      at(0, 0, 1, 1, -2 - time * 0.008, () => art('M0 -50L-7 -14L0 12L7 -14Z', gold, ink, 3))
+      disc(0, 0, 8, 8, gold, ink, 3)
+    })
+  }
+  function phoenix(x, y, dir, age, scale) {
+    at(x, y, dir * scale * 0.5, scale * 0.5, 0, () => {
+      const flap = sin(age * 0.27)
+      glow(0, 0, 110, '#38ffec', 0.75)
+      art('M-10 0Q-54 -16 -104 -10Q-78 0 -112 14Q-66 14 -10 10Z', '#1fb3ae', ink, 4)
+      art('M-10 3Q-50 -4 -84 -3Q-50 6 -10 8Z', '#c8fff3')
+      for (const d of [0.72, 1])
+        at(-4, -4, d, (0.55 + 0.55 * flap) * -d, d === 1 ? 0.12 : -0.3, () => {
+          art('M20 0Q10 42 -34 92Q-32 74 -40 70Q-54 82 -70 86Q-60 66 -64 58Q-78 62 -90 60Q-58 30 -24 0Z', d === 1 ? '#35dccb' : '#157f8b', ink, 4)
+          if (d === 1) art('M10 2Q-2 34 -32 66Q-34 48 -50 48Q-34 24 -16 2Z', '#c8fff3')
+        })
+      art('M-22 -8Q8 -24 34 -18Q42 -34 58 -28L76 -16L56 -12Q48 10 14 14Q-10 12 -22 -8Z', '#7ffbe9', ink, 4)
+      art('M42 -28Q34 -46 18 -52Q30 -38 32 -26Z', gold, ink, 3)
+      art('M58 -26L78 -16L57 -12Z', gold, ink, 3)
+      disc(52, -20, 3.6, 3.6, ink)
+    })
+  }
+  function rocks(s, t) {
+    const rise = max(0, min(1, (t - 13) / 8, (65 - t) / 19))
+    glow(s.target, 210, 90, '#ff7d20', 0.6)
+    at(s.target, 224, 1, 1, 0, () => {
+      for (const j of [-3, 3, -2, 2, -1, 1, 0]) {
+        const h = (105 - abs(j) * 21 + sin(j * 8) * 7) * rise
+        if (h < 1) continue
+        at(j * 12, 0, 1, 1, j * 0.09, () => {
+          ink2(new Path2D(`M-11 0L-9 ${-h * 0.62}L-2 ${-h}L7 ${-h * 0.7}L11 0Z`), '#7a3b35', ink, 1.8)
+          ink2(new Path2D(`M-10 0L-8 ${-h * 0.6}L-2 ${-h}L-1 ${-h * 0.4}L-4 0Z`), '#c8743c')
+          ink2(new Path2D(`M3 ${-h * 0.72}L0 ${-h * 0.5}L5 ${-h * 0.34}L2 ${-h * 0.12}`), null, '#ffd27a', 1.6)
+        })
+      }
+    })
+  }
+  function magic(front) {
+    const s = spell,
+      t = s.age,
+      h = hero
+    c.save()
+    c.globalAlpha = min(1, (powerDuration() - t) / 13, endTime ? endTime / 34 : 1)
+    if (!front) {
+      if (id === 0 && t < 65) rocks(s, t)
+      if (id === 1) {
+        c.fillStyle = '#16093888'
+        c.fillRect(-10, -60, 500, 340)
+        clock(s.foe.x, s.foe.y - 48, min(56, 8 + t * 4), t)
+        for (let j = 0; j < 22; j++) star(s.foe.x + sin(j * 3) * 76, s.foe.y - ((j * 29 + t * 0.46) % 134), 3, '#d9b8ff')
+      }
+      if (id === 2 && t < 55) {
+        s.trail.forEach(([x, y], j) => {
+          glow(x, y, 14 - j * 0.6, '#30f5f6', 0.4)
+          if (j % 2) star(x, y + sin(j + t) * 9, 4)
+        })
+        phoenix(s.x, s.y, s.dir, t, min(1, t / 10))
+      }
+    } else {
+      if (id === 0)
+        at(h.x, h.y - 23, 1, 1, t * 0.03, () => {
+          disc(0, 0, 30, 30, '#ff9a4a1c', '#ffb469', 1.4)
+          for (let j = 0; j < 6; j++) {
+            c.rotate(tau / 6)
+            art('M-4 -34L3 -36L6 -29L0 -25L-6 -28Z', '#8a5647', ink, 1.2)
+          }
+        })
+      if (id === 2 && t >= 54) {
+        const r = (t - 53) * 2.1
+        glow(s.x, s.y, 50, '#29f7eb', 0.6)
+        disc(s.x, s.y, r, r, null, '#62efe1', 2.4)
+        star(s.x, s.y, 34 - r * 0.4)
+      }
+      if (t < 18) disc(h.x, h.y - 22, t * 1.9 + 5, t * 1.9 + 5, null, cast[id][1], 1.4)
+    }
+    c.restore()
+  }
+  return { active, sky, platform, foreground, fighter, strike, shot, lunge, flames, bolt, tide, clock, phoenix, magic, realms }
+})()

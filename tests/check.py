@@ -5,13 +5,14 @@ from shutil import which
 from playwright.sync_api import sync_playwright
 
 folder = Path(__file__).resolve().parent
-game = (folder.parent / 'index.html').read_text(encoding='utf-8')
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which('chromium'))
     page = browser.new_page(viewport={'width': 844, 'height': 390}, has_touch=True, is_mobile=True)
     errors = []
     page.on('pageerror', lambda error: errors.append(error))
-    page.set_content('<script>window.requestAnimationFrame=()=>{}</script>' + game)
+    page.on('requestfailed', lambda request: errors.append(request.url))
+    page.add_init_script('window.requestAnimationFrame=()=>{}')
+    page.goto((folder.parent / 'index.html').as_uri())
     assert page.evaluate((folder / 'crossings.js').read_text(encoding='utf-8')) == [27, 48]
     assert page.evaluate((folder / 'crossings.js').read_text(encoding='utf-8'), True) == [9, 6]
     page.evaluate("mode='menu';route=null;draw()")
@@ -39,6 +40,7 @@ with sync_playwright() as pw:
     page.touchscreen.tap(420, 180)
     assert page.evaluate("mode==='play' && level===1 && route.sea && run.practice")
     assert page.evaluate((folder / 'art.js').read_text(encoding='utf-8'))
+    assert page.evaluate((folder / 'arena.js').read_text(encoding='utf-8')) == 9
     assert not errors, errors
     browser.close()
     print('Pruebas superadas')
