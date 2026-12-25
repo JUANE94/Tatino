@@ -30,8 +30,7 @@ const arena = (() => {
     return pictures[file]
   }
   for (const r of realms) r.image = picture(r.file)
-  const cover = picture('ecos'),
-    painted = { 1: picture('cronos') } // fighters illustrated in pieces; see piezas.js
+  const cover = picture('ecos')
   const loaded = () =>
     Promise.all([...Object.values(pictures).map((i) => i.decode().catch(() => {})), document.fonts.load('600 20px Templo').catch(() => {})])
   const ready = (r) => r.image.complete && r.image.naturalWidth > 0
@@ -613,13 +612,12 @@ const arena = (() => {
       else if (hit > 4) c.rotate(-0.14)
       else if (p.strike) c.rotate(0.07)
       c.translate(0, n === 5 ? 6 * sin(tick * 0.05) : bob(p))
-      if (n === 1 && piezas.usable(painted[1])) piezas.cronos(p, painted[1])
-      else draw[n](p)
+      if (!piezas.fighter(n, p)) draw[n](p)
     })
   }
   function fighter(n, o, scale = 1) {
     const hit = n > 2 ? o.inv : o.hurt
-    luz.body(o.x, o.y, 62 * scale, 74 * scale, () => figure(n, o, scale), hit > 7 ? 0.62 : hit > 4 ? 0.25 : 0)
+    luz.body(o.x, o.y, 70 * scale, 74 * scale, () => figure(n, o, scale), hit > 7 ? 0.62 : hit > 4 ? 0.25 : 0)
   }
 
   // Attacks. Every shape stays within the reach that the simulation uses.
@@ -891,5 +889,5 @@ const arena = (() => {
     c.restore()
   }
   const kit = { U, ink, ivory, gold, FACE, seed, art, ink2, at, disc, line, fade, glow, star, halo, foliage, bloom, sheet, pose, legs, cape, bob, eye, fist }
-  return { measure, prepare, snap, kit, realms, realm, zone, within, loaded, cover, backdrop, motes, sky, platform, foreground, fighter, strike, shot, lunge, flames, bolt, tide, clock, phoenix, magic }
+  return { picture, measure, prepare, snap, kit, realms, realm, zone, within, loaded, cover, backdrop, motes, sky, platform, foreground, fighter, strike, shot, lunge, flames, bolt, tide, clock, phoenix, magic }
 })()

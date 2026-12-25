@@ -2,7 +2,7 @@
 
 **Tres dioses. Una sola vida.** Elige a Atlas, Cronos o Prometeo y enfréntate a Ares, Poseidón y Zeus. Cada intento cambia el recorrido. ¿Aceptarías una maldición para golpear más fuerte?
 
-**[Descargar la V12 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v12.zip)** · Incluye Ecos del Lete
+**[Descargar la V13 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v13.zip)** · Incluye Ecos del Lete
 
 Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en la portada. Puedes jugar sin conexión.
 
@@ -13,6 +13,13 @@ Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en l
 El portal y las victorias no te curan automáticamente. Las franjas rojas anticipan los rayos de Zeus. Salta para alcanzarlo cuando se eleve.
 
 Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni conexión. Conserva los archivos `.js` y las carpetas `arte`, `musica` y `lete` junto a `index.html`, o ejecuta `python3 build.py` para reunir los dos juegos en un único `Titanomaquia.html`.
+
+## V13 · Personajes ilustrados
+
+- **Titanes y dioses:** los seis luchadores están pintados por piezas (casco, torso, capa, arma, brazo y piernas) y se mueven con las mismas poses de antes.
+- **Criaturas:** sombras, arpías, guardianes, cangrejos, medusas y nereidas. El penacho y el pelo de los guardianes y las nereidas toman el color de cada uno.
+- **Campeones:** la Hidra tiene cuellos de escamas que se curvan y cabezas que abren las fauces; Talos, una armadura de bronce gastado.
+- El daño, el alcance, los tiempos y las semillas no cambian. Si falta una lámina, el juego usa el dibujo de trazo.
 
 ## V12 · Luz
 
@@ -176,7 +183,7 @@ El recorrido y cada duelo empiezan con el poder listo. Cuando termina el efecto 
 
 El brazo del rival se ilumina justo antes de atacar. Salta o esquiva cuando veas el destello. La barra fina bajo tu vida se rellena cuando vuelve a estar disponible la esquiva. Al encadenar impactos cambian la postura y el arco del ataque. El tercer golpe tiene una pausa de impacto más larga. Recibir daño o pasar demasiado tiempo sin acertar reinicia el contador.
 
-El dibujo en Canvas 2D usa capas de fondo precalculadas y figuras articuladas. La simulación avanza a 60 pasos por segundo. El zoom sigue la separación de los luchadores. `arena.js` dibuja los personajes y las arenas, `reino.js` los recorridos y las criaturas, `pantallas.js` el marcador y los menús, `luz.js` la iluminación y la bruma, `piezas.js` los personajes ilustrados por piezas (de momento, Cronos), y `efectos.js` los impactos y las transiciones. `musica.js` reproduce la música y los golpes. Ninguno modifica la simulación. `mandos.js` reúne la palanca táctil, el mando y la pantalla completa de los dos juegos. La tipografía Cinzel se distribuye con su [licencia OFL](arte/OFL.txt).
+El dibujo en Canvas 2D usa capas de fondo precalculadas y figuras articuladas. La simulación avanza a 60 pasos por segundo. El zoom sigue la separación de los luchadores. `arena.js` dibuja los personajes y las arenas, `reino.js` los recorridos y las criaturas, `pantallas.js` el marcador y los menús, `luz.js` la iluminación y la bruma, `piezas.js` los titanes, los dioses, las criaturas y los campeones ilustrados por piezas, y `efectos.js` los impactos y las transiciones. `musica.js` reproduce la música y los golpes. Ninguno modifica la simulación. `mandos.js` reúne la palanca táctil, el mando y la pantalla completa de los dos juegos. La tipografía Cinzel se distribuye con su [licencia OFL](arte/OFL.txt).
 
 
 ![El trono de Zeus](olimpo.png)

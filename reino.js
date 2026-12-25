@@ -413,9 +413,9 @@ const reino = (() => {
     const paint = () =>
       at(e.x, e.y, (e.dir || 1) * U, U, 0, () => {
         if (e.inv > 4) c.rotate(-0.14)
-        kinds[e.kind](e)
+        if (!piezas.beast(e.kind, e)) kinds[e.kind](e)
       })
-    luz.body(e.x, e.y, 46, 62, paint, e.inv > 7 ? 0.62 : e.inv > 4 ? 0.25 : 0)
+    luz.body(e.x, e.y, 54, 62, paint, e.inv > 7 ? 0.62 : e.inv > 4 ? 0.25 : 0)
   }
   function enemies() {
     for (const e of route.enemies) {
@@ -523,7 +523,8 @@ const reino = (() => {
     const paint = () =>
       at(x, y, dir * U * scale, U * scale, 0, () => {
         if (o.inv > 4) c.rotate(-0.06)
-        ;(type === champions[0] ? hydra : talos)(o)
+        const first = type === champions[0]
+        if (!piezas.beast(first ? 'hidra' : 'talos', o)) (first ? hydra : talos)(o)
       })
     luz.body(x, y, 86 * scale, 104 * scale, paint, o.inv > 6 ? 0.7 : o.inv > 4 ? 0.3 : 0)
   }
