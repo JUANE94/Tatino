@@ -1,0 +1,2155 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Titanomaquia</title>
+  <meta name="theme-color" content="#04060f" /><meta name="apple-mobile-web-app-title" content="Titanomaquia" />
+  <link rel="icon" href="../img/icono-180.png" /><link rel="apple-touch-icon" href="../img/icono-180.png" />
+  <link rel="manifest" href="app.webmanifest" />
+  <style>
+    @font-face {
+      font-family: Templo;
+      src: url(arte/cinzel.ttf);
+      font-weight: 400 900;
+    }
+    * {
+      box-sizing: border-box;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html {
+      background: #04060f;
+    }
+    body {
+      margin: 0;
+      height: 100dvh;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(ellipse, #1b1a34, #04060f 78%);
+      color: #ffdea0;
+      font: 14px Georgia, serif;
+    }
+    /* The picture always fills the window and keeps its proportions. */
+    canvas {
+      width: min(100vw, 177.7778dvh);
+      aspect-ratio: 16/9;
+      display: block;
+    }
+    @media (orientation: portrait) {
+      body {
+        place-items: start center;
+        padding-top: 14dvh;
+      }
+    }
+    #ecos {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      z-index: 7;
+      background: #030914;
+    }
+    .dormido > :not(#ecos) {
+      display: none !important;
+    }
+  </style>
+  <canvas width="1920" height="1080" aria-label="Titanomaquia. Elige entre El asalto al Olimpo y Ecos del Lete."></canvas>
+  <nav>
+    <button data-k="u">Divina</button><button data-k="l">Poder</button><button data-k="k">Esquiva</button><button data-k=" ">Salto</button
+    ><button data-k="j">Golpe</button>
+  </nav>
+  <script src="mandos.js"></script>
+  <script src="movimiento.js"></script>
+  <script src="arena.js"></script>
+  <script src="luz.js"></script>
+  <script src="piezas.js"></script>
+  <script src="reino.js"></script>
+  <script src="pantallas.js"></script>
+  <script src="musica.js"></script>
+  <script src="divino.js"></script>
+  <script src="diario.js"></script>
+  <script src="efectos.js"></script>
+  <script>
+    const canvas = document.querySelector('canvas'),
+      gold = '#ffdc8d',
+      white = '#fff4d6',
+      rand = Math.random
+    let c = canvas.getContext('2d', { alpha: false })
+    c.scale(canvas.width / 480, canvas.width / 480)
+    const cast = [
+      ['ATLAS', '#fb9951', 'Golpe pesado', 145, 24, 34, 2, 49],
+      ['CRONOS', '#bd92ff', 'Corte temporal', 110, 16, 22, 2.4, 70],
+      ['PROMETEO', '#62efe1', 'Fuego veloz', 90, 10, 13, 3, 56],
+      ['ARES', '#ff6255'],
+      ['POSEIDÓN', '#53daff'],
+      ['ZEUS', '#ffe270'],
+      ['TIFÓN', '#ff8a4a'],
+    ]
+    let mode = 'title',
+      tick = 0,
+      hero,
+      boss,
+      id,
+      level,
+      frame,
+      shots,
+      marks,
+      dust,
+      platforms,
+      choices,
+      focus = 0
+    const held = new Set()
+    let zoom = 1,
+      center = 240
+    let freeze = 0,
+      shake = 0,
+      endTime = 0,
+      echoes = [],
+      combo = 0,
+      comboTime = 0
+    let audio,
+      muted = false,
+      tunes = true
+    function sound(f, length, volume, type = 'triangle', to = f) {
+      if (!audio || muted) return
+      let o = audio.createOscillator(),
+        g = audio.createGain(),
+        now = audio.currentTime
+      o.type = type
+      o.frequency.value = f
+      o.frequency.exponentialRampToValueAtTime(to, now + length)
+      o.connect(g)
+      g.connect(musica.node())
+      g.gain.setValueAtTime(0.0001, now)
+      g.gain.linearRampToValueAtTime(volume, now + 0.009)
+      g.gain.exponentialRampToValueAtTime(0.0001, now + length)
+      o.start()
+      o.stop(now + length)
+    }
+    function beep(f) {
+      if (f === 150 || f === 315) sound(f, 0.23, 0.09, 'sine', f * 2.7)
+      else if (f === 70) sound(160, 0.35, 0.3, 'triangle', 32)
+      else if (f >= 195 && f <= 355) sound(f * 3, 0.16, 0.09, 'triangle', 65)
+      else sound(f, 0.34, 0.1)
+    }
+    const powers = [
+      { name: 'Ira de la tierra', duration: 104, hint: 'Golpea desde el suelo y te protege' },
+      { name: 'Tiempo detenido', duration: 120, hint: 'Detiene al dios y sus ataques durante 2 s' },
+      { name: 'Fénix celeste', duration: 80, hint: 'Invoca un fénix que persigue al dios' },
+    ]
+    const recharge = 480
+    let spell = null,
+      cooldown = 0
+    // The divine form: a bar filled by combos that transforms the titan for six seconds.
+    const forms = [
+      { name: 'Coloso de la tierra', hint: 'Gigante: más alcance, más daño y golpeas a todos los que alcances' },
+      { name: 'Tres instantes', hint: 'Dos copias tuyas repiten cada golpe' },
+      { name: 'Llama viva', hint: 'Más rápido, y tu fuego quema a quien se acerque' },
+    ]
+    const divineTime = 360
+    let divine = null,
+      twins = []
+    function gainGlory(n) {
+      if (divine) return
+      const old = run.glory
+      run.glory = Math.max(0, Math.min(100, old + n))
+      if (old < 100 && run.glory === 100) sound(523, 0.9, 0.14, 'sine', 1568)
+    }
+    function ascend() {
+      if (divine || run.glory < 100 || endTime || mode !== 'play') return
+      divine = { t: 0 }
+      twins = []
+      run.glory = 0
+      run.forms++
+      hero.inv = Math.max(hero.inv, 45)
+      freeze = 12
+      shake = 7
+      burst(hero.x, hero.y - 22, cast[id][1], 46)
+      burst(hero.x, hero.y - 22, gold, 24)
+      sound(130, 1.3, 0.32, 'triangle', 520)
+      sound(784, 1.4, 0.12, 'sine', 1568)
+      mandos.buzz(60, 1)
+    }
+    const reachNow = () => hero.reach + (divine && id === 0 ? 22 : 0)
+    function advanceDivine() {
+      for (const w of twins) if (!--w.t && w.foe.hp && !endTime) damageEnemy(w.foe, 5, false, true)
+      twins = twins.filter((w) => w.t > 0)
+      if (!divine) return
+      if (++divine.t >= divineTime) {
+        divine = null
+        return
+      }
+      if (id === 2 && divine.t % 20 === 0) {
+        const near = (route ? route.enemies : [boss]).filter(
+          (e) => e.hp && Math.abs(e.x - hero.x) < 48 && Math.abs(e.y - hero.y) < 46 && (e.open ?? true),
+        )
+        for (const e of near) if (!endTime) damageEnemy(e, 3, false, true)
+      }
+    }
+    // What the form adds to each blow that lands.
+    function divineBlow(foe) {
+      if (!divine) return
+      if (id === 1) twins.push({ t: 8, foe }, { t: 16, foe })
+      if (id === 0 && route)
+        for (const e of route.enemies)
+          if (e !== foe && e.hp && Math.abs(e.x - hero.x) < reachNow() && Math.abs(e.y - hero.y) < 44) damageEnemy(e, 15, false, true)
+    }
+
+    // Typhon wakes only when both side-room champions, his children, have fallen before Zeus.
+    const secretOpen = () => run.minis === 2 && !run.practice
+    const typhonFight = () => level === 3 && !route && !chamber
+    function wakeTyphon() {
+      Object.assign(boss, { x: 400, y: 170, max: 640, hp: 640, phase: 1, act: 'roar', t: 0, open: false, safe: 65, fallen: [] })
+      platforms = [
+        [0, 223, 480],
+        [42, 160, 92],
+        [170, 116, 92],
+        [268, 160, 84],
+      ]
+    }
+    function crumble(phase) {
+      const old = platforms
+      platforms =
+        phase === 2
+          ? old.filter((p) => p[1] !== 116)
+          : [[0, 223, 168], [228, 223, 252], ...old.filter((p) => p[1] === 160)]
+      boss.fallen = phase === 2 ? old.filter((p) => p[1] === 116) : [[168, 223, 60]]
+      for (const [x, y, w] of boss.fallen) for (let i = 0; i < 4; i++) burst(x + (w * (i + 0.5)) / 4, y - 2, '#c98a72', 12)
+    }
+    function nextAct(b, act) {
+      b.act = act
+      b.t = 0
+      b.open = false
+    }
+    function updateTyphon(h, b) {
+      const phase = b.hp > (b.max * 2) / 3 ? 1 : b.hp > b.max / 3 ? 2 : 3
+      if (phase > b.phase) {
+        b.phase = phase
+        b.rage = phase === 3
+        b.second = false
+        shots = []
+        marks = []
+        nextAct(b, 'roar')
+        crumble(phase)
+        h.inv = Math.max(h.inv, 40)
+      }
+      if (h.y > 262) {
+        h.hp = Math.max(0, h.hp - 14)
+        Object.assign(h, { x: b.safe, y: 223, inv: 80, dash: 0, vy: 0, jumps: maxJumps() })
+        echoes = []
+        shake = 3
+        beep(70)
+        if (!h.hp) {
+          endTime = 40
+          return
+        }
+      }
+      if (h.y === 223 && !h.vy && platforms.some(([x, y, w]) => y === 223 && h.x >= x + 14 && h.x <= x + w - 14)) b.safe = h.x
+      const t = ++b.t,
+        aim = [0, 52, 45, 38][b.phase],
+        rest = 100 - b.phase * 8
+      if (b.act === 'roar') {
+        b.x = 400
+        b.y = 170
+        if (t === 1) sound(95, 1.5, 0.4, 'sawtooth', 30)
+        if (t < 60) shake = Math.max(shake, 4)
+        if (t > 85) nextAct(b, 'fist')
+      } else if (b.act === 'fist') {
+        const down = aim + 7
+        b.y = 223
+        if (t === 1) b.x = Math.min(340, h.x)
+        if (t < aim - 10) b.x += (h.x - b.x) * 0.16
+        b.x = Math.max(28, Math.min(340, b.x))
+        if (b.phase === 3 && b.x > 138 && b.x < 258) b.x = b.x < 198 ? 138 : 258
+        // From the second phase the ground bites too.
+        if (t === 8 && b.phase > 1) for (const d of [-66, 66]) marks.push({ x: h.x + d, y: 223, t: 44, flame: true, snake: true })
+        if (t === aim) sound(300, 0.2, 0.12, 'sawtooth', 60)
+        if (t === down) {
+          b.open = true
+          shake = 8
+          freeze = 3
+          sound(105, 0.7, 0.42, 'triangle', 22)
+          burst(b.x, 221, '#ffb27a', 30)
+          for (const d of [-1, 1]) shots.push({ x: b.x + 26 * d, y: 211, vx: (3 + b.phase * 0.35) * d, vy: 0 })
+          if (Math.abs(h.x - b.x) < 31 && h.y > 120) hurt(26)
+          if (endTime) return
+        }
+        const short = b.phase === 3 && !b.second
+        if (t === down + (short ? 24 : rest)) b.open = false
+        if (t > down + (short ? 24 : rest) + 22) {
+          b.second = short
+          nextAct(b, short ? 'fist' : 'breath')
+        }
+      } else {
+        b.y = 223
+        b.x = 318
+        if (t === 1) sound(140, 0.9, 0.2, 'sawtooth', 420)
+        if (t === 16 && b.phase === 3) for (const d of [-72, 0, 72]) marks.push({ x: Math.max(12, h.x + d), t: 46, rock: true })
+        const i = (t - 34) / 7
+        if (i >= 0 && i < 9 && i % 1 === 0) eruption(340 - i * 38, 223, 40 - b.phase * 3)
+        if (t === 70 && b.phase > 1) fireAt(b, 0, 3)
+        if (t === 112) b.open = true
+        if (t === 112 + rest) b.open = false
+        if (t > 134 + rest) nextAct(b, 'fist')
+      }
+    }
+    // Both routes share the duels' input, physics and combat clock.
+    let route = null
+    const gateX = 2390,
+      worldWidth = 2480
+    function enemy(x, y, kind, left, right) {
+      const max = { guard: 88, shade: 36, wing: 27, crab: 54, jelly: 36, nereid: 104 }[kind]
+      return {
+        x,
+        y,
+        home: y,
+        kind,
+        left,
+        right,
+        max,
+        hp: max,
+        inv: 0,
+        dir: -1,
+        step: 0,
+        rest: 24,
+        wind: 0,
+        swing: 0,
+      }
+    }
+    // Keep map and loot randomness independent of particles and animation.
+    let run, rolls, decision
+    // Side rooms keep their own arena state. The route and its enemies wait outside.
+    let chamber = null,
+      junction = null
+    const champions = [
+      { name: 'Hidra', place: 'LA CISTERNA', color: '#63ffd9', hint: 'Esquiva la triple descarga' },
+      { name: 'Talos', place: 'EL CRISOL', color: '#ff9a51', hint: 'Salta las ondas de choque' },
+    ]
+    const merchants = [
+      {
+        name: 'Caronte',
+        item: 'Moneda de Estigia',
+        effect: 'Cura 3 por victoria',
+        key: 'ferry',
+        color: '#66e0db',
+      },
+      { name: 'Hécate', item: 'Ascua lunar', effect: '+2 daño al golpear', key: 'moon', color: '#e4adff' },
+    ]
+    const legends = [
+      {
+        name: 'Corona solar',
+        effect: '+8 daño al golpear',
+        curse: 'Recibes +5 de daño',
+        key: 'crown',
+        icon: 'orb',
+      },
+      {
+        name: 'Alas de Ícaro',
+        effect: 'Triple salto y +20 alcance',
+        curse: 'Curación a la mitad',
+        key: 'icarus',
+        icon: 'wing',
+      },
+      {
+        name: 'Égida de ónice',
+        effect: 'Bloquea 1 de 3 ataques',
+        curse: 'Esquiva más lenta',
+        key: 'aegis',
+        icon: 'shield',
+      },
+      {
+        name: 'Ojo del caos',
+        effect: 'Cada 4.º golpe hace ×3',
+        curse: 'Poder tarda +4 s',
+        key: 'chaos',
+        icon: 'echo',
+      },
+    ]
+    function afflicted(key) {
+      return run?.curses.includes(key)
+    }
+    function maxJumps() {
+      return hero.icarus ? 3 : 2
+    }
+    function dashTime() {
+      return (hero.quick ? 34 : 48) + (afflicted('aegis') ? 22 : 0)
+    }
+    function powerTime() {
+      return recharge + (afflicted('chaos') ? 240 : 0)
+    }
+    function forksFor(seed) {
+      // These picks do not advance the V5 map or chest generator.
+      const pool = legends.slice()
+      const take = (bit) => pool.splice((seed >>> bit) % pool.length, 1)[0]
+      const first = (seed >>> 5) & 1
+      return [905, 2090].map((x, i) => {
+        const prizes = [take(8 + i * 4), take(16 + i * 4)]
+        return {
+          x,
+          champion: champions[first ^ i],
+          merchant: merchants[((seed >>> 2) & 1) ^ i],
+          prizes,
+          used: false,
+        }
+      })
+    }
+    function openBranch(fork) {
+      fork.used = true
+      junction = fork
+      branchMenu('fork')
+    }
+    function branchMenu(view) {
+      held.clear()
+      mode = 'gift'
+      opened = performance.now()
+      decision = view
+      focus = 0
+      junction.warning = ''
+      beep(440)
+    }
+    function resumeRoute(message) {
+      held.clear()
+      hero.inv = Math.max(hero.inv, 55)
+      mode = 'play'
+      announce(message)
+      junction = null
+    }
+    function enterChamber() {
+      chamber = { route, platforms, x: hero.x, y: hero.y, frame, champion: junction.champion }
+      resetFight([
+        [0, 223, 480],
+        [45, 160, 91],
+        [344, 160, 91],
+        [192, 109, 96],
+      ])
+      boss.max = boss.hp = chamber.champion === champions[0] ? 148 : 184
+      boss.x = 360
+      hero.inv = 35
+      held.clear()
+    }
+    function leaveChamber(message) {
+      const old = chamber
+      chamber = null
+      resetFight(old.platforms)
+      route = old.route
+      frame = old.frame
+      hero.x = old.x
+      hero.y = old.y
+      resumeRoute(message)
+    }
+    function shopGoods() {
+      const m = junction.merchant,
+        curse = run.curses[0]
+      return [
+        {
+          name: 'Ambrosía',
+          line: 'Recupera hasta ' + (afflicted('icarus') ? 15 : 30),
+          note: 'de vida',
+          cost: 7,
+          icon: 'heart',
+          apply: () => heal(30),
+        },
+        curse
+          ? {
+              name: 'Purificación',
+              line: 'Quita la maldición de',
+              note: legends.find((l) => l.key === curse).name,
+              cost: 12,
+              icon: 'orb',
+              apply: () => run.curses.shift(),
+            }
+          : hero[m.key]
+            ? {
+                name: 'Vigor',
+                line: '+12 de vida máxima',
+                note: 'Recupera hasta 12',
+                cost: 10,
+                icon: 'shield',
+                apply: () => {
+                  hero.max += 12
+                  heal(12)
+                  run.goods.push('Vigor')
+                },
+              }
+            : {
+                name: m.item,
+                line: m.effect,
+                note: 'Dura todo el intento',
+                cost: 10,
+                icon: 'echo',
+                apply: () => {
+                  hero[m.key] = true
+                  run.goods.push(m.item)
+                },
+              },
+      ]
+    }
+    function selectBranch(n) {
+      if (decision === 'fork') {
+        if (n === 0) branchMenu('market')
+        if (n === 1) enterChamber()
+        if (n === 2) resumeRoute('Sigue el camino de los sellos')
+      } else if (decision === 'market') {
+        if (n === 2) {
+          if (junction.final) resumeRoute('Buen viaje, titán')
+          else branchMenu('fork')
+          return
+        }
+        const item = shopGoods()[n]
+        if (run.coins < item.cost || (!n && hero.hp === hero.max)) {
+          junction.warning =
+            run.coins < item.cost ? 'No tienes suficientes óbolos' : 'Tu vida ya está al máximo'
+          beep(70)
+          return
+        }
+        run.coins -= item.cost
+        item.apply()
+        sound(900, 0.4, 0.12, 'sine', 1800)
+        resumeRoute(item.name + '  ·  −' + item.cost + ' óbolos')
+      } else if (decision === 'legend') {
+        if (n === 2) {
+          run.coins += 10
+          leaveChamber('Tesoro sin maldición  ·  +10 óbolos')
+          return
+        }
+        const item = junction.prizes[n]
+        run.treasures.push(item)
+        run.curses.push(item.key)
+        hero[item.key] = true
+        if (item.key === 'icarus') hero.reach += 20
+        leaveChamber(item.name + '  ·  ' + item.curse)
+      }
+    }
+    function updateChampion(h, b) {
+      const hydra = chamber.champion === champions[0]
+      b.rage = b.hp <= b.max / 2
+      b.dir = Math.sign(h.x - b.x) || b.dir
+      const dx = Math.abs(b.x - h.x)
+      const period = hydra ? 100 : 111
+      const t = (frame + period - 62) % period
+      b.charge = t
+      b.wind = t >= period - 30
+      b.cast = t < 14
+      b.run = !b.wind && !b.cast && !b.inv && dx > (hydra ? 72 : 42)
+      if (b.run) b.x += b.dir * (hydra ? 1.18 : 1.55)
+      if (hydra && dx < 60 && !b.wind && !b.cast) b.x = Math.max(32, Math.min(448, b.x - b.dir * 0.85))
+      if (dx < 29 && !h.dash) b.x = Math.max(22, Math.min(458, b.x - b.dir * 2))
+      if (hydra) {
+        b.y = 210 + sin(frame * 0.05) * 12
+        if (t === 0) {
+          for (let a of [-0.42, 0, 0.42]) fireAt(b, a, 2.8)
+          sound(420, 0.32, 0.13, 'triangle', 72)
+        }
+        if (t === 43) eruption(h.x, 223, b.rage ? 36 : 44)
+        if (b.rage && t === 25) fireAt(b, 0, 3.8)
+      } else {
+        if (t === 0) {
+          for (let d of [-1, 1]) shots.push({ x: b.x, y: 211, vx: 4 * d, vy: 0 })
+          shake = 5
+          sound(120, 0.6, 0.35, 'triangle', 24)
+          if (dx < 54 && h.y > 185) hurt(19)
+        }
+        if (t === 43) {
+          eruption(h.x, 223, 42)
+          if (b.rage) for (let d of [-1, 1]) eruption(h.x + 65 * d, 223, 42)
+        }
+      }
+    }
+    function sharedSeed() {
+      const code = location.hash.slice(1)
+      if (/^[0-9a-f]{8}$/i.test(code)) return parseInt(code, 16)
+    }
+    function newRun(seed) {
+      chamber = junction = divine = null
+      twins = []
+      if (daily && seed === undefined) daily = diario.today()
+      const code = seed ?? (daily ? diario.seedOf(daily) : sharedSeed()) ?? crypto.getRandomValues(new Uint32Array(1))[0]
+      let state = code >>> 0
+      rolls = () => {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+        return state / 4294967296
+      }
+      run = {
+        seed: code,
+        code: code.toString(16).toUpperCase().padStart(8, '0'),
+        items: [],
+        coins: 0,
+        goods: [],
+        treasures: [],
+        curses: [],
+        minis: 0,
+        glory: 0,
+        daily,
+        time: 0,
+        best: 0,
+        forms: 0,
+        parries: 0,
+        blocks: 0,
+        hitCount: 0,
+        kills: 0,
+        seals: 0,
+        pearls: 0,
+        practice,
+        rooms: [],
+        chests: 0,
+      }
+    }
+    function sample(pool) {
+      return pool[Math.floor(rolls() * pool.length)]
+    }
+    function drawFrom(pool) {
+      return pool.splice(Math.floor(rolls() * pool.length), 1)[0]
+    }
+    const affixes = [
+      { name: 'BRASA', color: '#ff8056', hint: 'Deja fuego a tus pies' },
+      { name: 'ECO', color: '#c69bff', hint: 'Dispara una descarga doble' },
+      { name: 'FURIA', color: '#ef4468', hint: 'Ataca dos veces seguidas' },
+    ]
+    // The sea layout uses its own seed so the same crossing can be practised independently.
+    let practice = false,
+      daily = '' // date of today's challenge, or nothing
+    const sisters = [
+      { name: 'DORIS', color: '#82fff1', hint: 'Esquiva la descarga triple' },
+      { name: 'GALATEA', color: '#ff9cdb', hint: 'Sal de los remolinos' },
+      { name: 'CIMÓDOCE', color: '#ffda85', hint: 'Salta las olas bajas' },
+    ]
+    function startSea() {
+      const seed = run.seed
+      const reef = [
+        [
+          [566, 171, 90],
+          [686, 126, 76],
+        ],
+        [
+          [563, 193, 68],
+          [662, 150, 84],
+          [570, 99, 68],
+        ],
+        [
+          [550, 156, 78],
+          [680, 188, 78],
+        ],
+      ][seed % 3]
+      const deep = [
+        [
+          [1504, 164, 92],
+          [1635, 115, 91],
+          [1755, 166, 83],
+        ],
+        [
+          [1493, 188, 79],
+          [1608, 140, 80],
+          [1714, 100, 78],
+          [1731, 198, 84],
+        ],
+        [
+          [1498, 159, 86],
+          [1611, 203, 87],
+          [1726, 145, 85],
+        ],
+      ][(seed >>> 4) % 3]
+      platforms = [
+        [0, 223, 520],
+        [122, 166, 102],
+        [246, 115, 94],
+        [363, 160, 119],
+        [790, 223, 680],
+        [840, 161, 87],
+        [998, 158, 105],
+        [1126, 108, 124],
+        [1310, 164, 111],
+        [1840, 223, 640],
+        [1880, 165, 96],
+        [2000, 110, 94],
+        [2116, 161, 144],
+        ...reef,
+        ...deep,
+      ].sort((a, b) => a[1] - b[1])
+      const order = [...sisters]
+      const guards = [
+        [422, 160],
+        [1188, 108],
+        [2195, 161],
+      ].map(([x, y], i) => {
+        const e = enemy(x, y, 'nereid', x - 45, x + 45)
+        e.trait = order.splice((seed >>> (9 + i * 4)) % order.length, 1)[0]
+        e.hp = e.max = 104 + i * 12
+        return e
+      })
+      const enemies = [...guards]
+      for (const [x, left, right] of [
+        [212, 96, 329],
+        [879, 799, 966],
+        [1370, 1255, 1450],
+        [1970, 1860, 2085],
+        [2260, 2150, 2326],
+      ]) {
+        enemies.push(enemy(x, 223, 'crab', left, right))
+      }
+      for (const [i, x] of [635, 1054, 1657, 2084].entries()) {
+        enemies.push(enemy(x, (seed >>> (16 + i)) & 1 ? 134 : 173, 'jelly', x - 43, x + 43))
+      }
+      route = {
+        sea: true,
+        camera: 0,
+        guards,
+        enemies,
+        hidden: false,
+        safe: 65,
+        transition: 0,
+        forks: [],
+        chests: [
+          { x: 292, y: 115 },
+          { x: 2048, y: 110 },
+        ],
+        shrine: 961,
+        notice: 'Reino de las mareas  ·  Vence a las tres nereidas',
+        timer: 165,
+      }
+      held.clear()
+    }
+    function shrineOffer() {
+      route.shrine = null
+      choices = [
+        [
+          'Nácar',
+          'Inmunidad a la',
+          'marea alta',
+          'Hasta el final',
+          () => {
+            hero.nacre = true
+            run.goods.push('Nácar')
+          },
+          'shield',
+        ],
+        [
+          'Resaca',
+          'Primer golpe tras',
+          'esquivar hace +12',
+          'Hasta el final',
+          () => {
+            hero.surge = true
+            run.goods.push('Resaca')
+          },
+          'echo',
+        ],
+        [
+          'Manantial',
+          'Recupera hasta',
+          (afflicted('icarus') ? 20 : 40) + ' de vida',
+          'Uso inmediato',
+          () => heal(40),
+          'heart',
+        ],
+      ]
+      decision = 'shrine'
+      held.clear()
+      focus = 0
+      mode = 'gift'
+      opened = performance.now()
+      sound(380, 0.8, 0.15, 'sine', 990)
+    }
+    // A surge has a dry warning interval and can only hurt once. Cronos freezes both clocks.
+    function tideClock() {
+      if (route?.sea) return (frame % 420) - 360
+      if (!route && level === 1 && boss.rage) return ((boss.rush - 1) % 210) - 87
+      return -999
+    }
+    function updateTide() {
+      const t = tideClock()
+      if (t === -85) sound(150, 1.3, 0.16, 'sine', 510)
+      if (t <= 0) hero.tideHit = false
+      if (t === 0) sound(115, 0.65, 0.25, 'triangle', 44)
+      if (
+        t >= 0 &&
+        t < 52 &&
+        !hero.tideHit &&
+        !hero.nacre &&
+        hero.y > 188 &&
+        !hero.inv &&
+        !(spell && id === 0)
+      ) {
+        hero.tideHit = true
+        hurt(16)
+      }
+    }
+    function seaTurn(e, dx, dy) {
+      const dist = Math.abs(dx)
+      if (e.rest) e.rest--
+      if (e.swing) e.swing--
+      if (e.kind === 'crab') {
+        if (e.swing) {
+          e.x = Math.max(e.left, Math.min(e.right, e.x + e.dir * 3.7))
+          if (dist < 30 && Math.abs(dy) < 29) hurt(16)
+        } else if (e.wind) {
+          if (!--e.wind) {
+            e.swing = 27
+            e.rest = 75
+          }
+        } else if (!e.inv) {
+          e.dir = Math.sign(dx) || 1
+          if (dist < 119 && Math.abs(dy) < 46 && !e.rest) e.wind = 26
+          else if (dist > 29) e.x = Math.max(e.left, Math.min(e.right, e.x + 0.72 * e.dir))
+        }
+        return
+      }
+      e.dir = Math.sign(dx) || 1
+      const jelly = e.kind === 'jelly'
+      e.y = e.home + sin(frame * 0.052 + e.left) * (jelly ? 24 : 6)
+      e.x = (e.left + e.right) / 2 + sin(frame * 0.026 + e.left) * (jelly ? 34 : 22)
+      if (e.trait && !e.seen && dist < 166) {
+        e.seen = true
+        announce(e.trait.name + '  ·  ' + e.trait.hint, 104)
+      }
+      if (e.wind) {
+        if (!--e.wind) {
+          e.swing = 14
+          e.rest = jelly ? 91 : 65
+          if (jelly) fireAt(e, 0, 3.05)
+          else if (e.trait === sisters[0]) for (const a of [-0.39, 0, 0.39]) fireAt(e, a, 3)
+          else if (e.trait === sisters[1]) {
+            for (const x of [hero.x - 42, hero.x + 6])
+              marks.push({ x, y: hero.y, t: 46, flame: true, water: true })
+          } else {
+            for (let d of [-1, 1])
+              for (let y of [e.home - 9, 213]) shots.push({ x: e.x, y, vx: 3.3 * d, vy: 0 })
+          }
+          sound(600, 0.22, 0.11, 'sine', 155)
+        }
+      } else if (!e.rest && dist < 205) e.wind = 38
+    }
+
+    function startRoute() {
+      // Fixed landings between interchangeable crossings allow backtracking.
+      const crossings = [
+        [
+          [[555, 178, 101]],
+          [
+            [550, 163, 66],
+            [647, 125, 72],
+          ],
+          [
+            [554, 201, 60],
+            [643, 162, 63],
+            [560, 105, 73],
+          ],
+        ],
+        [
+          [[1053, 179, 136]],
+          [
+            [1046, 164, 72],
+            [1141, 201, 62],
+          ],
+          [
+            [1053, 207, 69],
+            [1138, 153, 67],
+          ],
+        ],
+        [
+          [
+            [1567, 184, 96],
+            [1702, 133, 98],
+            [1840, 184, 91],
+          ],
+          [
+            [1552, 158, 78],
+            [1667, 203, 68],
+            [1775, 148, 72],
+            [1889, 107, 79],
+          ],
+          [
+            [1559, 197, 72],
+            [1668, 146, 69],
+            [1764, 99, 77],
+            [1880, 153, 71],
+            [1770, 213, 65],
+          ],
+        ],
+      ]
+      run.rooms = crossings.map((pool) => sample(pool))
+      platforms = [
+        [0, 223, 520],
+        [134, 166, 109],
+        [265, 110, 110],
+        [388, 165, 112],
+        [699, 223, 322],
+        [800, 169, 103],
+        [915, 119, 92],
+        [1190, 131, 186],
+        [1178, 223, 345],
+        [1396, 172, 78],
+        [1968, 223, 512],
+        [2010, 160, 91],
+        [2140, 112, 148],
+        [2300, 165, 60],
+        ...run.rooms.flat(),
+      ]
+      const traits = [...affixes]
+      function pair(x, top, l, r) {
+        const high = rolls() < 0.5
+        const guard = enemy(x, high ? top : 223, 'guard', l, r)
+        guard.trait = drawFrom(traits)
+        const other = enemy(x - 35, high ? 223 : top, sample(['wing', 'shade']), l, r)
+        other.x = l
+        if (other.kind === 'wing' && !high) other.x = l - 38
+        return [guard, other]
+      }
+      const enemies = [
+        enemy(210 + rolls() * 50, 223, 'shade', 145, 285),
+        ...pair(438, 165, 403, 484),
+        enemy(729 + rolls() * 55, 170, 'wing', 705, 855),
+        enemy(914, 223, sample(['shade', 'wing']), 826, 997),
+        ...pair(1288, 131, 1206, 1360),
+        enemy(1469, 223, 'shade', 1350, 1504),
+        enemy(1640 + rolls() * 150, 155, 'wing', 1620, 1830),
+        enemy(2040, 223, 'shade', 1980, 2090),
+        ...pair(2225, 112, 2150, 2270),
+      ]
+      if (rolls() < 0.5) enemies.push(enemy(1890, 130, 'wing', 1850, 1920))
+      else enemies.push(enemy(1112, 129, 'wing', 1090, 1160))
+      route = {
+        camera: 0,
+        forks: forksFor(run.seed),
+        enemies,
+        guards: enemies.filter((e) => e.kind === 'guard'),
+        chests: [
+          { x: 320, y: 110 },
+          sample([
+            { x: 772, y: 223 },
+            { x: 851, y: 169 },
+          ]),
+          { x: 1090, y: 78, type: 'secret' },
+          sample([
+            { x: 1490, y: 223 },
+            { x: 1435, y: 172 },
+          ]),
+          { x: 2020, y: 160 },
+        ],
+        hidden: true,
+        safe: 65,
+        notice: 'Derrota a los tres guardianes de los sellos',
+        timer: 165,
+        hint: false,
+        transition: 0,
+      }
+      platforms.sort((a, b) => a[1] - b[1])
+    }
+    function heal(n) {
+      hero.hp = Math.min(hero.max, hero.hp + (afflicted('icarus') ? Math.ceil(n / 2) : n))
+    }
+    function sacrifice(n) {
+      hero.max -= n
+      hero.hp = Math.min(hero.max, hero.hp)
+    }
+    // Name, description, second line, cost (if any), effect, symbol.
+    const relics = [
+      ['Resonancia', 'Cada tercer golpe', 'del combo hace +12', '', () => (hero.echo = true), 'echo'],
+      ['Sombra', 'La esquiva tarda', 'un 30 % menos', '', () => (hero.quick = true), 'wing'],
+      ['Ámbar', 'Al derrotar a un', 'enemigo, cura 4', '', () => (hero.siphon = true), 'heart'],
+      ['Orbe de Éter', 'El poder se recarga', 'el doble por golpe', '', () => (hero.ether = true), 'orb'],
+      [
+        'Mármol',
+        '+14 vida máxima',
+        'y recupera 14',
+        '',
+        () => {
+          hero.max += 14
+          heal(14)
+        },
+        'heart',
+      ],
+      ['Horizonte', '+13 de alcance', 'cuerpo a cuerpo', '', () => (hero.reach += 13), 'wing'],
+      ['Último sol', '+7 de daño con', 'menos de 50 % vida', '', () => (hero.sun = true), 'orb'],
+      [
+        'Juramento',
+        '+5 de daño',
+        'cuerpo a cuerpo',
+        '−20 vida máxima',
+        () => {
+          hero.power += 5
+          sacrifice(20)
+        },
+        'echo',
+      ],
+      [
+        'Prisa',
+        'Atacas un 25 %',
+        'más a menudo',
+        '+4 daño recibido',
+        () => {
+          hero.delay = Math.round(hero.delay * 0.8)
+          hero.fragile = true
+        },
+        'wing',
+      ],
+      [
+        'Eclipse',
+        'Poder más largo',
+        'o +24 de daño',
+        '−15 vida máxima',
+        () => {
+          hero.eclipse = true
+          sacrifice(15)
+        },
+        'orb',
+      ],
+      ['Obsidiana', 'Recibe 3 menos', 'por ataque', '', () => (hero.armor = 3), 'shield'],
+      ['Revancha', '+15 si golpeas', 'al salir de esquiva', '', () => (hero.riposte = true), 'echo'],
+    ]
+    function powerDuration() {
+      return powers[id].duration + (hero.eclipse && id !== 2 ? 42 : 0)
+    }
+    function offer(source) {
+      const pool = relics.filter((r) => !run.items.includes(r))
+      const eclipse = pool.find((r) => r[0] === 'Eclipse')
+      if (eclipse) {
+        eclipse[1] = id === 2 ? '+24 de daño' : 'Poder activo'
+        eclipse[2] = id === 2 ? 'con el fénix' : '0,7 s más'
+      }
+      const safe = pool.filter((r) => !r[3]),
+        risk = pool.filter((r) => r[3])
+      const value = source === 'secret' ? 38 : source === 'boss' ? 27 : 18
+      choices = [
+        drawFrom(safe),
+        risk.length ? sample(risk) : drawFrom(safe),
+        [
+          'Néctar',
+          'Recupera hasta',
+          (afflicted('icarus') ? Math.ceil(value / 2) : value) + ' de vida',
+          'Sin reliquia',
+          () => heal(value),
+          'heart',
+        ],
+      ]
+      decision = source
+      mode = 'gift'
+      opened = performance.now()
+      focus = 0
+      held.clear()
+    }
+    function openChest(chest) {
+      chest.open = true
+      run.chests++
+      burst(chest.x, chest.y - 12, gold, 28)
+      sound(460, 0.5, 0.13, 'sine', 1250)
+      offer(chest.type || 'chest')
+    }
+    // Shots fly slowly enough to be read, and a well-timed blow cuts them.
+    const flight = 0.74
+    function moveShot(s) {
+      s.x += s.vx * flight
+      s.y += s.vy * flight
+      const dx = s.x - hero.x,
+        dy = s.y - hero.y + 18
+      if (hero.slash > 2 && dx * hero.dir > -8 && Math.abs(dx) < reachNow() + 6 && Math.abs(dy) < 32) {
+        s.spent = true
+        run.parries++
+        gainGlory(3)
+        burst(s.x, s.y, gold, 10)
+        sound(1320, 0.16, 0.08, 'triangle', 1980)
+        return false
+      }
+      return Math.abs(dx) < 10 && Math.abs(dy) < 15
+    }
+    function fireAt(e, angle, speed) {
+      const t = Math.atan2(hero.y - e.y, hero.x - e.x) + angle
+      shots.push({ x: e.x, y: e.y - 18, vx: cos(t) * speed, vy: sin(t) * speed })
+    }
+    function eruption(x, y, time) {
+      marks.push({ x, y, t: time, flame: true })
+    }
+    function tickMarks() {
+      for (const m of marks) {
+        if (--m.t > 0) continue
+        const inRange = m.flame
+          ? Math.abs(m.x - hero.x) < 18 && hero.y > m.y - 55 && hero.y <= m.y + 34
+          : Math.abs(m.x - hero.x) < 14
+        if (inRange) hurt(m.flame ? 16 : 21)
+      }
+      marks = marks.filter((m) => m.t > -10)
+    }
+    function announce(text, time = 115) {
+      route.notice = text
+      route.timer = time
+    }
+    function remaining() {
+      return route.guards.filter((e) => e.hp)
+    }
+    function nearest(range = Infinity, vertical = Infinity) {
+      let best = null,
+        dist = Infinity
+      for (const e of route.enemies) {
+        if (!e.hp) continue
+        const dx = Math.abs(hero.x - e.x),
+          dy = Math.abs(hero.y - e.y)
+        if (dx >= range || dy >= vertical) continue
+        const d = dx + dy * 0.8
+        if (d < dist) {
+          best = e
+          dist = d
+        }
+      }
+      return best
+    }
+    function stepRoute(stopped) {
+      const r = route,
+        h = hero
+      if (r.timer) r.timer--
+      if (h.y > 242) {
+        h.hp = Math.max(0, h.hp - 14)
+        Object.assign(h, { x: r.safe, y: 223, inv: 80, dash: 0, vy: 0, jumps: maxJumps() })
+        echoes = []
+        shake = 3
+        beep(70)
+        if (!h.hp) {
+          endTime = 40
+          return
+        }
+        announce(
+          r.sea ? 'Abismo  ·  −14 vida. Usa el doble salto' : 'Lava  ·  −14 vida. Usa el doble salto',
+          100,
+        )
+      }
+      if (h.y === 223 && !h.vy) {
+        for (const [x, y, w] of platforms) {
+          if (y === 223 && h.x >= x + 20 && h.x <= x + w - 20) r.safe = h.x
+        }
+      }
+      const target = Math.min(worldWidth - 480, Math.max(0, h.x - 191))
+      r.camera += (target - r.camera) * 0.17
+      if (!r.hint && h.x > 463) {
+        r.hint = true
+        announce(r.sea ? 'Doble salto para cruzar los arrecifes' : 'Salta dos veces para cruzar la lava', 125)
+      }
+      const landed = h.vy === 0 && platforms.some(([x, y, w]) => h.y === y && h.x >= x && h.x <= x + w)
+      if (r.shrine && h.x >= r.shrine && landed) return shrineOffer()
+      const fork = r.forks.find((f) => !f.used && h.x >= f.x)
+      if (fork && landed) return openBranch(fork)
+      for (const chest of r.chests) {
+        if (chest.open || (chest.type === 'secret' && r.hidden)) continue
+        if (Math.abs(h.x - chest.x) < 20 && Math.abs(h.y - chest.y) < 16) return openChest(chest)
+      }
+      if (h.x >= gateX - 18 && h.y === 223) {
+        if (!remaining().length) {
+          if (!r.finalShop && run.coins >= 7) {
+            r.finalShop = true
+            junction = { final: true, merchant: merchants[r.sea ? 0 : 1] }
+            branchMenu('market')
+            return
+          }
+          r.transition = 45
+          sound(210, 1, 0.28, 'sine', 820)
+          return
+        }
+        announce(
+          r.sea ? 'Faltan perlas  ·  Sigue la flecha' : 'Portal cerrado  ·  Busca los rombos dorados',
+          55,
+        )
+      }
+      for (const e of r.enemies) {
+        if (!e.hp) continue
+        if (e.inv) e.inv--
+        if (stopped || Math.abs(e.x - h.x) > 340) continue
+        const dx = h.x - e.x,
+          dy = h.y - e.y
+        if (r.sea) {
+          seaTurn(e, dx, dy)
+          continue
+        }
+        if (e.trait && !e.seen && Math.abs(dx) < 133) {
+          e.seen = true
+          announce(e.trait.name + '  ·  ' + e.trait.hint, 110)
+        }
+        if (e.trait && Math.abs(dx) < 165 && Math.abs(dy) < 103 && !e.inv) {
+          e.pulse = (e.pulse || 0) + 1
+          if (e.pulse >= 96) {
+            e.pulse = 0
+            if (e.trait.name === 'BRASA') eruption(h.x, h.y, 46)
+            else if (e.trait.name === 'ECO') {
+              fireAt(e, -0.19, 2.7)
+              fireAt(e, 0.19, 2.7)
+            } else if (!e.wind) {
+              e.wind = 17
+              e.follow = true
+            }
+          }
+        }
+        if (e.rest) e.rest--
+        if (e.swing) e.swing--
+        if (e.wind) {
+          if (!--e.wind) {
+            e.swing = 10
+            e.rest = e.kind === 'guard' ? 39 : 62
+            if (e.kind === 'wing') {
+              const d = Math.hypot(dx, dy) || 1
+              shots.push({ x: e.x, y: e.y - 18, vx: (dx * 2.85) / d, vy: (dy * 2.85) / d })
+              beep(180)
+            } else if (Math.abs(dx) < (e.trait ? 63 : 49) && Math.abs(dy) < 36 && dx * e.dir > -8)
+              hurt(e.kind === 'guard' ? 18 : 12)
+            if (e.follow) {
+              e.follow = false
+              e.wind = 18
+              e.dir = Math.sign(dx) || 1
+            }
+          }
+          continue
+        }
+        if (e.swing || e.inv) continue
+        if (e.kind === 'wing') {
+          e.dir = Math.sign(dx) || 1
+          e.y = e.home + sin(frame * 0.06 + e.x * 0.01) * 13
+          if (!e.rest && Math.abs(dx) < 197) e.wind = 34
+          continue
+        }
+        if (Math.abs(dx) < 144 && Math.abs(dy) < 43) {
+          e.dir = Math.sign(dx) || e.dir
+          e.run = Math.abs(dx) > (e.trait ? 40 : 31)
+          if (!e.rest && !e.run) e.wind = 19
+        } else {
+          e.run = true
+          if (e.x <= e.left || e.x >= e.right) e.dir = e.x <= e.left ? 1 : -1
+        }
+        if (e.run) {
+          e.step += 0.19
+          e.x = Math.max(e.left, Math.min(e.right, e.x + e.dir * (Math.abs(dx) < 116 ? 1 : 0.48)))
+        }
+      }
+      if (shots.length && !r.taught && !r.timer) {
+        r.taught = true
+        announce('Golpea a tiempo para cortar los disparos', 130)
+      }
+      if (!stopped) {
+        if (r.sea) updateTide()
+        for (const s of shots) {
+          if (moveShot(s)) {
+            hurt(10)
+            s.spent = true
+          }
+        }
+        tickMarks()
+        shots = shots.filter((s) => !s.spent && s.y > 0 && s.y < 230 && Math.abs(s.x - h.x) < 390)
+      }
+    }
+    function breakSeal() {
+      if (route.hidden && Math.abs(hero.x - 962) < hero.reach && Math.abs(hero.y - 119) < 35) {
+        route.hidden = false
+        platforms.unshift([1035, 78, 100])
+        burst(962, 99, '#73ffe9', 32)
+        sound(330, 0.8, 0.2, 'triangle', 1150)
+        announce('¡Pasadizo secreto!  ·  Salta hacia la luz')
+      }
+    }
+    function invoke() {
+      if (spell || cooldown || endTime || mode !== 'play') return
+      if (hero.chargeHits) {
+        announce('Recarga el poder acertando ' + hero.chargeHits + ' golpes')
+        return
+      }
+      const foe = route ? nearest(245) : boss
+      if (!foe && id !== 1) {
+        announce('Acércate a un enemigo para usar el poder', 70)
+        return
+      }
+      if (foe) hero.dir = Math.sign(foe.x - hero.x) || 1
+      spell = {
+        age: 0,
+        x: hero.x,
+        y: hero.y - 25,
+        originX: hero.x,
+        originY: hero.y - 25,
+        dir: hero.dir,
+        trail: [],
+        foe: foe || hero,
+        target: foe?.x ?? hero.x,
+        base: route ? foe?.y : 223,
+      }
+      cooldown = powerTime()
+      hero.chargeHits = route ? 3 : 0
+      burst(hero.x, hero.y - 18, cast[id][1], 18)
+      const tone = [96, 392, 523][id]
+      sound(tone, 1, 0.2, 'triangle', tone * 2)
+      sound(tone * 1.5, 1.2, 0.11, 'sine', tone * 3)
+      if (id === 1) boss.run = false
+    }
+    function damageEnemy(b, amount, melee = false, soft = false) {
+      if (!b.hp) return
+      if (melee) {
+        if (divine && id === 0) amount += 6
+        if (hero.crown) amount += 8
+        if (hero.moon) amount += 2
+        if (hero.echo && combo % 3 === 2) amount += 12
+        if (hero.sun && hero.hp < hero.max * 0.5) amount += 7
+        if ((hero.riposte || hero.surge) && hero.counter) {
+          amount += (hero.riposte ? 15 : 0) + (hero.surge ? 12 : 0)
+          hero.counter = 0
+        }
+        if (hero.chaos && ++run.hitCount % 4 === 0) {
+          amount *= 3
+          burst(b.x, b.y - 22, gold, 36)
+          sound(1220, 0.38, 0.15, 'sine', 300)
+        }
+      } else if (hero.eclipse && !soft) amount += 24
+      b.hp = Math.max(0, b.hp - amount)
+      if (!soft) b.inv = 8
+      burst(b.x, b.y - 23, cast[id][1], soft ? 7 : 21)
+      if (soft) sound(1240, 0.12, 0.04, 'sine', 620)
+      else {
+        sound(175, 0.25, 0.24, 'triangle', 38)
+        sound(1680, 0.19, 0.038, 'sine', 700)
+      }
+      if (melee) {
+        hero.chargeHits = Math.max(0, hero.chargeHits - 1)
+        combo++
+        run.best = Math.max(run.best, combo)
+        comboTime = 74
+        cooldown = Math.max(0, cooldown - (hero.ether ? 84 : 42))
+        // Heavy titans land fewer blows, so each one counts for more.
+        gainGlory(((2.4 + Math.min(combo, 10) * 0.6) * hero.power) / 16)
+      } else if (!soft) gainGlory(6)
+      if (!soft) {
+        shake = melee && hero.style !== 2 ? 3 : 5
+        freeze = melee && hero.style !== 2 ? 2 : 4
+      }
+      if (!b.hp) {
+        run.kills++
+        if (route) run.coins += route.guards.includes(b) ? 7 : 3
+        if (chamber) {
+          run.coins += 6
+          run.minis++
+        }
+        if (hero.ferry) heal(3)
+        if (hero.siphon) heal(4)
+      }
+      if (!b.hp && route) {
+        burst(b.x, b.y - 18, gold, 24)
+        if (b.kind === 'nereid') {
+          const n = ++run.pearls
+          announce(
+            n === 3 ? '¡Portal abierto!  ·  Avanza hacia Poseidón' : 'Perla del abismo  ·  ' + n + ' / 3',
+          )
+          sound(380, 0.75, 0.19, 'sine', 1280)
+        }
+        if (b.kind === 'guard') {
+          const count = ++run.seals
+          announce(
+            count === 3 ? '¡Portal abierto!  ·  Avanza hacia Ares' : 'Sello de Ares  ·  ' + count + ' / 3',
+          )
+          sound(510, 0.7, 0.15, 'sine', 1020)
+        }
+      } else if (!b.hp) {
+        endTime = typhonFight() ? 110 : 44
+        freeze = 6
+        shake = 7
+        burst(b.x, b.y - 24, gold, 48)
+      }
+    }
+    function advancePower() {
+      if (!spell || spell.age >= powerDuration()) {
+        spell = null
+        if (cooldown) cooldown--
+        return
+      }
+      const s = spell,
+        age = ++s.age
+      if (id === 0 && age === 20) {
+        if (route) s.base = s.foe.y
+        s.target = s.foe.x
+        damageEnemy(s.foe, 36)
+        sound(110, 0.85, 0.4, 'triangle', 24)
+      }
+      if (id === 1 && age % 30 === 0) sound(860, 0.14, 0.08, 'sine', 430)
+      if (id === 2) {
+        if (age <= 54) {
+          const u = age / 54
+          s.trail.unshift([s.x, s.y])
+          s.trail.length = Math.min(16, s.trail.length)
+          s.x = s.originX + (s.foe.x - s.originX) * u
+          s.y = s.originY + (s.foe.y - 24 - s.originY) * u - Math.sin(u * PI) * Math.min(60, s.originY * 0.46)
+        }
+        if (age === 54) {
+          s.y = s.foe.y - 24
+          damageEnemy(s.foe, 48)
+          burst(s.x, s.y, '#daffff', 32)
+          sound(600, 0.65, 0.16, 'triangle', 80)
+        }
+      }
+    }
+    function select(n, replaySeed) {
+      if (mode === 'win' || mode === 'lost') {
+        chamber = junction = null
+        practice = false
+        mode = 'menu'
+        route = null
+        return
+      }
+      if (mode === 'menu') {
+        newRun(replaySeed)
+        id = n
+        focus = n
+        level = practice ? 1 : 0
+        let [, , , max, power, delay, speed, reach] = cast[n]
+        hero = { max, hp: max, power, delay, speed, reach }
+      } else if (mode === 'gift') {
+        if (junction) return selectBranch(n)
+        const reward = choices[n]
+        reward[4]()
+        if (relics.includes(reward)) run.items.push(reward)
+        if (route) {
+          held.clear()
+          mode = 'play'
+          hero.inv = Math.max(hero.inv, 25)
+          announce(reward[0] + '  ·  ' + reward[1] + ' ' + reward[2])
+          return
+        }
+        level++
+      } else return
+      resetFight()
+      if (!level) startRoute()
+      else if (level === 1) startSea()
+    }
+    function resetFight(arena) {
+      route = null
+      Object.assign(hero, {
+        x: 65,
+        y: 223,
+        vy: 0,
+        jumps: maxJumps(),
+        dir: 1,
+        inv: 0,
+        cd: 0,
+        dash: 0,
+        rest: 0,
+        slash: 0,
+        hurt: 0,
+        run: 0,
+        step: 0,
+        style: 0,
+        wind: 0,
+        counter: 0,
+        chargeHits: 0,
+      })
+      let max = 190 + level * 65
+      boss = { x: 390, y: 223, max, hp: max, inv: 0, dir: -1 }
+      spell = null
+      cooldown = 0
+      zoom = 1
+      center = 240
+      freeze = shake = endTime = combo = comboTime = 0
+      echoes = []
+      wish.jump = wish.dash = wish.hit = 0
+      twins = []
+      frame = 0
+      shots = []
+      marks = []
+      dust = []
+      platforms = arena ?? [
+        [0, 223, 480],
+        [45 + rolls() * 55, 165, 83],
+        [304 + rolls() * 50, 165, 84],
+        [195, 115, 90],
+      ]
+      if (!arena && level === 3) wakeTyphon()
+      mode = 'play'
+      beep(400)
+    }
+    // Every action keeps two or three keys. The first one can be changed in the controls screen.
+    const actions = [
+      ['a', 'Izquierda'],
+      ['d', 'Derecha'],
+      [' ', 'Saltar'],
+      ['j', 'Golpear'],
+      ['k', 'Esquivar'],
+      ['l', 'Poder'],
+      ['u', 'Forma divina'],
+      ['p', 'Pausa'],
+    ]
+    const usual = {
+      a: ['a', 'arrowleft'],
+      d: ['d', 'arrowright'],
+      ' ': [' ', 'arrowup', 'w'],
+      j: ['j', 'x'],
+      k: ['k', 'shift'],
+      l: ['l', 'c'],
+      u: ['u', 'v'],
+      p: ['p', 'escape'],
+    }
+    const keysSlot = 'titanomaquia-teclas',
+      soundSlot = 'titanomaquia-sonido'
+    try {
+      const saved = localStorage.getItem(soundSlot)
+      muted = saved === 'no'
+      tunes = saved !== 'efectos' && !muted
+    } catch {}
+    let bindings = structuredClone(usual),
+      listening = null,
+      returnTo = 'title',
+      opened = 0
+    try {
+      const saved = JSON.parse(localStorage.getItem(keysSlot))
+      // Keys saved before the divine form existed keep working.
+      saved.u ??= ['u', 'v', 'g', 'h', 'i', 'o', 'b', 'n'].find((k) => !Object.values(saved).includes(k))
+      if (actions.every(([k]) => typeof saved[k] === 'string'))
+        for (const [k] of actions) bindings[k][0] = saved[k]
+      tidyKeys()
+    } catch {}
+    // A key moved to another action stops working in its old one.
+    function tidyKeys() {
+      const first = actions.map(([k]) => bindings[k][0])
+      if (new Set(first).size < first.length) bindings = structuredClone(usual)
+      else for (const [k] of actions) bindings[k] = [bindings[k][0], ...usual[k].filter((x) => x !== bindings[k][0] && !first.includes(x))]
+    }
+    function saveKeys() {
+      tidyKeys()
+      try {
+        localStorage.setItem(keysSlot, JSON.stringify(Object.fromEntries(actions.map(([k]) => [k, bindings[k][0]]))))
+      } catch {}
+    }
+    function resetKeys() {
+      bindings = structuredClone(usual)
+      saveKeys()
+      beep(440)
+    }
+    function listenFor(k) {
+      listening = k
+      held.clear()
+    }
+    function rebind(key) {
+      const old = bindings[listening][0],
+        other = actions.find(([k]) => bindings[k][0] === key)
+      if (key !== 'escape' || listening === 'p') {
+        if (other) bindings[other[0]][0] = old
+        bindings[listening][0] = key
+        saveKeys()
+        beep(660)
+      }
+      listening = null
+    }
+    const keyLabel = (key) =>
+      ({ ' ': 'Espacio', arrowleft: '←', arrowright: '→', arrowup: '↑', arrowdown: '↓', shift: 'Mayús', escape: 'Esc', control: 'Ctrl', enter: 'Intro', tab: 'Tab', backspace: 'Retroceso' })[key] ||
+      key.toUpperCase()
+    const keyName = (k) => (k === 'Enter' ? 'Intro' : keyLabel(bindings[k]?.[0] || k))
+
+    // An early press is remembered for a few frames, so quick combinations are not lost.
+    const wish = { jump: 0, dash: 0, hit: 0 }
+    function jump() {
+      wish.jump = 0
+      burst(hero.x, hero.y, cast[id][1], 7)
+      hero.jumps--
+      hero.vy = -7.1
+      beep(315)
+    }
+    function dash() {
+      wish.dash = 0
+      hero.dash = 10
+      hero.rest = dashTime()
+      hero.counter = 37
+      hero.inv = Math.max(15, hero.inv)
+      beep(150)
+    }
+
+    // Screens
+    function show(next, at = 0) {
+      held.clear()
+      mode = next
+      focus = at
+    }
+    function pause() {
+      if (mode === 'play') show('pause')
+    }
+    function resume() {
+      show('play')
+    }
+    function replay() {
+      const { seed } = run
+      practice = run.practice
+      daily = run.daily
+      show('menu', id)
+      select(id, seed)
+    }
+    function abandon() {
+      chamber = junction = route = null
+      practice = false
+      show('menu', id)
+    }
+    function enterTitans() {
+      show('menu', 1)
+      beep(440)
+    }
+    function leaveMenu() {
+      practice = false
+      daily = ''
+      show('title')
+    }
+    // Everyone gets the same route on the same date.
+    function toggleDaily() {
+      practice = false
+      daily = daily ? '' : diario.today()
+      beep(440)
+    }
+    function enterDaily() {
+      enterTitans()
+      practice = false
+      daily = diario.today()
+    }
+    function togglePractice() {
+      practice = !practice
+      daily = ''
+      beep(440)
+    }
+    function toggleSound() {
+      // Everything, effects only, nothing
+      if (muted) [muted, tunes] = [false, true]
+      else if (tunes) tunes = false
+      else muted = true
+      try {
+        localStorage.setItem(soundSlot, muted ? 'no' : tunes ? 'todo' : 'efectos')
+      } catch {}
+      beep(440)
+    }
+    function openControls() {
+      returnTo = mode
+      show('controls')
+    }
+    function closeControls() {
+      listening = null
+      show(returnTo)
+    }
+    // Ecos del Lete runs in its own frame over this page and returns with a message.
+    let ecos = null
+    function openEcos() {
+      if (ecos) return
+      ecos = document.createElement('iframe')
+      ecos.id = 'ecos'
+      ecos.name = 'titanomaquia-ecos' + (mandos.canFill ? '' : '-fija')
+      ecos.title = 'Ecos del Lete'
+      ecos.allow = 'gamepad *; autoplay *'
+      const packed = document.querySelector('#ecos-datos')
+      if (packed) ecos.srcdoc = JSON.parse(packed.textContent)
+      else ecos.src = 'lete/index.html'
+      ecos.onload = () => ecos?.contentWindow.focus()
+      held.clear()
+      mandos.sleep(true)
+      musica.rest()
+      audio?.suspend()
+      document.body.append(ecos)
+    }
+    function closeEcos() {
+      if (!ecos) return
+      ecos.remove()
+      ecos = null
+      mandos.sleep(false)
+      show('title', 1)
+      window.focus()
+      audio?.resume()
+    }
+    window.addEventListener('message', (e) => {
+      if (!ecos || e.source !== ecos.contentWindow) return
+      if (e.data === 'titanomaquia:volver') closeEcos()
+      if (e.data === 'titanomaquia:pantalla') mandos.fill()
+    })
+
+    // Move to the closest box in the direction of the key.
+    function steer(dx, dy) {
+      const all = pantallas.regions(),
+        from = all[focus] || all[0],
+        mid = (r) => [r.x + r.w / 2, r.y + r.h / 2],
+        [x, y] = mid(from)
+      let best = -1,
+        score = Infinity
+      all.forEach((r, i) => {
+        const [u, v] = mid(r),
+          ahead = (u - x) * dx + (v - y) * dy,
+          aside = Math.abs((u - x) * dy) + Math.abs((v - y) * dx)
+        if (r === from || ahead < 6 || (dx && aside > 30)) return
+        if (ahead + aside * 0.7 < score) {
+          score = ahead + aside * 0.7
+          best = i
+        }
+      })
+      if (best >= 0) {
+        focus = best
+        beep(520)
+      }
+    }
+    function back() {
+      if (mode === 'pause') resume()
+      else if (mode === 'controls') closeControls()
+      else if (mode === 'menu') leaveMenu()
+      else if (mode === 'lost' || mode === 'win') abandon()
+    }
+    function wake() {
+      if (!audio && window.AudioContext) audio = new AudioContext()
+      if (audio?.state === 'suspended') audio.resume()
+    }
+    function press(k) {
+      wake()
+      if (mode === 'play') {
+        if (k === 'p') return pause()
+        held.add(k)
+        if (endTime || route?.transition) return
+        if (k === 'l') invoke()
+        if (k === 'u') ascend()
+        if (k === ' ') hero.jumps ? jump() : (wish.jump = 8)
+        if (k === 'k') hero.rest ? (wish.dash = 10) : dash()
+        if (k === 'j') wish.hit = 10
+        return
+      }
+      const way = { a: [-1, 0], d: [1, 0], up: [0, -1], down: [0, 1] }[k]
+      if (way) return steer(...way)
+      if (k === 'escape' || k === 'p') return mode === 'pause' || k === 'escape' ? back() : undefined
+      if (k === 't' && mode === 'menu') return togglePractice()
+      if (k === 'r' && (mode === 'lost' || mode === 'win')) return replay()
+      if ('123'.includes(k) && k.length === 1 && (mode === 'menu' || mode === 'gift')) return select(+k - 1)
+      if (k === 'Enter') {
+        // A jump that was still being pressed must not choose a reward.
+        if (mode === 'gift' && performance.now() - opened < 350) return
+        pantallas.regions()[focus]?.act()
+      }
+    }
+    // Real keys go through the bindings. mandos.js already sends the action itself.
+    function actionFor(e) {
+      const key = e.key.toLowerCase()
+      if (mode !== 'play') {
+        const fixed = { arrowleft: 'a', arrowright: 'd', arrowup: 'up', arrowdown: 'down', enter: 'Enter', escape: 'escape' }[key]
+        if (fixed) return fixed
+        if (mode !== 'gift' && key === ' ') return 'Enter'
+      }
+      if (!e.isTrusted) return key
+      return actions.find(([k]) => bindings[k].includes(key))?.[0] || key
+    }
+    onkeydown = (e) => {
+      if (ecos || diario.open || e.ctrlKey || e.altKey || e.metaKey) return
+      const key = e.key.toLowerCase()
+      if ([' ', 'tab', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', "'", '/'].includes(key)) e.preventDefault()
+      if (e.repeat) return
+      if (listening) {
+        if (e.isTrusted) rebind(key)
+        else listening = null
+        return
+      }
+      const k = actionFor(e)
+      if (e.isTrusted && !actions.some(([a]) => a === k)) {
+        if (key === 'f') return mandos.fill()
+        if (key === 'm') return toggleSound()
+      }
+      press(k)
+    }
+    onkeyup = (e) => {
+      const key = e.key.toLowerCase()
+      held.delete(e.isTrusted ? actions.find(([k]) => bindings[k].includes(key))?.[0] : key)
+    }
+    onblur = () => {
+      held.clear()
+      pause()
+    }
+    document.querySelectorAll('nav button').forEach((b) => {
+      b.onpointerdown = (e) => {
+        b.setPointerCapture(e.pointerId)
+        press(b.dataset.k)
+      }
+      b.onlostpointercapture = () => held.delete(b.dataset.k)
+    })
+    function under(e) {
+      const x = (e.offsetX * 480) / canvas.clientWidth,
+        y = (e.offsetY * 270) / canvas.clientHeight
+      return pantallas.regions().findIndex((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h)
+    }
+    canvas.onpointermove = (e) => {
+      const i = under(e)
+      canvas.style.cursor = i < 0 ? '' : 'pointer'
+      if (i >= 0 && mode !== 'play' && !listening) focus = i
+    }
+    canvas.onpointerdown = (e) => {
+      wake()
+      if (listening) {
+        listening = null
+        return
+      }
+      const i = under(e)
+      if (i < 0) return
+      if (mode !== 'play') focus = i
+      pantallas.regions()[i].act()
+    }
+    mandos.setup({
+      layout: { j: [0.45, 0.4, 1.15], ' ': [1.75, 0.35, 1], k: [0.5, 1.75, 0.92], l: [1.65, 1.5, 0.92], u: [2.85, 0.95, 0.86] },
+      pad: { 0: ' ', 1: 'k', 2: 'j', 3: 'l', 4: 'u', 6: 'u', 5: 'k', 7: 'l', 9: 'p' },
+      menu: { 0: 'Enter', 1: 'Escape', 3: 't', 8: 'r', 9: 'p' },
+      playing: () => mode === 'play' && !ecos,
+      pause,
+    })
+    function burst(x, y, color, count = 21) {
+      for (let i = 0; i < count; i++) {
+        let a = rand() * 6.28,
+          v = rand() * 4 + 0.6
+        dust.push({
+          x,
+          y,
+          vx: Math.cos(a) * v * 1.6,
+          vy: Math.sin(a) * v - 1,
+          color: i % 3 === 0 ? white : color,
+          t: 12 + Math.floor(rand() * 16),
+        })
+      }
+    }
+    function hurt(amount = 18 + level * 2) {
+      if (hero.inv || endTime || (spell && id === 0)) return
+      if (hero.aegis && ++run.blocks % 3 === 0) {
+        hero.inv = 34
+        burst(hero.x, hero.y - 18, gold)
+        beep(680)
+        return
+      }
+      if (divine) amount = Math.ceil(amount / 2)
+      else if (run.glory < 100) gainGlory(-8) // a full bar is never lost
+      shake = 5
+      freeze = 3
+      hero.hurt = 12
+      combo = comboTime = 0
+      hero.hp = Math.max(
+        0,
+        hero.hp - amount - (afflicted('crown') ? 5 : 0) - (hero.fragile ? 4 : 0) + (hero.armor || 0),
+      )
+      hero.inv = 40
+      burst(hero.x, hero.y - 16, '#ff4960')
+      beep(70)
+      mandos.buzz(45, 0.8)
+      if (!hero.hp) endTime = 40
+    }
+    function update() {
+      run.time++
+      if (route?.transition) {
+        if (!--route.transition) {
+          resetFight()
+        }
+        return
+      }
+      if (!route) {
+        let near = Math.max(0, Math.min(1, (220 - Math.abs(boss.x - hero.x)) / 134))
+        if (typhonFight()) near = 0
+        zoom += (1 + near * 0.27 + (endTime && !typhonFight() ? 0.1 : 0) - zoom) * 0.07
+        center += ((typhonFight() ? 240 : (hero.x + boss.x) * 0.5) - center) * 0.073
+      }
+      if (freeze) {
+        freeze--
+        return
+      }
+      if (shake) shake--
+      if (comboTime) comboTime--
+      else combo = 0
+      for (let p of dust) {
+        p.x += p.vx
+        p.y += p.vy
+        p.vy += 0.19
+        p.t--
+      }
+      dust = dust.filter((p) => p.t)
+      echoes = echoes.filter((e) => --e.t > 0)
+      if (endTime) {
+        if (!--endTime) {
+          if (!hero.hp) mode = 'lost'
+          else if (chamber) branchMenu('legend')
+          else if ((level === 2 && !secretOpen()) || level === 3 || (run.practice && level === 1)) mode = 'win'
+          else offer('boss')
+          if (hero.hp) beep(680)
+        }
+        return
+      }
+      advancePower()
+      if (endTime) return
+      advanceDivine()
+      if (endTime) return
+      const stopped = spell && id === 1
+      if (!stopped) frame++
+      const h = hero,
+        b = boss
+      for (let k of ['inv', 'cd', 'dash', 'rest', 'slash', 'hurt', 'counter']) if (h[k]) h[k]--
+      if (b.inv) b.inv--
+      let move = Number(held.has('d')) - Number(held.has('a'))
+      h.run = move
+      if (move && !h.dash) {
+        h.dir = move
+        h.step += 0.29
+      }
+      for (const k in wish) if (wish[k]) wish[k]--
+      if (wish.dash && !h.rest) dash()
+      if (h.dash) echoes.push({ ...h, t: 10 })
+      h.x = Math.max(11, Math.min(route ? worldWidth - 11 : typhonFight() ? 366 : 469, h.x + (h.dash ? 8 * h.dir : move * (h.speed + (divine && id === 2 ? 0.9 : 0)))))
+      h.vy += 0.32
+      for (let [x, y, w] of platforms)
+        if (h.x >= x && h.x <= x + w && h.y <= y && h.y + h.vy >= y) {
+          if (h.vy > 4) burst(h.x, y - 1, '#eab489', 6)
+          h.y = y
+          h.vy = 0
+          h.jumps = maxJumps()
+        }
+      if (wish.jump && h.jumps) jump()
+      h.y += h.vy
+      if (route && h.y < 68) {
+        h.y = 68
+        h.vy = 0
+      }
+      let dx = h.x - b.x
+      if (chamber && !stopped) updateChampion(h, b)
+      else if (typhonFight()) {
+        if (!stopped) updateTyphon(h, b)
+      } else if (!route && !stopped) {
+        b.dir = Math.sign(dx) || 1
+        const period = 85 - level * 10
+        b.charge = (frame + period - 46) % period
+        if (!b.rage && b.hp <= b.max / 2) {
+          b.rage = true
+          b.rush = 0
+          sound(210, 0.7, 0.18, 'triangle', 64)
+        }
+        if (b.rage) {
+          b.rush++
+          if (b.rush % 90 === 1) {
+            if (level === 0) {
+              eruption(h.x, 223, 46)
+              b.lunge = { t: 35, dir: b.x > 240 ? -1 : 1 }
+            }
+            if (level === 1) {
+              fireAt(b, 0.18, 3.2)
+              fireAt(b, -0.18, 3.2)
+            }
+            if (level === 2) marks.push({ x: h.x, t: 40 })
+          }
+        }
+        if (level === 1 && b.rage) updateTide()
+        b.cast = b.charge < 12
+        b.wind = b.charge >= period - 18
+        b.run = Math.abs(dx) > 34 && !b.wind && !b.cast && !b.inv
+        if (b.run) b.step = (b.step || 0) + 0.17
+        if (b.lunge) {
+          b.dir = b.lunge.dir
+          b.run = false
+          const t = --b.lunge.t
+          if (t <= 0) {
+            b.x = Math.min(465, Math.max(15, b.x + b.dir * 9))
+            if (Math.abs(b.x - h.x) < 22 && Math.abs(b.y - h.y) < 36) hurt(21)
+            if (t <= -18) b.lunge = null
+          }
+        }
+        if (endTime) return
+        if (b.run) b.x += b.dir * (level === 0 && frame % 130 > 102 ? 4 : 1.28 + level * 0.24)
+        if (!b.lunge && Math.abs(dx) < 27 && !h.dash && Math.abs(h.y - b.y) < 37)
+          b.x = Math.max(15, Math.min(465, b.x - b.dir * 2))
+        if (level === 2) b.y = 195 + 28 * Math.cos(frame / 36)
+      }
+      if (endTime) return
+      const reach = reachNow(),
+        foe = route ? nearest(reach + 12, 44) : typhonFight() && !b.open ? null : b
+      dx = foe ? h.x - foe.x : Infinity
+      if ((held.has('j') || wish.hit) && !h.cd && !h.dash) {
+        wish.hit = 0
+        h.cd = h.delay
+        h.wind = Math.min(4, Math.floor(h.delay / 4))
+        h.style = combo % 3
+        if (Math.abs(dx) < reach + 12) h.dir = -Math.sign(dx) || h.dir
+      }
+      if (h.wind && !--h.wind) {
+        h.slash = 11
+        musica.swing(h.style)
+        beep(195 + h.style * 80)
+        if (route) breakSeal()
+        if (foe && Math.abs(dx) < reach && Math.abs(h.y - foe.y) < 44) {
+          h.dir = -Math.sign(dx) || h.dir
+          damageEnemy(foe, h.power, true)
+          if (!endTime) divineBlow(foe)
+        }
+      }
+      if (route) {
+        stepRoute(stopped)
+        return
+      }
+      if (stopped || endTime) return
+      if (!chamber && b.cast && b.charge === 2 && Math.abs(dx) < 47 && Math.abs(h.y - b.y) < 35) hurt()
+      if (!chamber && b.charge === 0) {
+        sound(100, 0.27, 0.12, 'sawtooth', 45)
+        if (level === 2) for (let offset of [-80, 0, 80]) marks.push({ x: h.x + offset, t: 50 })
+        else
+          for (let v of level ? [0, -1.2, -2.4] : b.rage ? [0, -1.7] : [0])
+            shots.push({ x: b.x, y: 207, vx: b.dir * 3.5, vy: v })
+      }
+      for (let s of shots) {
+        if (moveShot(s)) hurt(typhonFight() ? 20 : undefined)
+      }
+      shots = shots.filter((s) => !s.spent && s.x > 0 && s.x < 480 && s.y > 0)
+      tickMarks()
+    }
+    // Drawing units are half the canvas resolution. Cache the distant scenery.
+    const { sin, cos, PI } = Math
+    // The scene, from back to front. arena.js, reino.js and pantallas.js hold the artwork.
+    function draw() {
+      if (mode === 'title') return pantallas.title()
+      if (mode === 'menu') return pantallas.menu()
+      if (mode === 'controls') return pantallas.controls()
+      if (mode === 'gift') return pantallas.gift()
+      const { glow, disc, star, line } = arena.kit
+      const h = hero,
+        b = boss,
+        a = cast[id][1],
+        f = chamber?.champion.color ?? cast[level + 3][1]
+      c.save()
+      if (shake) c.translate(sin(tick * 4) * shake * 0.63, cos(tick * 5) * shake * 0.5)
+      if (chamber) reino.chamberSky()
+      else if (route) reino.journey()
+      else arena.sky()
+      if (level === 1 && !(route && hero.x > 810)) {
+        for (let j = 0; j < 90; j++) {
+          const u = (((j * 61 - tick * 1.6) % 510) + 510) % 510,
+            v = (j * 31 + tick * 4) % 261
+          line(u, v, u - 2, v + 7, '#a4f6ff50', 0.6)
+        }
+      }
+      const left = route ? route.camera : Math.max(0, Math.min(480 * zoom - 480, center * zoom - 240))
+      c.save()
+      c.translate(-left, 223 * (1 - zoom))
+      c.scale(zoom, zoom)
+      if (route) {
+        reino.river()
+        reino.gate()
+      }
+      const typhon = typhonFight()
+      if (typhon) divino.behind(b)
+      for (const [x, y, w] of platforms)
+        if (x + w >= left - 20 && x < left + 500) {
+          if (route) arena.within(arena.zone(x + w / 2), () => arena.platform(x, y, w))
+          else arena.platform(x, y, w)
+        }
+      if (route) {
+        reino.shrine()
+        reino.items()
+      }
+      if (!route && b.lunge) arena.lunge(b)
+      if (spell) arena.magic(false)
+      if (route) reino.enemies()
+      if (typhon) divino.front(b)
+      for (const m of marks) m.snake ? divino.serpent(m) : m.rock ? divino.rock(m) : m.flame ? arena.flames(m) : arena.bolt(m)
+      for (const s of shots) arena.shot(s)
+      for (const e of echoes) {
+        c.globalAlpha = e.t * 0.042
+        arena.fighter(id, e)
+        c.globalAlpha = 1
+      }
+      for (const [n, o, r, color] of [
+        [level + 3, b, 1.19, f],
+        [id, h, 1, a],
+      ]) {
+        if ((route || typhon) && o === b) continue
+        disc(o.x, route ? o.y : 223, 17, 2, '#0907149a')
+        glow(o.x, o.y - 23, 36, color, 0.33)
+        c.save()
+        if (!o.hp) {
+          c.globalAlpha = Math.min(1, endTime / 22)
+          // The loser is thrown back and falls.
+          const k = 1 - Math.min(44, endTime) / 44
+          c.translate(o.x - o.dir * 26 * k, o.y - 60 * k * (1 - k))
+          c.rotate(-o.dir * 1.45 * Math.min(1, k * 1.7) ** 2)
+          c.translate(-o.x, -o.y)
+        }
+        if (chamber && o === b) reino.champion(chamber.champion, o.x, o.y, o.dir, o)
+        else {
+          if (o === h) divino.aura(h, false)
+          efectos.fighter(n, o, o === h ? divino.size() : r)
+          if (o === h) divino.aura(h, true)
+        }
+        c.restore()
+      }
+      if (spell) arena.magic(true)
+      if (!route && !chamber && !typhon && b.cast && !endTime) arena.strike(b, f, 38, 12 - b.charge, 0)
+      if (h.slash && (!endTime || endTime > 35)) arena.strike(h, a, reachNow(), h.slash, h.style)
+      if (level === 1) {
+        c.save()
+        if (route) c.translate(route.camera, 0)
+        arena.tide()
+        c.restore()
+      }
+      for (const p of dust)
+        if (p.y < 224) line(p.x, p.y, p.x - p.vx * 1.6, p.y - p.vy * 1.5, p.color, Math.min(1.35, p.t / 6))
+      efectos.world()
+      c.restore()
+      c.restore()
+      arena.foreground(route ? arena.zone(route.camera + 240) : undefined)
+      luz.bloom()
+      efectos.screen()
+      pantallas.hud()
+      if (route?.transition) {
+        c.fillStyle = 'rgba(4,6,15,' + (1 - route.transition / 45) + ')'
+        c.fillRect(0, 0, 480, 270)
+      }
+      if (mode !== 'play') pantallas.summary()
+    }
+    let last = 0,
+      elapsed = 0
+    // The canvas has as many pixels as the screen shows, up to 1920. A phone needs fewer.
+    // Devices that still cannot keep the pace draw a smaller picture. Game units never change.
+    let slow = 0,
+      quality = 1,
+      rich = true, // light effects; the first thing a slow device gives up
+      journey = null
+    const touchScreen = matchMedia('(pointer: coarse)').matches
+    function resize() {
+      const shown = canvas.clientWidth * (window.devicePixelRatio || 1) || 1920,
+        width = Math.max(640, Math.round((Math.min(shown, touchScreen ? 1440 : 1920) * quality) / 32) * 32)
+      if (width === canvas.width) return
+      canvas.width = width
+      canvas.height = (width * 9) / 16
+      c.setTransform(width / 480, 0, 0, width / 480, 0, 0)
+      arena.measure()
+      if (mode === 'play') arena.prepare()
+    }
+    addEventListener('resize', resize)
+    function watchPace(gap) {
+      if (mode !== 'play' || gap > 250 || quality < 0.5) return
+      slow = Math.max(0, slow + (gap > 22 ? 1 : -0.4))
+      if (slow < 40) return
+      slow = 0
+      if (rich) return (rich = false)
+      quality *= 0.8
+      resize()
+    }
+    const step = 1000 / 60
+    function advance() {
+      efectos.before()
+      if (mode !== 'pause') tick++
+      if (mode === 'play') {
+        update()
+        if (mode === 'lost' || mode === 'win') diario.finish()
+      }
+      efectos.after()
+    }
+    function loop(now) {
+      requestAnimationFrame(loop)
+      const gap = now - last
+      last = now
+      if (ecos) {
+        elapsed = 0
+        return
+      }
+      watchPace(gap)
+      elapsed += Math.min(90, gap) * efectos.pace()
+      while (elapsed >= step) {
+        advance()
+        elapsed -= step
+      }
+      if (run && mode === 'play' && journey !== platforms) {
+        journey = platforms
+        arena.prepare()
+        last = performance.now()
+      }
+      efectos.screens()
+      efectos.between(elapsed / step, draw)
+      efectos.curtain(gap)
+      musica.update()
+    }
+    arena.loaded().then(() => {
+      resize()
+      requestAnimationFrame(loop)
+    })
+  </script>
+</html>

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Titanomaquia · Juega gratis en tu navegador</title>
+<meta name="description" content="Tres dioses. Una sola vida. Elige a Atlas, Cronos o Prometeo y asalta el Olimpo. Gratis, sin instalar nada, en el ordenador y en el móvil." />
+<meta name="theme-color" content="#12050a" />
+<link rel="canonical" href="https://juane94.github.io/Tatino/" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Titanomaquia · El asalto al Olimpo" />
+<meta property="og:description" content="Tres dioses. Una sola vida. Juega gratis en tu navegador." />
+<meta property="og:url" content="https://juane94.github.io/Tatino/" />
+<meta property="og:image" content="https://juane94.github.io/Tatino/img/compartir.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:locale" content="es_ES" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="img/icono-180.png" />
+<link rel="apple-touch-icon" href="img/icono-180.png" />
+<link rel="preload" href="jugar/arte/cinzel.ttf" as="font" type="font/ttf" crossorigin />
+<style>
+  @font-face { font-family: Templo; src: url(jugar/arte/cinzel.ttf); font-weight: 400 900; font-display: swap }
+  :root { color-scheme: dark; --noche: #12050a; --hueso: #fff0d4; --oro: #ffd77f; --brasa: #ff6a3d }
+  * { box-sizing: border-box; min-width: 0 }
+  html { scroll-behavior: smooth }
+  body { margin: 0; background: var(--noche); color: var(--hueso); font: 17px/1.55 Georgia, 'Times New Roman', serif; overflow-x: clip }
+  h1, h2, h3, .jugar { font-family: Templo, Georgia, serif; line-height: 1.08; text-wrap: balance }
+  h1, h2, h3, p, dl, dd { margin: 0 }
+  h2 { font-size: clamp(30px, 4.4vw, 50px); font-weight: 700 }
+  a { color: var(--oro); text-underline-offset: 4px }
+  a:focus-visible, video:focus-visible { outline: 3px solid var(--hueso); outline-offset: 4px }
+  img, video { display: block; max-width: 100% }
+  .banda { padding: clamp(48px, 7vw, 96px) max(5vw, 20px, env(safe-area-inset-right)) clamp(48px, 7vw, 96px) max(5vw, 20px, env(safe-area-inset-left)) }
+  .dentro { max-width: 1180px; margin: auto }
+
+  .portada { position: relative; min-height: min(100svh, 940px); display: grid; align-items: center; background: url(img/wide.webp) 72% 100% / cover }
+  .portada::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #12050ae6, #12050a99 34%, #12050a00 60%) }
+  .portada > div { position: relative; width: 100%; max-width: 1180px; margin: auto }
+  h1 { font-size: clamp(39px, 6.2vw, 84px); font-weight: 800; color: var(--oro); text-shadow: 0 3px 0 #2b0a0d, 0 0 40px #12050a }
+  .lema { font: 600 clamp(21px, 2.5vw, 32px)/1.25 Templo, Georgia, serif; margin: 14px 0 }
+  .portada p:not(.lema) { max-width: 25em; text-shadow: 0 1px 8px #12050a }
+  .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; margin-top: 28px }
+  .acciones > a { padding-block: 10px }
+  .jugar { display: inline-block; background: var(--oro); color: #2b0a0d; font-size: 23px; font-weight: 800; text-decoration: none; padding: 17px 36px 15px; border-radius: 4px; box-shadow: 0 5px 0 #a35a1e }
+  .acciones > .jugar { padding: 17px 36px 15px }
+  .jugar:hover { background: #ffe7ad }
+  .jugar:active { transform: translateY(4px); box-shadow: 0 1px 0 #a35a1e }
+
+  .trailer { background: #2b0a0d }
+  .trailer .dentro { display: grid; gap: 28px }
+  video { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 4px }
+
+  .titanes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .titanes article { padding: 40px clamp(18px, 3vw, 44px) 52px; text-align: center }
+  .titanes img { width: min(100%, 340px); height: auto; margin: auto }
+  .titanes h2 { margin: 18px 0 8px; font-size: clamp(28px, 3.4vw, 42px) }
+  .titanes p { max-width: 21em; margin: auto }
+  .atlas { background: #6e2f14 } .cronos { background: #38215f } .prometeo { background: #0b4a4b }
+
+  .ruta .dentro { display: grid; grid-template-columns: 1fr 1fr; gap: 24px clamp(28px, 5vw, 72px) }
+  .ruta h2 { grid-column: 1 / -1; margin-bottom: 10px }
+  .ruta h3 { color: var(--oro); font-size: 23px; margin-bottom: 6px }
+
+  .controles { background: #ecd9b4; color: #2a1210 }
+  .controles .dentro { display: grid; grid-template-columns: 1.25fr 1fr; gap: 36px clamp(28px, 5vw, 72px) }
+  .controles h2 { grid-column: 1 / -1 }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 12px 20px; align-items: center }
+  kbd { display: inline-block; min-width: 40px; padding: 6px 11px 5px; text-align: center; font: 700 16px/1.3 Georgia, serif; background: #fff6e2; border: 2px solid #2a1210; border-bottom-width: 5px; border-radius: 6px }
+  .controles h3 { font-size: 21px; margin: 0 0 4px }
+  .controles h3:not(:first-child) { margin-top: 22px }
+
+  .ecos { background: linear-gradient(90deg, #04182cf2 20%, #04182c80 60%, #04182c20), url(jugar/lete/assets/mar.webp) center / cover }
+  .ecos p { max-width: 32em; margin-top: 14px }
+
+  footer { text-align: center; background: var(--noche) }
+  footer .jugar { margin: 26px 0 34px }
+  footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 28px }
+  footer nav a { padding: 10px 0 }
+
+  @media (max-width: 1000px) and (min-width: 761px) and (min-height: 600px) {
+    .portada { align-items: start; min-height: 860px; background-position: 78% 100% }
+    .portada > div { margin-top: 0 }
+  }
+  @media (max-width: 760px) {
+    .portada { min-height: 0; align-items: start; background: url(img/tall.webp) 50% 100% / 100% auto no-repeat var(--noche); padding-top: 34px; padding-bottom: 112vw }
+    .portada::before { background: linear-gradient(var(--noche) calc(100% - 122vw), #12050a00 calc(100% - 92vw)) }
+    .portada > div { text-align: center }
+    .portada p:not(.lema) { margin: auto }
+    .acciones { justify-content: center }
+    .titanes { grid-template-columns: 1fr }
+    .titanes article { display: grid; grid-template-columns: 42% 1fr; gap: 4px 18px; align-items: center; text-align: left; padding-block: 20px }
+    .titanes img { grid-row: 1 / 3 }
+    .titanes h2 { margin: 0; align-self: end }
+    .titanes p { margin: 0; align-self: start }
+    .ruta .dentro, .controles .dentro { grid-template-columns: 1fr }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
+</style>
+
+<header class="portada banda">
+  <div>
+    <h1>Titanomaquia</h1>
+    <p class="lema">Tres dioses. Una sola vida.</p>
+    <p>Elige a tu titán y asalta el Olimpo. Gratis y sin instalar nada, en el ordenador y en el móvil.</p>
+    <div class="acciones"><a class="jugar" href="jugar/">Jugar ahora</a><a href="#trailer">Ver el tráiler</a></div>
+  </div>
+</header>
+
+<main>
+  <section class="trailer banda" id="trailer">
+    <div class="dentro">
+      <h2>Ares, Poseidón y Zeus te esperan</h2>
+      <video controls playsinline preload="none" poster="img/trailer.jpg" src="video/trailer.mp4" aria-label="Tráiler de Titanomaquia, 24 segundos"></video>
+    </div>
+  </section>
+
+  <section class="titanes" aria-label="Los tres titanes">
+    <article class="atlas"><img src="img/atlas.webp" width="900" height="900" loading="lazy" alt="Atlas, con guanteletes de piedra y la esfera celeste a la espalda" /><h2>Atlas</h2><p>Quiebra la tierra. En su forma divina se vuelve gigante y pega más fuerte.</p></article>
+    <article class="cronos"><img src="img/cronos.webp" width="900" height="900" loading="lazy" alt="Cronos, con casco de cuernos dorados y hoz" /><h2>Cronos</h2><p>Detiene el tiempo. En su forma divina, dos copias repiten cada golpe.</p></article>
+    <article class="prometeo"><img src="img/prometeo.webp" width="900" height="900" loading="lazy" alt="Prometeo, con melena de fuego y antorcha" /><h2>Prometeo</h2><p>Invoca al fénix. En su forma divina corre más y quema a quien se acerca.</p></article>
+  </section>
+
+  <section class="ruta banda">
+    <div class="dentro">
+      <h2>Ningún asalto se repite</h2>
+      <div><h3>Rutas que cambian</h3><p>Cruza el Tártaro y el Reino de las Mareas. Los enemigos, los tesoros y las encrucijadas son distintos en cada intento.</p></div>
+      <div><h3>Maldiciones con precio</h3><p>Una reliquia puede hacerte golpear más fuerte y también sufrir más. Tú decides si la aceptas.</p></div>
+      <div><h3>El desafío del día</h3><p>Cada fecha tiene su propia ruta, la misma para todo el mundo. Al acabar, comparte una imagen con tu tiempo y tu mayor combo.</p></div>
+      <div><h3>Algo duerme bajo el Olimpo</h3><p>Hay un último jefe que no todos llegan a ver. Busca en las encrucijadas del Tártaro.</p></div>
+    </div>
+  </section>
+
+  <section class="controles banda">
+    <div class="dentro">
+      <h2>Cómo se juega</h2>
+      <dl>
+        <dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>Moverte</dd>
+        <dt><kbd>Espacio</kbd></dt><dd>Saltar</dd>
+        <dt><kbd>J</kbd></dt><dd>Golpear. A tiempo, también corta los disparos</dd>
+        <dt><kbd>K</kbd></dt><dd>Esquivar</dd>
+        <dt><kbd>L</kbd></dt><dd>El poder de tu titán</dd>
+        <dt><kbd>U</kbd></dt><dd>Forma divina, con la barra dorada llena</dd>
+      </dl>
+      <div>
+        <h3>En el móvil</h3><p>Gíralo en horizontal. La palanca aparece bajo tu pulgar izquierdo.</p>
+        <h3>En iPhone, a pantalla completa</h3><p>Abre el juego en Safari, toca Compartir y elige «Añadir a pantalla de inicio».</p>
+        <h3>Con mando</h3><p>Conéctalo y pulsa un botón.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="ecos banda">
+    <div class="dentro">
+      <h2>Y dentro hay otro juego</h2>
+      <p><strong>Ecos del Lete</strong> te lleva con Lía al río del olvido, en busca de sus recuerdos. Elígelo en la portada del juego.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="banda">
+  <h2>El Olimpo no va a caer solo</h2>
+  <a class="jugar" href="jugar/">Jugar ahora</a>
+  <nav aria-label="Más"><a href="https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v15.zip">Descargar para jugar sin conexión</a><a href="https://github.com/JUANE94/Tatino">Código en GitHub</a></nav>
+</footer>
+</html>

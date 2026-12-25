@@ -14,6 +14,8 @@ El portal y las victorias no te curan automáticamente. Las franjas rojas antici
 
 Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni conexión. Conserva los archivos `.js` y las carpetas `arte`, `musica` y `lete` junto a `index.html`, o ejecuta `python3 build.py` para reunir los dos juegos en un único `Titanomaquia.html`.
 
+La web del juego está en `docs/`. Tras cambiar el juego o el tráiler, ejecuta `python3 web.py` para actualizar la copia que sirve GitHub Pages.
+
 ## V15 · Desafío del día
 
 - **La misma ruta para todos.** Cada fecha tiene la suya. Elige «Desafío del día» en la portada y el titán que quieras. El juego guarda en tu navegador tu mejor intento, cuántos llevas y los días seguidos.
