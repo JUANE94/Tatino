@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="es">
-  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Titanomaquia · El asalto al Olimpo</title>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Titanomaquia</title>
   <style>
     @font-face {
       font-family: Templo;
@@ -12,90 +14,62 @@
       box-sizing: border-box;
       touch-action: none;
       user-select: none;
+      -webkit-user-select: none;
+    }
+    html {
+      background: #04060f;
     }
     body {
       margin: 0;
       height: 100dvh;
-      background: radial-gradient(ellipse, #27172b, #07060f 75%);
-      color: #ffdea0;
+      overflow: hidden;
       display: grid;
-      place-content: center;
-      font: 14px monospace;
-      text-align: center;
+      place-items: center;
+      background: radial-gradient(ellipse, #1b1a34, #04060f 78%);
+      color: #ffdea0;
+      font: 14px Georgia, serif;
     }
+    /* The picture always fills the window and keeps its proportions. */
     canvas {
-      width: min(100vw, calc((100dvh - 48px) * 1.777), 1440px);
+      width: min(100vw, 177.7778dvh);
+      aspect-ratio: 16/9;
       display: block;
-      cursor: pointer;
     }
-    footer {
-      padding: 14px 0;
-      color: #d4ad80;
-      font:
-        13px Georgia,
-        serif;
-      letter-spacing: 1px;
-    }
-    nav {
-      display: none;
-      justify-content: space-between;
-    }
-    button {
-      color: inherit;
-      background: #211e3b;
-      border: 1px solid #675277;
-      font: bold 16px monospace;
-      height: 54px;
-      width: 16%;
-      border-radius: 6px;
-    }
-    button[data-k='l'] {
-      font-size: clamp(12px, 2.5vw, 16px);
-      background: #342047;
-      color: #ffe9bb;
-      border-color: #ffc972;
-    }
-    button:active {
-      background: #684467;
-    }
-    @media (pointer: coarse), (max-width: 760px) {
-      nav {
-        display: flex;
+    @media (orientation: portrait) {
+      body {
+        place-items: start center;
+        padding-top: 14dvh;
       }
-      footer {
-        display: none;
-      }
-      canvas {
-        width: min(100vw, 170vh, calc((100dvh - 56px) * 1.777));
-      }
+    }
+    #ecos {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      z-index: 7;
+      background: #030914;
+    }
+    .dormido > :not(#ecos) {
+      display: none !important;
     }
   </style>
-  <canvas width="1920" height="1080" aria-label="Titanomaquia, elige un titán con 1, 2 o 3"></canvas>
-  <footer>A D / ← → mover　·　Espacio saltar　·　J atacar　·　K esquivar　·　L poder　·　P pausa</footer>
+  <canvas width="1920" height="1080" aria-label="Titanomaquia. Elige entre El asalto al Olimpo y Ecos del Lete."></canvas>
   <nav>
-    <button data-k="a">◀</button><button data-k="d">▶</button><button data-k="l">Poder</button
-    ><button data-k="k">Esq.</button><button data-k=" ">Salto</button><button data-k="j">Golpe</button>
+    <button data-k="l">Poder</button><button data-k="k">Esquiva</button><button data-k=" ">Salto</button
+    ><button data-k="j">Golpe</button>
   </nav>
+  <script src="mandos.js"></script>
   <script src="arena.js"></script>
+  <script src="reino.js"></script>
+  <script src="pantallas.js"></script>
   <script>
     const canvas = document.querySelector('canvas'),
       gold = '#ffdc8d',
       white = '#fff4d6',
-      ink = '#110e25',
       rand = Math.random
     let c = canvas.getContext('2d')
     c.scale(canvas.width / 480, canvas.width / 480)
-    function box(x, y, w, h, color) {
-      c.fillStyle = color
-      c.fillRect(Math.round(x * 2) / 2, Math.round(y * 2) / 2, w, h)
-    }
-    function label(s, x, y, size, color = white, font = 'monospace') {
-      if (arena.active() && mode === 'play') font = 'Templo, ' + serif
-      c.font = 'bold ' + size + 'px ' + font
-      c.textAlign = 'center'
-      c.fillStyle = color
-      c.fillText(s, x, y)
-    }
     const cast = [
       ['ATLAS', '#fb9951', 'Golpe pesado', 145, 24, 34, 2, 49],
       ['CRONOS', '#bd92ff', 'Corte temporal', 110, 16, 22, 2.4, 70],
@@ -104,7 +78,7 @@
       ['POSEIDÓN', '#53daff'],
       ['ZEUS', '#ffe270'],
     ]
-    let mode = 'menu',
+    let mode = 'title',
       tick = 0,
       hero,
       boss,
@@ -116,7 +90,7 @@
       dust,
       platforms,
       choices,
-      focus = 1
+      focus = 0
     const held = new Set()
     let zoom = 1,
       center = 240
@@ -126,9 +100,10 @@
       echoes = [],
       combo = 0,
       comboTime = 0
-    let audio
+    let audio,
+      muted = false
     function sound(f, length, volume, type = 'triangle', to = f) {
-      if (!audio) return
+      if (!audio || muted) return
       let o = audio.createOscillator(),
         g = audio.createGain(),
         now = audio.currentTime
@@ -154,7 +129,6 @@
       { name: 'Tiempo detenido', duration: 120, hint: 'Detiene al dios y sus ataques durante 2 s' },
       { name: 'Fénix celeste', duration: 80, hint: 'Invoca un fénix que persigue al dios' },
     ]
-    const powerButton = document.querySelector('[data-k="l"]')
     const recharge = 480
     let spell = null,
       cooldown = 0
@@ -265,8 +239,8 @@
     }
     function branchMenu(view) {
       held.clear()
-      powerButton.textContent = 'Poder'
       mode = 'gift'
+      opened = performance.now()
       decision = view
       focus = 0
       junction.warning = ''
@@ -602,6 +576,7 @@
       held.clear()
       focus = 0
       mode = 'gift'
+      opened = performance.now()
       sound(380, 0.8, 0.15, 'sine', 990)
     }
     // A surge has a dry warning interval and can only hurt once. Cronos freezes both clocks.
@@ -878,9 +853,9 @@
       ]
       decision = source
       mode = 'gift'
+      opened = performance.now()
       focus = 0
       held.clear()
-      powerButton.textContent = 'Poder'
     }
     function openChest(chest) {
       chest.open = true
@@ -1263,6 +1238,7 @@
       center = 240
       freeze = shake = endTime = combo = comboTime = 0
       echoes = []
+      wish.jump = wish.dash = wish.hit = 0
       frame = 0
       shots = []
       marks = []
@@ -1276,94 +1252,297 @@
       mode = 'play'
       beep(400)
     }
-    function press(k) {
+    // Every action keeps two or three keys. The first one can be changed in the controls screen.
+    const actions = [
+      ['a', 'Izquierda'],
+      ['d', 'Derecha'],
+      [' ', 'Saltar'],
+      ['j', 'Golpear'],
+      ['k', 'Esquivar'],
+      ['l', 'Poder'],
+      ['p', 'Pausa'],
+    ]
+    const usual = {
+      a: ['a', 'arrowleft'],
+      d: ['d', 'arrowright'],
+      ' ': [' ', 'arrowup', 'w'],
+      j: ['j', 'x'],
+      k: ['k', 'shift'],
+      l: ['l', 'c'],
+      p: ['p', 'escape'],
+    }
+    const keysSlot = 'titanomaquia-teclas'
+    let bindings = structuredClone(usual),
+      listening = null,
+      returnTo = 'title',
+      opened = 0
+    try {
+      const saved = JSON.parse(localStorage.getItem(keysSlot))
+      if (actions.every(([k]) => typeof saved[k] === 'string'))
+        for (const [k] of actions) bindings[k][0] = saved[k]
+      tidyKeys()
+    } catch {}
+    // A key moved to another action stops working in its old one.
+    function tidyKeys() {
+      const first = actions.map(([k]) => bindings[k][0])
+      if (new Set(first).size < first.length) bindings = structuredClone(usual)
+      else for (const [k] of actions) bindings[k] = [bindings[k][0], ...usual[k].filter((x) => x !== bindings[k][0] && !first.includes(x))]
+    }
+    function saveKeys() {
+      tidyKeys()
+      try {
+        localStorage.setItem(keysSlot, JSON.stringify(Object.fromEntries(actions.map(([k]) => [k, bindings[k][0]]))))
+      } catch {}
+    }
+    function resetKeys() {
+      bindings = structuredClone(usual)
+      saveKeys()
+      beep(440)
+    }
+    function listenFor(k) {
+      listening = k
+      held.clear()
+    }
+    function rebind(key) {
+      const old = bindings[listening][0],
+        other = actions.find(([k]) => bindings[k][0] === key)
+      if (key !== 'escape' || listening === 'p') {
+        if (other) bindings[other[0]][0] = old
+        bindings[listening][0] = key
+        saveKeys()
+        beep(660)
+      }
+      listening = null
+    }
+    const keyLabel = (key) =>
+      ({ ' ': 'Espacio', arrowleft: '←', arrowright: '→', arrowup: '↑', arrowdown: '↓', shift: 'Mayús', escape: 'Esc', control: 'Ctrl', enter: 'Intro', tab: 'Tab', backspace: 'Retroceso' })[key] ||
+      key.toUpperCase()
+    const keyName = (k) => (k === 'Enter' ? 'Intro' : keyLabel(bindings[k]?.[0] || k))
+
+    // An early press is remembered for a few frames, so quick combinations are not lost.
+    const wish = { jump: 0, dash: 0, hit: 0 }
+    function jump() {
+      wish.jump = 0
+      burst(hero.x, hero.y, cast[id][1], 7)
+      hero.jumps--
+      hero.vy = -7.1
+      beep(315)
+    }
+    function dash() {
+      wish.dash = 0
+      hero.dash = 10
+      hero.rest = dashTime()
+      hero.counter = 37
+      hero.inv = Math.max(15, hero.inv)
+      beep(150)
+    }
+
+    // Screens
+    function show(next, at = 0) {
+      held.clear()
+      mode = next
+      focus = at
+    }
+    function pause() {
+      if (mode === 'play') show('pause')
+    }
+    function resume() {
+      show('play')
+    }
+    function replay() {
+      const { seed } = run
+      practice = run.practice
+      show('menu', id)
+      select(id, seed)
+    }
+    function abandon() {
+      chamber = junction = route = null
+      practice = false
+      show('menu', id)
+    }
+    function enterTitans() {
+      show('menu', 1)
+      beep(440)
+    }
+    function leaveMenu() {
+      practice = false
+      show('title')
+    }
+    function togglePractice() {
+      practice = !practice
+      beep(440)
+    }
+    function toggleSound() {
+      muted = !muted
+      beep(440)
+    }
+    function openControls() {
+      returnTo = mode
+      show('controls')
+    }
+    function closeControls() {
+      listening = null
+      show(returnTo)
+    }
+    // Ecos del Lete runs in its own frame over this page and returns with a message.
+    let ecos = null
+    function openEcos() {
+      if (ecos) return
+      ecos = document.createElement('iframe')
+      ecos.id = 'ecos'
+      ecos.title = 'Ecos del Lete'
+      ecos.allow = 'gamepad *; autoplay *'
+      const packed = document.querySelector('#ecos-datos')
+      if (packed) ecos.srcdoc = JSON.parse(packed.textContent)
+      else ecos.src = 'lete/index.html'
+      ecos.onload = () => ecos?.contentWindow.focus()
+      held.clear()
+      mandos.sleep(true)
+      audio?.suspend()
+      document.body.append(ecos)
+    }
+    function closeEcos() {
+      if (!ecos) return
+      ecos.remove()
+      ecos = null
+      mandos.sleep(false)
+      show('title', 1)
+      window.focus()
+    }
+    window.addEventListener('message', (e) => {
+      if (!ecos || e.source !== ecos.contentWindow) return
+      if (e.data === 'titanomaquia:volver') closeEcos()
+      if (e.data === 'titanomaquia:pantalla') mandos.fill()
+    })
+
+    // Move to the closest box in the direction of the key.
+    function steer(dx, dy) {
+      const all = pantallas.regions(),
+        from = all[focus] || all[0],
+        mid = (r) => [r.x + r.w / 2, r.y + r.h / 2],
+        [x, y] = mid(from)
+      let best = -1,
+        score = Infinity
+      all.forEach((r, i) => {
+        const [u, v] = mid(r),
+          ahead = (u - x) * dx + (v - y) * dy,
+          aside = Math.abs((u - x) * dy) + Math.abs((v - y) * dx)
+        if (r === from || ahead < 6 || (dx && aside > 30)) return
+        if (ahead + aside * 0.7 < score) {
+          score = ahead + aside * 0.7
+          best = i
+        }
+      })
+      if (best >= 0) {
+        focus = best
+        beep(520)
+      }
+    }
+    function back() {
+      if (mode === 'pause') resume()
+      else if (mode === 'controls') closeControls()
+      else if (mode === 'menu') leaveMenu()
+      else if (mode === 'lost' || mode === 'win') abandon()
+    }
+    function wake() {
       if (!audio && window.AudioContext) audio = new AudioContext()
       if (audio?.state === 'suspended') audio.resume()
-      held.add(k)
-      if (mode === 'menu' && k === 't') {
-        practice = !practice
-        beep(440)
+    }
+    function press(k) {
+      wake()
+      if (mode === 'play') {
+        if (k === 'p') return pause()
+        held.add(k)
+        if (endTime || route?.transition) return
+        if (k === 'l') invoke()
+        if (k === ' ') hero.jumps ? jump() : (wish.jump = 8)
+        if (k === 'k') hero.rest ? (wish.dash = 10) : dash()
+        if (k === 'j') wish.hit = 10
         return
       }
-      if (k === 'p') {
-        if (mode === 'play') mode = 'pause'
-        else if (mode === 'pause') mode = 'play'
-        return
+      const way = { a: [-1, 0], d: [1, 0], up: [0, -1], down: [0, 1] }[k]
+      if (way) return steer(...way)
+      if (k === 'escape' || k === 'p') return mode === 'pause' || k === 'escape' ? back() : undefined
+      if (k === 't' && mode === 'menu') return togglePractice()
+      if (k === 'r' && (mode === 'lost' || mode === 'win')) return replay()
+      if ('123'.includes(k) && k.length === 1 && (mode === 'menu' || mode === 'gift')) return select(+k - 1)
+      if (k === 'Enter') {
+        // A jump that was still being pressed must not choose a reward.
+        if (mode === 'gift' && performance.now() - opened < 350) return
+        pantallas.regions()[focus]?.act()
       }
-      if ((mode === 'lost' || mode === 'win') && k === 'r') {
-        mode = 'menu'
-        held.clear()
-        select(id, run.seed)
-        return
-      }
+    }
+    // Real keys go through the bindings. mandos.js already sends the action itself.
+    function actionFor(e) {
+      const key = e.key.toLowerCase()
       if (mode !== 'play') {
-        if (['a', 'd'].includes(k)) focus = (focus + (k === 'a' ? 2 : 1)) % 3
-        if ('123'.includes(k) && k.length === 1) select(+k - 1)
-        if (k === 'Enter' || (mode !== 'gift' && ['j', ' '].includes(k))) select(focus)
+        const fixed = { arrowleft: 'a', arrowright: 'd', arrowup: 'up', arrowdown: 'down', enter: 'Enter', escape: 'escape' }[key]
+        if (fixed) return fixed
+        if (mode !== 'gift' && key === ' ') return 'Enter'
+      }
+      if (!e.isTrusted) return key
+      return actions.find(([k]) => bindings[k].includes(key))?.[0] || key
+    }
+    onkeydown = (e) => {
+      if (ecos || e.ctrlKey || e.altKey || e.metaKey) return
+      const key = e.key.toLowerCase()
+      if ([' ', 'tab', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', "'", '/'].includes(key)) e.preventDefault()
+      if (e.repeat) return
+      if (listening) {
+        if (e.isTrusted) rebind(key)
+        else listening = null
         return
       }
-      if (endTime || route?.transition) return
-      if (k === 'l') invoke()
-      if (k === ' ' && hero.jumps) {
-        burst(hero.x, hero.y, cast[id][1], 7)
-        hero.jumps--
-        hero.vy = -7.1
-        beep(315)
+      const k = actionFor(e)
+      if (e.isTrusted && !actions.some(([a]) => a === k)) {
+        if (key === 'f') return mandos.fill()
+        if (key === 'm') return toggleSound()
       }
-      if (k === 'k' && !hero.rest) {
-        hero.dash = 10
-        hero.rest = dashTime()
-        hero.counter = 37
-        hero.inv = Math.max(15, hero.inv)
-        beep(150)
-      }
+      press(k)
     }
-    const key = (e) =>
-      ({ ArrowLeft: 'a', ArrowRight: 'd', ArrowUp: ' ' })[e.key] ||
-      e.key.toLowerCase().replace(/^enter$/, 'Enter')
-    onkeydown = (e) => {
-      if (!e.repeat) press(key(e))
+    onkeyup = (e) => {
+      const key = e.key.toLowerCase()
+      held.delete(e.isTrusted ? actions.find(([k]) => bindings[k].includes(key))?.[0] : key)
     }
-    onkeyup = (e) => held.delete(key(e))
     onblur = () => {
       held.clear()
-      if (mode === 'play') mode = 'pause'
+      pause()
     }
-    document.querySelectorAll('button').forEach((b) => {
+    document.querySelectorAll('nav button').forEach((b) => {
       b.onpointerdown = (e) => {
         b.setPointerCapture(e.pointerId)
         press(b.dataset.k)
       }
       b.onlostpointercapture = () => held.delete(b.dataset.k)
     })
-    canvas.onpointermove = (e) => {
-      if (mode !== 'menu' && mode !== 'gift') return
-      let x = (e.offsetX * 480) / canvas.clientWidth,
-        y = (e.offsetY * 270) / canvas.clientHeight
-      if (y > 90 && y < 230 && x >= 30 && x < 450) focus = Math.floor((x - 30) / 140)
-    }
-    canvas.onpointerdown = (e) => {
+    function under(e) {
       const x = (e.offsetX * 480) / canvas.clientWidth,
         y = (e.offsetY * 270) / canvas.clientHeight
-      if (mode === 'menu' && y >= 241 && x > 275) {
-        press('t')
-        return
-      }
-      if (mode === 'pause' || mode === 'play') {
-        if (mode === 'pause' || y < 40) press('p')
-        else if (y >= 240 && x < 130) press('l')
-        return
-      }
-      if ((mode === 'lost' || mode === 'win') && x > 125 && x < 355 && y > 178 && y < 215) {
-        press('r')
-        return
-      }
-      if (mode === 'menu' || mode === 'gift') {
-        if (y < 84 || y > 235 || x < 30 || x > 450) return
-      }
-      focus = Math.max(0, Math.min(2, Math.floor((x - 30) / 140)))
-      press(String(focus + 1))
+      return pantallas.regions().findIndex((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h)
     }
+    canvas.onpointermove = (e) => {
+      const i = under(e)
+      canvas.style.cursor = i < 0 ? '' : 'pointer'
+      if (i >= 0 && mode !== 'play' && !listening) focus = i
+    }
+    canvas.onpointerdown = (e) => {
+      wake()
+      if (listening) {
+        listening = null
+        return
+      }
+      const i = under(e)
+      if (i < 0) return
+      if (mode !== 'play') focus = i
+      pantallas.regions()[i].act()
+    }
+    mandos.setup({
+      layout: { j: [0.45, 0.4, 1.15], ' ': [1.75, 0.35, 1], k: [0.5, 1.75, 0.92], l: [1.65, 1.5, 0.92] },
+      pad: { 0: ' ', 1: 'k', 2: 'j', 3: 'l', 5: 'k', 7: 'l', 9: 'p' },
+      menu: { 0: 'Enter', 1: 'Escape', 3: 't', 8: 'r', 9: 'p' },
+      playing: () => mode === 'play' && !ecos,
+      pause,
+    })
     function burst(x, y, color, count = 21) {
       for (let i = 0; i < count; i++) {
         let a = rand() * 6.28,
@@ -1397,6 +1576,7 @@
       hero.inv = 40
       burst(hero.x, hero.y - 16, '#ff4960')
       beep(70)
+      mandos.buzz(45, 0.8)
       if (!hero.hp) endTime = 40
     }
     function update() {
@@ -1450,6 +1630,8 @@
         h.dir = move
         h.step += 0.29
       }
+      for (const k in wish) if (wish[k]) wish[k]--
+      if (wish.dash && !h.rest) dash()
       if (h.dash) echoes.push({ ...h, t: 10 })
       h.x = Math.max(11, Math.min(route ? worldWidth - 11 : 469, h.x + (h.dash ? 8 * h.dir : move * h.speed)))
       h.vy += 0.32
@@ -1460,6 +1642,7 @@
           h.vy = 0
           h.jumps = maxJumps()
         }
+      if (wish.jump && h.jumps) jump()
       h.y += h.vy
       if (route && h.y < 68) {
         h.y = 68
@@ -1514,7 +1697,8 @@
       if (endTime) return
       const foe = route ? nearest(h.reach + 12, 44) : b
       dx = foe ? h.x - foe.x : Infinity
-      if (held.has('j') && !h.cd && !h.dash) {
+      if ((held.has('j') || wish.hit) && !h.cd && !h.dash) {
+        wish.hit = 0
         h.cd = h.delay
         h.wind = Math.min(4, Math.floor(h.delay / 4))
         h.style = combo % 3
@@ -1551,2473 +1735,98 @@
       tickMarks()
     }
     // Drawing units are half the canvas resolution. Cache the distant scenery.
-    const { sin, cos, PI } = Math,
-      dark = '#0c091b',
-      brass = '#a86b40',
-      serif = 'Georgia, "Times New Roman", serif',
-      temple = 'Templo, ' + serif
-    function poly(color, ...p) {
-      c.beginPath()
-      c.moveTo(p[0], p[1])
-      for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1])
-      c.closePath()
-      c.fillStyle = color
-      c.fill()
-    }
-    function line(x, y, u, v, w, color) {
-      c.strokeStyle = color
-      c.lineWidth = w
-      c.beginPath()
-      c.moveTo(x, y)
-      c.lineTo(u, v)
-      c.stroke()
-    }
-    function oval(x, y, w, h, color) {
-      c.fillStyle = color
-      c.beginPath()
-      c.ellipse(x, y, w, h, 0, 0, PI * 2)
-      c.fill()
-    }
-    function grad(y, h, ...colors) {
-      let g = c.createLinearGradient(0, y, 0, y + h)
-      colors.forEach((v, i) => g.addColorStop(i / (colors.length - 1), v))
-      return g
-    }
-    function glow(x, y, r, color) {
-      let g = c.createRadialGradient(x, y, 0, x, y, r)
-      g.addColorStop(0, color)
-      g.addColorStop(1, color.slice(0, 7) + '00')
-      box(x - r, y - r, 2 * r, 2 * r, g)
-    }
-    function gem(x, y, r, color) {
-      poly(color, x, y - r * 1.35, x + r, y, x, y + r * 1.35, x - r, y)
-    }
-    function ring(x, y, r, color, width = 0.5) {
-      c.strokeStyle = color
-      c.lineWidth = width
-      c.beginPath()
-      c.arc(x, y, r, 0, PI * 2)
-      c.stroke()
-    }
-    let sceneSeed = 112
-    function noise() {
-      sceneSeed = (sceneSeed * 16807) % 2147483647
-      return sceneSeed / 2147483647
-    }
-    function layer(fn) {
-      const orig = c,
-        img = document.createElement('canvas')
-      img.width = 1080
-      img.height = 540
-      c = img.getContext('2d')
-      c.scale(2, 2)
-      c.translate(30, 0)
-      fn()
-      c = orig
-      return img
-    }
-    const heavens = layer(() => {
-      box(-30, 0, 540, 270, grad(0, 215, '#100e2d', '#4c335e', '#d15669', '#ffae72', '#713867'))
-      glow(240, 88, 146, '#ff815e95')
-      for (let i = 0; i < 420; i++)
-        box(noise() * 540 - 30, noise() * 120, 0.5 + noise() * 0.6, 0.5, '#fff2eab0')
-      for (let r of [48, 50, 59, 76]) ring(240, 88, r, '#ffd9a142')
-      for (let i = 0; i < 80; i++) {
-        let a = (i * PI) / 40,
-          r = i % 5 ? 52 : 57
-        line(240 + 50 * cos(a), 88 + 50 * sin(a), 240 + r * cos(a), 88 + r * sin(a), 0.45, '#ffce98a0')
-      }
-      glow(240, 88, 83, '#ffdc7f')
-      oval(240, 88, 44, 44, grad(43, 90, '#fff9df', '#ffe8a6', '#ff9260'))
-      for (let i = 0; i < 570; i++) {
-        let a = noise() * PI * 2,
-          r = 38 * Math.sqrt(noise())
-        oval(240 + r * cos(a), 88 + r * sin(a), noise() * 5, noise() * 2, '#fa9a6513')
-      }
-      for (let i = 0; i < 45; i++) {
-        let x = noise() * 540 - 30,
-          y = noise() * 132,
-          w = 10 + noise() * 60
-        for (let j = 0; j < 20; j++) {
-          let t = noise(),
-            h = sin(t * PI) * noise() * 10
-          box(x + w * t, y - h, w * (1 - t) * noise(), h + 1, '#58234e10')
-        }
-        box(x, y + 1, w, 0.5, '#ff939651')
-      }
-    })
-    function tower(x, y, w, base, edge) {
-      box(x - w / 2, y, w, 210 - y, base)
-      box(x + w / 4, y, w / 4, 210 - y, edge)
-      poly(
-        base,
-        x - w * 0.62,
-        y,
-        x - w * 0.28,
-        y - w * 0.62,
-        x,
-        y - w * 2.15,
-        x + w * 0.25,
-        y - w * 0.72,
-        x + w * 0.62,
-        y,
-      )
-      poly(edge, x, y - w * 2, x + w * 0.3, y - w * 0.6, x + w * 0.64, y, x + w * 0.23, y)
-      line(x, y - w * 2, x, y - w * 2 - 6, 0.7, edge)
-      gem(x, y - w * 2 - 3, 1, gold)
-      for (let i = 0; i < 3; i++) {
-        let u = y + i * w * 1.2
-        box(x - w * 0.64, u, w * 1.28, 1.5, edge)
-        box(x - w * 0.59, u + 2, w * 1.18, 1, base)
-        for (let j = -1; j < 2; j++) {
-          let v = x + j * w * 0.28
-          box(v - 1, u + 5, 1.6, w * 0.46, noise() < 0.6 ? '#ffbc7980' : edge)
-          poly(edge, v - 1, u + 5, v, u + 2.5, v + 1, u + 5)
-        }
-      }
-    }
-    const citadel = layer(() => {
-      for (let j = 0; j < 3; j++) {
-        let col = ['#9f4861', '#63345a', '#3a2551'][j]
-        for (let x = -30; x < 520; x += 0.5) {
-          let y = 128 + 24 * j + 13 * sin(x * 0.053 + j) + 4 * sin(0.19 * x) + 7 * noise()
-          box(x, y, 1, 220 - y, col)
-        }
-        for (let i = 0; i < 22; i++) {
-          let x = noise() * 530 - 25
-          tower(x, 137 + 23 * j - noise() * 31 + sin(x * 0.06) * 9, 3 + noise() * 9, col, '#ffa98640')
-        }
-      }
-      for (let side of [-1, 1]) {
-        c.save()
-        c.translate(240, 0)
-        c.scale(side, 1)
-        for (let [x, y, w] of [
-          [152, 66, 21],
-          [127, 88, 14],
-          [110, 104, 10],
-          [82, 103, 10],
-          [57, 122, 8],
-          [182, 58, 14],
-          [96, 74, 16],
-        ]) {
-          tower(x, y + noise() * 16, w, '#412347', '#773354')
-        }
-        for (let x = 32; x < 190; x += 29) {
-          box(x, 129, 5, 80, '#3b2145')
-          poly('#3b2145', x, 124, x + 34, 124, x + 34, 158, x + 27, 142, x + 17, 132, x + 8, 143, x, 157)
-          box(x, 123, 30, 1, '#ec8a7599')
-        }
-        c.restore()
-      }
-      box(-30, 93, 540, 124, grad(93, 124, '#ff997000', '#ea716330', '#ff956298', '#331d48'))
-    })
-    function pillar(x, y, w) {
-      box(x, y, w, 226 - y, '#19132c')
-      for (let i = 0; i < 5; i++) {
-        let u = x + (i * w) / 5
-        box(u, y, w / 8, 222 - y, '#2c1b38')
-        box(u, y, 0.75, 222 - y, '#61324a')
-      }
-      for (let i = 0; i < 5; i++) {
-        let n = [6, 4, 5, 2, 1][i]
-        box(x - n, y + i * 3, w + n * 2, 3, dark)
-        box(x - n, y + i * 3, w + n * 2, 0.7, '#915064')
-      }
-      for (let i = 0; i < 5; i++) box(x - i, 210 + i * 2, w + i * 2, 1.5, '#472443')
-      box(x + w - 1, y, 1, 213 - y, '#ab5157')
-    }
-    const ruins = layer(() => {
-      for (let side of [-1, 1]) {
-        c.save()
-        if (side === -1) {
-          c.translate(480, 0)
-          c.scale(-1, 1)
-        }
-        pillar(58, 41, 17)
-        pillar(7, 7, 26)
-        poly(
-          '#170f29',
-          -20,
-          0,
-          152,
-          0,
-          126,
-          14,
-          100,
-          26,
-          86,
-          40,
-          75,
-          63,
-          68,
-          61,
-          60,
-          45,
-          38,
-          33,
-          30,
-          44,
-          -20,
-          53,
-        )
-        for (let i = 0; i < 3; i++) {
-          c.strokeStyle = ['#49233f', '#211330', '#64344d'][i]
-          c.lineWidth = 1.2
-          c.beginPath()
-          c.arc(170, 116, 106 - i * 3, PI, PI * 1.5)
-          c.stroke()
-        }
-        for (let j = 0; j < 2; j++)
-          for (let i = 0; i < 80; i++) {
-            let x = i * 2.4 - 20,
-              y = (j ? 2 : 24) + 42 * sin((i / 85) * PI) - i * 0.68
-            if (j) y = 26 + 64 * sin((i / 81) * PI) - i * 0.46
-            if (j && i > 38) break
-            line(x, y, x + 2.7, y + 1, 1.6, '#160d24')
-            if (i % 2 === 0) box(x, y, 1.4, 0.6, '#884258')
-          }
-        for (let i = 0; i < 28; i++) {
-          let x = noise() * 90,
-            y = noise() * 44
-          for (let j = 0; j < noise() * 25; j++) {
-            box(x + sin(j * 0.3), y + j * 2, 0.7, 2.4, '#140f29')
-            if (noise() > 0.36)
-              poly('#28132f', x, y + j * 2, x + noise() * 7 - 3, y + j * 2 + 5, x - 1, y + j * 2 + 1)
-          }
-        }
-        c.restore()
-      }
-      box(-30, 167, 540, 65, grad(167, 63, '#28102e00', '#21152dbb', '#170f26'))
-    })
-    function banner(x, y, d) {
-      for (let j = 0; j < 15; j++) {
-        let a = x + d * (j + sin(tick * 0.042 + j / 9) * 3),
-          h = 44 + sin(j * 0.3) * 8 + (j % 4) * 2
-        box(
-          a,
-          y,
-          1.6,
-          h,
-          ['#590f32', '#731834', '#8c233a', '#ae3444'][Math.floor(2 + 1.9 * sin(j * 0.44 + tick * 0.036))],
-        )
-        if (j === 1 || j === 13) box(a, y, 1, h - 6, '#be6947')
-      }
-      let u = x + d * (7 + sin(tick * 0.042 + 0.8) * 3)
-      gem(u, y + 19, 5, '#e28a50')
-      gem(u, y + 19, 3, '#771838')
-      line(u, y + 9, u, y + 36, 1, gold)
-    }
-    function fire(x, y, s) {
-      let v = sin(tick * 0.19 + x)
-      glow(x, y - 4, 29 * s, '#ff692769')
-      for (let j = 0; j < 3; j++) {
-        let w = (4 - j) * s,
-          h = (12 - j * 3 + 2 * v) * s
-        poly(
-          ['#dd3047', '#ff842c', '#fff0a1'][j],
-          x - w,
-          y,
-          x - w * 0.8,
-          y - h * 0.52,
-          x - w * 0.34,
-          y - h * 0.38,
-          x + v * w,
-          y - h,
-          x + w * 0.65,
-          y - h * 0.38,
-          x + w,
-          y - 2,
-          x,
-          y + 1,
-        )
-      }
-    }
-    // Scenery is painted once per arena. The sea, clouds and flocks move independently.
-    const coast = layer(() => {
-      box(-30, 0, 540, 270, grad(0, 221, '#060d2a', '#0d4167', '#427ab4', '#a7fff5', '#00537e'))
-      glow(246, 90, 120, '#5de5ffaf')
-      oval(246, 90, 45, 45, '#e1fff6')
-      for (let j = 0; j < 800; j++) {
-        let angle = noise() * PI * 2,
-          r = noise() * 39
-        oval(246 + r * cos(angle), 90 + r * sin(angle), noise() * 6, noise() * 3, '#488ad011')
-      }
-      for (let i = 0; i < 200; i++) {
-        let x = noise() * 520 - 20,
-          y = noise() * 117
-        box(x, y, 0.75, 0.75, '#bdfeff')
-        if (i % 3 === 0) box(x, y, noise() * 80, noise() * 2, '#bee9ff33')
-      }
-      for (let j = 0; j < 2; j++)
-        for (let x = -30; x < 520; x++) {
-          let height = Math.max(0, 75 - Math.abs(x - 240) * -0.12 - 150 * Math.exp(-((x - 240) ** 2) / 15000))
-          let y =
-            145 - (0.48 + 0.2 * cos(x * 0.062 + j) + 0.25 * sin(x * 0.13) + noise() * 0.08) * height + j * 20
-          box(x, y, 1, 190 - y, j ? '#19567c' : '#3884a0')
-        }
-      for (let [x, y, w] of [
-        [121, 86, 20],
-        [93, 112, 12],
-        [390, 87, 18],
-        [342, 111, 12],
-      ])
-        tower(x, y, w, '#183959', '#51a7b3')
-      box(-30, 145, 540, 90, grad(145, 90, '#3798ae', '#104768', '#090f29'))
-      for (let i = 0; i < 550; i++) {
-        let x = noise() * 510,
-          y = noise() * 62
-        box(x, 146 + y, noise() * 21, 0.5, Math.abs(x - 236) < noise() * 55 ? '#c5ffff99' : '#83dfff38')
-      }
-    })
-    function galley(x, y, scale) {
-      c.save()
-      c.translate(x, y)
-      c.scale(scale, scale)
-      c.rotate(0.04 * sin(tick * 0.04))
-      poly('#082544', -39, -11, -30, -7, 26, -7, 39, -17, 34, -5, 24, 1, -29, 1)
-      line(-33, -6, 32, -6, 1.2, '#6dc8cf')
-      for (let j = 0; j < 11; j++) line(j * 5 - 27, -4, j * 5 - 32, 3, 1, '#153859')
-      box(-1, -55, 2, 52, '#0e2447')
-      box(-23, -45, 46, 2, '#112349')
-      poly('#bc4363', 0, -55, -13, -57, -23, -52 + sin(tick * 0.14) * 2, 0, -51)
-      for (let k = 0; k < 8; k++) {
-        let u = -22 + k * 5.5
-        poly(
-          k % 2 ? '#24618b' : '#14385f',
-          u,
-          -43,
-          u + 5.5,
-          -43,
-          u + 10,
-          -30,
-          u + 6,
-          -13,
-          u + 1,
-          -16,
-          u + 4,
-          -28,
-        )
-      }
-      gem(3, -30, 6, '#efbc84')
-      gem(3, -30, 4, '#235283')
-      c.restore()
-    }
-    function ocean() {
-      galley(180 + sin(tick * 0.005) * 34, 154 + sin(tick * 0.04), 0.85)
-      galley(305 + cos(tick * 0.005) * 22, 148 + cos(tick * 0.03), 0.53)
-      for (let j = 0; j < 4; j++) {
-        let p = []
-        for (let x = -10; x <= 500; x += 4) {
-          let y = 159 + j * 13 + sin(x * 0.073 + j + tick * 0.04) * 4 + sin(x * 0.135 - tick * 0.023) * 2
-          p.push(x, y)
-          if (x % 12 === 2) box(x, y - 1, 4, 1, '#97e6ff99')
-        }
-        poly(['#136087', '#10476c', '#102e56', '#141f39'][j], ...p, 500, 230, -10, 230)
-        for (let i = 0; i < 30; i++)
-          box(
-            (13 * j + i * 67 + tick * (j % 2 ? 0.27 : 0.49)) % 480,
-            165 + j * 13 + sin(i) * 3,
-            8,
-            0.7,
-            '#66c4de55',
-          )
-      }
-    }
-    const peaks = layer(() => {
-      box(-30, 0, 540, 270, grad(0, 222, '#170f43', '#653b88', '#f79491', '#ffd187', '#825699'))
-      for (let i = 0; i < 420; i++) box(noise() * 530 - 30, noise() * 130, 1, 0.6, '#fcf2ce88')
-      glow(240, 113, 139, '#ffe774')
-      for (let r of [52, 65, 68, 85]) ring(240, 110, r, '#ffe99c92')
-      for (let i = 0; i < 50; i++) {
-        let a = (i * PI) / 25
-        poly(
-          '#ffeac82a',
-          240,
-          110,
-          240 + 150 * cos(a),
-          110 + 150 * sin(a),
-          240 + 150 * cos(a + 0.045),
-          110 + 150 * sin(a + 0.045),
-        )
-      }
-      for (let i = 0; i < 3; i++)
-        for (let x = -30; x < 515; x++) {
-          let y = 113 + i * 27 + 32 * sin(x * 0.037 + i) + 12 * sin(x * 0.093) + noise() * 6
-          box(x, y, 1, 245 - y, ['#914a85a8', '#66417a', '#3e295d'][i])
-        }
-      for (let [x, y, w] of [
-        [240, 112, 110],
-        [99, 92, 44],
-        [385, 85, 58],
-        [315, 132, 34],
-        [140, 141, 54],
-      ]) {
-        c.save()
-        c.translate(x, y)
-        c.scale(w / 100, w / 100)
-        poly('#352453', -57, 0, 55, 0, 19, 43, 11, 38, -2, 67, -32, 23, -40, 28)
-        for (let i = 0; i < 8; i++) {
-          let u = -45 + i * 12
-          poly(i % 2 ? '#513362' : '#805083', u, 0, u + 10, 0, u + 2, 61 - Math.abs(u) * 1.13)
-          box(u, -38, 6, 38, '#4d315a')
-          box(u, -38, 1.5, 38, '#ffd991')
-          box(u - 1, -40, 9, 3, '#76465e')
-          box(u - 1, -4, 9, 3, '#f3ba83')
-        }
-        for (let j = 0; j < 3; j++)
-          box(-49 - j * 3, -1 + j * 3, 98 + j * 6, 2, j === 1 ? '#a16a72' : '#f6c885')
-        box(-50, -45, 100, 6, '#452747')
-        poly('#ffdf97', -55, -44, 0, -66, 55, -44)
-        poly('#52305d', -49, -45, 0, -63, 49, -45)
-        for (let j = -4; j <= 4; j++) gem(j * 8, -49, 5 - Math.abs(j), gold)
-        c.restore()
-      }
-      box(-30, 134, 540, 94, grad(134, 94, '#cc91db00', '#b2759f', '#291d48'))
-    })
-    function clouds() {
-      for (let j = 0; j < 3; j++) {
-        let edge = grad(123 + j * 24, 40, '#ffdea7aa', '#ac668f', '#372047')
-        for (let i = 0; i < 32; i++) {
-          let x = ((i * 35 + tick * (j + 1) * 0.07) % 570) - 45,
-            y = 150 + j * 24 + sin(i * 3 + j) * 8
-          oval(x, y, 31, 9 + cos(i * 9) * 5, edge)
-        }
-      }
-    }
-    function ravens() {
-      for (let i = 0; i < 11; i++) {
-        let x = ((tick * 0.46 + 12 * i) % 550) - 34,
-          y = 76 + sin(tick * 0.02 + i) * 7 + i * 2,
-          u = sin(tick * 0.23 + i) * 5
-        poly('#271431', x - 6, y - u, x - 2, y - 2, x, y, x + 2, y - 2, x + 6, y - u, x, y + 2)
-      }
-    }
-    const foam = '#a1fff7',
-      lagoon = '#28e4d7'
-    function pearl(x, y, r, lit) {
-      oval(x, y, r + 1.6, r + 1.6, dark)
-      ring(x, y, r + 1, gold, 0.7)
-      if (!lit) return
-      glow(x, y, r * 3, '#40ffeebb')
-      oval(x, y, r, r, grad(y - r, r * 2, white, foam, '#399cdb', '#7942ae'))
-      oval(x - r * 0.3, y - r * 0.35, r * 0.26, r * 0.23, white)
-    }
-    function trident(x, y, size, col) {
-      c.save()
-      c.translate(x, y)
-      c.scale(size, size)
-      line(0, 20, 0, -12, 2, col)
-      for (let d of [-1, 1]) {
-        line(0, 2, d * 7, -2, 2, col)
-        line(d * 7, -2, d * 7, -9, 2, col)
-        poly(col, d * 7, -14, d * 4, -8, d * 10, -8)
-      }
-      gem(0, -14, 2.7, col)
-      gem(0, 1, 2.3, foam)
-      c.restore()
-    }
-    const abyss = layer(() => {
-      box(-30, 0, 540, 270, grad(0, 235, '#2587a4', '#145374', '#112452', '#0a102d'))
-      glow(200, 2, 214, '#42fddf94')
-      for (let j = 0; j < 90; j++) box(noise() * 540 - 30, noise() * 40, noise() * 52, 1.3, '#8efff72b')
-      for (let j = 0; j < 27; j++) {
-        let x = noise() * 540 - 30,
-          y = noise() * 110 + 93
-        tower(x, y, noise() * 13 + 6, '#123052', '#32618c')
-      }
-      for (let i = 0; i < 2; i++) {
-        for (let x = -30; x < 510; x += 3) {
-          const y = 165 + 25 * i + sin(x * 0.05) * 9 + sin(x * 0.018 + i) * 12 + noise() * 4
-          box(x, y, 3, 270 - y, i ? '#0c112d' : '#112344')
-        }
-      }
-    })
-    function seaScenery() {
-      const scroll = route.camera,
-        t = frame,
-        depth = Math.min(1, Math.max(0, (hero.x - 650) / 240))
-      const palace = Math.min(1, Math.max(0, (hero.x - 1610) / 230))
-      if (depth < 1) {
-        c.drawImage(coast, -30 + 18 * sin(scroll * 0.005), 0, 540, 270)
-        ocean()
-      }
-      if (depth) {
-        c.globalAlpha = depth
-        c.drawImage(abyss, -30 + 18 * sin(scroll * 0.004), 0, 540, 270)
-        for (let j = 0; j < 9; j++) {
-          let x = ((j * 76 - scroll * 0.11 + 650) % 610) - 46 + sin(t * 0.013 + j) * 9
-          poly(grad(0, 217, '#7ffbff36', '#7efbff00'), x, 0, x + 6 + (j % 4) * 5, 0, x - 45, 223, x - 95, 223)
-        }
-        // Passing schools of fish at different depths.
-        for (let i = 0; i < 23; i++) {
-          let x = 530 - ((i * 21 + t * 0.47 + scroll * 0.24) % 600),
-            y = 93 + sin(i * 54) * 25 + 7 * sin(t * 0.025 + i * 0.5)
-          oval(x, y, 4.7, 1.6, '#102b4c')
-          poly('#102b4c', x + 2, y, x + 8, y - 2.7, x + 8, y + 2.7)
-          box(x - 3, y - 0.5, 0.6, 0.6, foam)
-        }
-        c.globalAlpha = 1
-      }
-      if (palace) {
-        c.globalAlpha = palace
-        box(-8, 0, 500, 237, grad(0, 228, '#35137580', '#7e2bb34f', '#23093c99'))
-        let x = 240 + (1980 - scroll) * 0.16
-        glow(x, 107, 117, '#eb85ff88')
-        for (let r of [48, 52, 61]) ring(x, 108, r, '#ffd9a45a')
-        for (let j = 0; j < 24; j++) {
-          let ang = (j * PI) / 12 + t * 0.004
-          gem(x + 52 * cos(ang), 108 + 52 * sin(ang), j % 3 ? 1.1 : 2.4, '#ffecacb1')
-        }
-        trident(x, 108, 2.7, '#ffca809e')
-        c.globalAlpha = 1
-      }
-      for (let i = 0; i < 10; i++) {
-        const x = i * 193 - scroll * 0.59 - 17
-        if (x < -68 || x > 530) continue
-        const y = 92 + sin(i * 19) * 37
-        box(x, y, 23, 232 - y, '#091734')
-        for (let k = 0; k < 4; k++) {
-          box(x + 1 + k * 6, y, 3.8, 225 - y, '#173659')
-          line(x + 1 + k * 6, y, x + 1 + k * 6, 224, 0.55, '#397095')
-        }
-        for (let k = 0; k < 4; k++) {
-          box(x - 6 + k, y + k * 3, 35 - 2 * k, 3, '#0c122e')
-          box(x - 6 + k, y + k * 3, 35 - 2 * k, 0.63, k ? '#377396' : '#93e4eb')
-        }
-        for (let d of [-1, 1])
-          for (let k = 0; k < 3; k++) {
-            let u = x + 10 + d * (k * 5 + 5),
-              v = 218 - sin(k * 41 + i) * 12 - 9
-            line(x + 11, 228, u, v, 3, '#773673')
-            line(u, v, u + d * 7, v - 9, 1.7, '#bb5391')
-            line(u, v, u - d * 1.5, v - 13, 1.3, '#ed6591')
-            gem(u + d * 7, v - 10, 1.5, '#ffb797')
-          }
-      }
-      box(-8, 135, 496, 103, grad(135, 103, '#130d2900', '#0b0925ac'))
-      for (let j = 0; j < 48; j++) {
-        let x = ((j * 103 - scroll * 0.42 + 1250) % 540) - 30 + 4 * sin(t * 0.03 + j)
-        let y = 229 - ((j * 43 + t * 0.38) % 218)
-        ring(x, y, 0.5 + (j % 3) * 0.56, '#9bfff994', 0.45)
-      }
-    }
-    function seaStone(x, y, w) {
-      const base = y === 223
-      box(x, y, w, base ? 52 : 9, '#060b22')
-      for (let k = 0; k < w; k += 18) {
-        const l = Math.min(18, w - k)
-        box(x + k, y, l - 0.5, 5, '#23658a')
-        box(x + k, y, l - 0.5, 1.2, foam)
-        box(x + k, y + 2, l * 0.62, 0.6, '#52bfc1')
-        box(x + k, y + 6, l - 0.6, 1, brass)
-        if (base) {
-          box(x + k, y + 8, l - 0.6, 13, '#0c2646')
-          if (l > 12)
-            for (let d = 0; d < 3; d++)
-              line(x + k + 3 + d * 4, y + 11, x + k + 3 + d * 4, y + 18, 1, '#295171')
-        }
-      }
-      for (let u of [x + 10, x + w - 10]) {
-        gem(u, y + 7, base ? 8 : 6, dark)
-        gem(u, y + 7, 4, brass)
-        gem(u, y + 7, 2, foam)
-      }
-    }
-    function seaRoute() {
-      if (route.shrine) {
-        const x = route.shrine
-        glow(x, 174, 48, '#74fff489')
-        for (let j = 0; j < 3; j++) box(x - 19 + j * 3, 219 - j * 4, 38 - j * 6, 4, j % 2 ? gold : brass)
-        trident(x, 176 + sin(frame * 0.06) * 2, 1.65, gold)
-        ring(x, 171, 24, '#95fffcb5')
-      }
-      if (route.camera < 1790) return
-      const x = gateX,
-        live = remaining().length
-      glow(x, 163, 87, live ? '#893de78a' : '#63ffdecc')
-      oval(x, 162, 43, 43, dark)
-      box(x - 43, 162, 86, 61, dark)
-      oval(x, 162, 35, 35, live ? '#321f58' : '#22bab6')
-      box(x - 35, 162, 70, 61, grad(162, 61, live ? '#321f58' : '#22bab6', live ? '#0c1027' : foam))
-      for (let d of [-1, 1]) {
-        box(x + d * 41 - 4, 161, 9, 62, '#125674')
-        line(x + d * 41, 161, x + d * 41, 223, 1.2, gold)
-        trident(x + d * 41, 146, 1.1, gold)
-      }
-      for (let i = 0; i < 17; i++) {
-        const a = (i / 16) * PI
-        gem(x + 38 * cos(a), 162 - 38 * sin(a), 3, i % 2 ? brass : foam)
-      }
-      if (!live)
-        for (let j = 0; j < 19; j++) ring(x + sin(j * 26) * 28, 215 - ((frame * 0.41 + j * 5) % 77), 2, white)
-      route.guards.forEach((g, i) => pearl(x + 19 * (i - 1), 162, 6, !g.hp))
-      label('POSEIDÓN', x, 109, 12, gold, serif)
-    }
-    function tideArt() {
-      if (arena.active()) return arena.tide()
-      const t = tideClock(),
-        warn = t >= -85 && t < 0,
-        high = t >= 0 && t < 52
-      const y = high ? 188 : warn ? 233 - (18 * (85 + t)) / 85 : 233
-      const left = route?.camera || 0
-      if (warn) {
-        box(left - 8, 188, 500, 44, grad(188, 44, '#ff53534a', '#ff875511'))
-        for (let i = 0; i < 34; i++) box(left - 8 + i * 15, 188, 9, 1.2, '#ffbc77')
-      }
-      const points = []
-      for (let k = 0; k <= 128; k++) {
-        let x = left - 12 + k * 4,
-          v = y + sin(x * 0.13 + frame * 0.12) * 2 + sin(x * 0.05 - frame * 0.1) * 2
-        points.push(x, v)
-        box(x, v - 1, 4, 1.3, k % 3 ? foam : white)
-        if (k % 3 === 0) box(x, v + 3, 8, 0.75, '#82fff6cc')
-        if (high && k % 6 === 0) ring(x, v - ((k * 13 + frame) % 14), 1.4, foam)
-      }
-      poly(grad(y, 49, '#16dce46e', '#0565b378', '#100e4188'), ...points, left + 500, 277, left - 12, 277)
-    }
-    function tideHud() {
-      const t = tideClock()
-      if (t < -85 || t >= 52) return
-      const col = hero.nacre ? foam : t < 0 ? '#ffcd76' : '#ff8480'
-      box(155, 244, 166, 21, '#060b20ff')
-      label(
-        hero.nacre
-          ? 'Nácar  ·  Marea sin daño'
-          : t < 0
-            ? '¡Sube!  ·  Marea en ' + (-t / 60).toFixed(1).replace('.', ',') + ' s'
-            : '¡Marea alta!',
-        238,
-        257,
-        10,
-        col,
-        serif,
-      )
-      box(155, 263, 166 * (t < 0 ? (85 + t) / 85 : 1 - t / 52), 1, col)
-    }
-    function seaSprite(e) {
-      const crab = e.kind === 'crab',
-        jelly = e.kind === 'jelly',
-        a = e.trait?.color || (crab ? '#ff8356' : '#dc8bff')
-      c.translate(e.x, e.y)
-      c.scale(e.dir, 1)
-      glow(0, -20, 32, a + '62')
-      if (e.inv > 4) glow(0, -20, 30, white)
-      if (crab) {
-        const raise = e.wind ? 10 : e.swing ? 4 : 0
-        for (let d of [-1, 1]) {
-          c.save()
-          c.scale(d, 1)
-          for (let i = 0; i < 3; i++) {
-            const x = 11 + i * 5 + sin(frame * 0.25 + i) * 2
-            line(4, -11, x, -9, 3, '#a1384c')
-            line(x, -9, x + 2, -1, 2, a)
-          }
-          c.translate(18 + (e.swing ? 7 : 0), -16 - raise)
-          line(-12, raise + 6, 0, 0, 4, '#ed502c')
-          poly(dark, -7, 4, -9, -5, -5, -11, 0, -2, 6, -13, 10, -4, 6, 3, -2, 7)
-          poly(a, -5, 2, -6, -6, 0, 0, 6, -9, 7, -4, 4, 2, -2, 5)
-          c.restore()
-        }
-        poly(dark, -14, -13, -10, -22, 0, -25, 11, -22, 14, -13, 9, -5, -8, -5)
-        poly('#ca3644', -12, -14, -6, -22, 9, -20, 12, -13, 7, -8, -7, -8)
-        line(-8, -20, 8, -20, 2, a)
-        box(-6, -16, 13, 4, dark)
-        for (let d of [-1, 1]) gem(3 * d, -14, 1.5, gold)
-      } else if (jelly) {
-        for (let j = -2; j <= 2; j++) {
-          let x = j * 4
-          for (let k = 0; k < 5; k++) {
-            const u = j * 4 + sin(frame * 0.11 + k + j) * 3
-            line(x, -19 + k * 4, u, -15 + k * 4, 1.15, j % 2 ? foam : a)
-            x = u
-          }
-        }
-        oval(0, -22, 14, 12, grad(-34, 23, white, a, '#6215ab'))
-        box(-14, -21, 28, 8, dark)
-        for (let j = -2; j <= 2; j++) gem(j * 5, -20, 2.9, a)
-        oval(0, -25, 5, 3, dark)
-        gem(0, -25, 2, white)
-      } else {
-        const tail = sin(frame * 0.087) * 6
-        poly('#13203f', -5, -25, 6, -25, 4, -11, -6, -6, -10 + tail, 0, -27 + tail, -7, -12, -8)
-        poly(a, -4, -23, 4, -22, 2, -13, -8, -6, -13 + tail, -2, -22 + tail, -6, -11, -7)
-        for (let i = 0; i < 4; i++) line(-4, -21 + i * 3, 4 - i * 2, -20 + i * 3, 0.74, gold)
-        for (let j = 0; j < 4; j++) {
-          const u = -20 - 3 * j + sin(frame * 0.1 + j) * 3
-          poly(j % 2 ? a : '#235885', 0, -43, -8, -45, u, -30 + j * 5, -9, -33 + j * 3, -5, -27)
-        }
-        poly('#0c163a', -8, -34, 6, -34, 8, -28, 3, -20, -6, -22)
-        gem(0, -28, 5, brass)
-        gem(0, -28, 3, a)
-        oval(0, -39, 8, 7, dark)
-        line(1, -39, 6, -39, 1.6, white)
-        poly(gold, -8, -41, -11, -51, -4, -46, 0, -54, 4, -45, 9, -50, 7, -42)
-        gem(0, -44, 2, a)
-        line(-6, -32, 7, -25, 3, a)
-        line(7, -25, 15, -32, 2.4, gold)
-        pearl(16, -33, 4, true)
-        if (e.wind) ring(16, -33, 7 + e.wind * 0.42, a)
-      }
-    }
-
-    function sky() {
-      if (arena.active() && arena.sky()) return
-      if (route?.sea) return seaScenery()
-      const place = mode === 'menu' || mode === 'gift' ? 0 : level
-      const shift = route
-        ? sin(route.camera * 0.002) * 16
-        : mode === 'menu' || mode === 'gift'
-          ? 0
-          : (240 - hero.x) * 0.05
-      function drawLayer(img, k) {
-        c.drawImage(img, -30 + Math.round(shift * k * 2) / 2, 0, 540, 270)
-      }
-      if (place === 1) {
-        drawLayer(coast, 0.3)
-        ocean()
-      } else if (place === 2) {
-        drawLayer(peaks, 0.4)
-        clouds()
-      } else {
-        drawLayer(heavens, 0.2)
-        const mx = 240 + shift * 0.2
-        oval(mx - 5, 83, 39, 39, grad(45, 76, '#2a0b34', '#7e2345'))
-        ring(mx - 5, 83, 39, '#ffbc7b', 0.9)
-        glow(mx + 30, 110, 30, '#ffac49')
-        drawLayer(citadel, 0.55)
-        ravens()
-      }
-      if (!route) {
-        drawLayer(ruins, 1)
-        c.save()
-        c.translate(shift, 0)
-        banner(57, 49, 1)
-        banner(423, 49, -1)
-        for (let x of [40, 440]) {
-          box(x - 2, 177, 4, 47, dark)
-          poly(brass, x - 8, 174, x + 8, 174, x, 183)
-          fire(x, 174, 1.4)
-        }
-        c.restore()
-      } else routeScenery()
-      for (let j = 0; j < 86; j++) {
-        let x = ((j * 83 + tick * 0.17) % 510) - 15,
-          y = 226 - ((j * 37 + tick * (0.16 + 0.07 * (j % 4))) % 205)
-        box(x + sin(y / 16) * 5, y, 0.6 + (j % 2), 1.1, j % 3 ? '#ffc38baf' : '#ff7552')
-      }
-    }
-    function platform(x, y, w) {
-      if (arena.active()) return arena.platform(x, y, w)
-      if (route?.sea) return seaStone(x, y, w)
-      const ground = y === 223
-      box(x, y, w, ground ? 50 : 9, dark)
-      for (let i = 0; i < w; i += 14) {
-        let width = Math.min(w - i, 14)
-        box(x + i, y, width - 0.6, 4, i % 4 ? '#65425a' : '#825468')
-        box(x + i, y, width - 0.5, 0.8, '#ffc586')
-        box(x + i + 1, y + 1, width * 0.6, 0.55, '#ac6771')
-        box(x + i, y + 5, width - 1, 1, '#aa6549')
-      }
-      if (!ground) {
-        for (let d of [9, w - 9]) {
-          poly(dark, x + d - 8, y + 8, x + d + 8, y + 8, x + d, y + 16)
-          gem(x + d, y + 9, 3, brass)
-          gem(x + d, y + 9, 1.6, gold)
-        }
-        return
-      }
-      if (route) {
-        bridge(x, w)
-        return
-      }
-      for (let i = 0; i < 480; i += 24) {
-        box(i, 230, 23, 9, '#301e37')
-        box(i + 3, 231, 17, 1, '#6d3548')
-        gem(i + 12, 235, 3, '#753647')
-        gem(i + 12, 235, 1.5, '#e09364')
-        box(i, 240, 24, 0.7, '#8e4a4b')
-      }
-      for (let i = 0; i < 62; i++) {
-        let u = i * 8 + (i < 30 ? -5 : 5),
-          h = 9 + 11 * sin(i * 7) + 4 * cos(i)
-        box(u, 270 - h, 7, h, '#20142a')
-        poly('#29162c', u - 4, 270 - h, u + 4, 253 - h, u + 10, 270 - h)
-      }
-      for (let x of [5, 17, 73, 407, 463, 475]) {
-        let y = 257 + 5 * sin(x)
-        box(x - 2, y, 4, 270 - y, '#6f3940')
-        box(x - 2, y, 1, 270 - y, '#ce7752')
-        fire(x, y, 0.55)
-      }
-    }
-    // Jointed figures, drawn from the feet up. Joint positions follow each action.
-    function fighter(n, o, scale = 1) {
-      const { x, y, dir, run, vy, dash, wind, slash, style } = o
-      const god = n >= 3,
-        accent = cast[n][1],
-        shade = ['#ab481e', '#58219e', '#037479', '#a30c30', '#144497', '#b65b22'][n]
-      const trim = god || !n ? gold : '#f4d8b7',
-        metal = god || n === 0 ? '#ab5838' : '#655783'
-      const stride = o.step || frame * 0.19,
-        flight = !!vy || n === 5
-      const hit = god ? o.inv : o.hurt,
-        attack = god ? o.cast : slash
-      const push = attack ? Math.min(1, (god ? 12 - o.charge : slash) / 6) : 0
-      const hurt = hit ? hit / 10 : 0
-      const anim = god && id === 1 && spell ? frame : tick
-      const breath = sin(anim * 0.085 + n)
-      const hip = -19 + (dash ? 6 : run && !flight ? Math.abs(sin(stride)) * 2 : 0) + breath * 0.45 + push * 2
-      const lean = (dash ? 11 : wind ? -3 : run ? 4 : 1) + push * 5 - hurt * 7
-      const neck = hip - 12 + (dash ? 4 : 0) + push
-      let wave = sin(anim * 0.15 + n)
-      c.save()
-      c.translate(Math.round(x * 2) / 2, Math.round(y * 2) / 2)
-      c.scale(dir * scale * (n === 0 ? 1.19 : n === 2 ? 0.94 : 1), scale)
-      if (hit > 5) c.filter = 'brightness(1.7)'
-      if (n === 5) {
-        for (let side of [-1, 1]) {
-          c.save()
-          c.translate(0, -29)
-          c.scale(side, 1)
-          c.rotate(0.17 * sin(anim * 0.08))
-          for (let k = 0; k < 8; k++) {
-            let u = 15 + k * 2.4,
-              v = 8 - k * 4
-            poly('#b87f75', 1, 0, 13, -10, u + 1, v, 8, 2)
-            poly('#ffe1ab', 1, 0, 12, -11, u, v - 2, 9, 1)
-            line(9, -4, u, v - 2, 0.65, white)
-          }
-          c.restore()
-        }
-      }
-      // Billowing mantle and a narrow, independently moving scarf
-      let end = -(dash ? 42 : run ? 28 : 20),
-        lift = run || flight || dash ? 12 : 0
-      for (let i = 0; i < 4; i++) {
-        let t = end + i * 3,
-          v = hip + 14 - lift + sin(anim * 0.17 + i) * 3
-        poly(
-          [dark, shade, accent, shade][i],
-          lean - 4,
-          neck - 1,
-          lean + 1,
-          neck + 2,
-          -5,
-          hip + 3,
-          t + 6,
-          v - 3,
-          t,
-          v,
-          t + 3,
-          v - 6,
-          t - 5,
-          v - 3,
-          t * 0.7,
-          v - 9,
-          lean - 8,
-          neck + 4,
-        )
-      }
-      poly(
-        accent,
-        lean,
-        neck,
-        lean - 11,
-        neck + 4,
-        lean - 20,
-        neck + wave * 3 + 2,
-        end - 8,
-        neck + 6 + wave * 5,
-        lean - 19,
-        neck + 6 + wave * 3,
-        lean - 9,
-        neck + 7,
-      )
-      function limb(x1, y1, x2, y2, w, fill, rim) {
-        line(x1, y1, x2, y2, w + 1.6, dark)
-        line(x1, y1, x2, y2, w, fill)
-        line(x1 + 1, y1, x2 + 1, y2, 0.95, rim)
-      }
-      for (let sign of [-1, 1]) {
-        let a = stride + (sign < 0 ? PI : 0),
-          foot = 7 * sign,
-          fy = -1
-        if (run) {
-          foot = sin(a) * 10
-          fy -= Math.max(0, cos(a)) * 7
-        }
-        if (flight) {
-          foot = sign > 0 ? 7 : -9
-          fy = sign > 0 ? -6 : -3
-        }
-        if (dash) {
-          foot = sign * 12
-          fy = -1
-        }
-        if (attack && !flight) foot = sign * 10
-        let knee = foot * 0.48 + 3 + (flight ? 3 : 0),
-          ky = (hip + fy) * 0.5 - 1
-        limb(sign * 2, hip, knee, ky, 5, '#35253f', metal)
-        limb(knee, ky, foot, fy, 3.8, sign > 0 ? metal : '#382238', sign > 0 ? trim : brass)
-        poly(dark, foot - 2, fy - 2, foot + 1, fy - 3, foot + 5, fy, foot + 5, fy + 1, foot - 2, fy + 1)
-        line(foot, fy - 1, foot + 4, fy, 0.9, brass)
-        gem(knee, ky, 2.4, trim)
-        gem(knee, ky, 1.4, metal)
-      }
-      let wide = n === 0 || n === 3 ? 8 : 6
-      // Rear arm
-      limb(lean + 3, neck + 3, lean + 8, neck + 7, 4, metal, trim)
-      limb(lean + 8, neck + 7, lean + 10, neck + 4, 3, shade, accent)
-      poly(dark, lean - wide, neck - 1, lean + wide, neck, 6, hip, -6, hip)
-      poly(metal, lean - wide + 1, neck, lean + wide, neck + 1, 4, hip - 3, 0, hip - 1, -3, hip - 6)
-      poly(
-        '#3b2338',
-        lean - wide + 1,
-        neck + 1,
-        lean,
-        neck + 5,
-        lean + wide,
-        neck + 1,
-        3,
-        hip - 4,
-        -3,
-        hip - 4,
-      )
-      for (let j = 0; j < 3; j++) {
-        let t = neck + 3 + j * 3
-        poly(j === 0 ? trim : brass, lean - 5 + j, t, lean + 1, t + 2, lean + 6 - j, t, lean + 1, t + 3.3)
-      }
-      poly(shade, -6, hip - 2, 5, hip - 2, 8, hip + 6, 3, hip + 4, 0, hip + 8, -7, hip + 3, -11, hip + 6)
-      line(-5, hip - 1, 5, hip - 1, 1.8, trim)
-      gem(1, hip, 2, accent)
-      line(1, hip + 2, 0, hip + 7, 1, gold)
-      // Profile, hair and crest
-      c.save()
-      c.translate(lean, neck)
-      let hair = [brass, '#eae2ff', '#ffbf79', '#f33437', '#98fbea', white][n]
-      if (n === 5 || n === 1 || n === 4) {
-        for (let j = 0; j < 4; j++)
-          poly(
-            j % 2 ? hair : '#9889ac',
-            2,
-            -10 + j * 2,
-            -4,
-            -11 + j * 2,
-            -10,
-            -6 + j * 2,
-            -16 + wave * 3,
-            -7 + j * 3,
-            -11,
-            -4 + j * 3,
-            0,
-            -1,
-          )
-      }
-      poly(dark, -5, -8, 0, -12, 5, -10, 6, -5, 7, -4, 5, -3, 4, 0, -4, 0)
-      poly('#c47657', 1, -8, 5, -8, 5, -5, 6.5, -4, 5, -4, 4, -1, 1, -2)
-      poly('#ffe1a4', 3, -6, 5, -6, 6, -4, 4, -4, 4, -2, 3, -2)
-      if (n === 3) {
-        poly('#86142e', 2, -10, 2, -16, -4, -18, -11, -15, -15, -7, -13, 1, -19, 7, -9, 4, -8, -7, -2, -12)
-        poly('#ff443c', 2, -13, 2, -17, -5, -19, -13, -15, -16, -9, -11, -13, -4, -14)
-      }
-      if (n === 2) {
-        poly(
-          accent,
-          -4,
-          -4,
-          -10,
-          -14,
-          -5,
-          -11,
-          -6,
-          -18 + wave * 3,
-          0,
-          -13,
-          2,
-          -18 + wave,
-          5,
-          -10,
-          7,
-          -11,
-          4,
-          -6,
-        )
-        poly(white, -3, -6, -4, -13, 1, -10, 3, -14, 4, -7)
-      }
-      if (n === 3 || n === 0) {
-        poly(brass, -5, -1, -6, -9, -2, -12, 4, -11, 6, -7, 3, -6, 4, -1, 1, -3, -1, -6, -1, -1)
-        poly(trim, -5, -7, -3, -11, 2, -12, 5, -9, -1, -9, -4, -3)
-        box(1, -6, 5, 4, dark)
-        line(6, -7, 5, -2, 1.2, trim)
-      } else {
-        poly(hair, -6, -4, -5, -11, -1, -13, 5, -11, 6, -8, 2, -9, -1, -6, -2, -2)
-        if (n === 4 || n === 5) poly(hair, -2, -4, 2, -2, 5, -3, 3, 3, 1, 1, -1, 4)
-      }
-      if (n === 5) {
-        for (let j = 0; j < 7; j++) {
-          let t = j * 0.36 - 1.08
-          line(0, -6, 16 * sin(t), -6 - 16 * cos(t), 1, gold)
-          gem(16 * sin(t), -6 - 16 * cos(t), 1, white)
-        }
-      }
-      if (n === 4) {
-        for (let j = 0; j < 3; j++)
-          poly(accent, -4, -1 - j * 2, -11, -1 - j * 4, -14, -5 - j * 4, -7, -4 - j * 2)
-      }
-      if (n === 1 || n === 4 || n === 5) {
-        poly(trim, -3, -6, -10, -15, -4, -12, 0, -8, 4, -10, 6, -15, 6, -8, 2, -6)
-        gem(2, -8, 1.6, accent)
-      }
-      box(1, -6, 4, 1.5, dark)
-      box(3, -6, 2, 1, white)
-      poly(shade, -6, -2, 5, 0, 3, 3, -5, 3, -8, 1)
-      line(-5, -1, 4, 1, 1.3, accent)
-      c.restore()
-      // Leading arm follows the windup, strike and recovery.
-      let ax = lean - 5,
-        ay = neck + 3
-      let elbow = wind ? -12 : ax - 2 + push * 11,
-        ey = ay + 6 - push * 4
-      let fist = wind ? -10 : elbow + 4 + push * 6,
-        fy = wind ? neck - 4 : ey + 4 - push * (style === 1 ? 10 : 4)
-      if (run && !attack && !wind) {
-        elbow += cos(stride) * 5
-        fist = elbow + 5
-        fy = ey - 2
-      }
-      const casting = spell && spell.age < 16 && o === hero && !attack
-      if (casting) {
-        elbow = 7
-        ey = neck - 2
-        fist = 12
-        fy = neck - 11
-      }
-      limb(ax, ay, elbow, ey, 4.7, '#6f3a43', brass)
-      limb(elbow, ey, fist, fy, n === 0 ? 6 : 4, metal, trim)
-      gem(fist, fy, n === 0 ? 4 : 2.8, shade)
-      gem(fist, fy, 1.7, accent)
-      poly(dark, ax - 6, ay + 3, ax - 4, ay - 4, ax, ay - 6, ax + 5, ay - 3, ax + 4, ay + 3, ax, ay + 5)
-      poly(metal, ax - 5, ay + 2, ax - 3, ay - 3, ax, ay - 5, ax + 4, ay - 2, ax + 3, ay + 2, ax, ay + 4)
-      line(ax - 5, ay + 2, ax - 2, ay - 3, 1.1, trim)
-      line(ax - 2, ay - 3, ax + 3, ay - 2, 1.2, trim)
-      gem(ax, ay, 2, accent)
-      gem(ax, ay, 0.8, white)
-      line(ax - 4, ay + 2, ax, ay + 4, 0.7, trim)
-      line(ax, ay + 4, ax + 3, ay + 2, 0.65, brass)
-      if (casting) {
-        glow(fist, fy, 15, accent)
-        ring(fist, fy, 6, white)
-      }
-      if (n === 0) {
-        poly(
-          brass,
-          ax - 8,
-          ay + 1,
-          ax - 8,
-          ay - 7,
-          ax - 3,
-          ay - 5,
-          ax + 1,
-          ay - 8,
-          ax + 6,
-          ay - 3,
-          ax + 4,
-          ay,
-          ax - 1,
-          ay - 2,
-        )
-        line(ax - 7, ay - 6, ax - 4, ay - 4, 1.3, trim)
-        ring(fist, fy, 4, trim, 1.2)
-      }
-      if (wind || attack || n === 2 || casting) {
-        glow(fist, fy, wind ? 16 : 9, accent + 'ad')
-        gem(fist, fy, wind ? 4 : 2, white)
-      }
-      c.restore()
-    }
-    function strike(o, color, radius, phase, style) {
-      if (arena.active()) return arena.strike(o, color, radius, phase, style)
-      const t = 1 - phase / 11
-      c.save()
-      c.translate(o.x, o.y - 21)
-      c.scale(o.dir, style === 1 ? -1 : 1)
-      c.rotate(style === 2 ? -0.25 : 0)
-      let a = -1.85 + t * 2.65,
-        b = Math.min(1.9, 0.58 + t * 3.6)
-      function ribbon(r, w, color) {
-        let points = []
-        for (let i = 0; i <= 36; i++) {
-          let q = i / 36,
-            angle = a + (b - a) * q
-          points.push(cos(angle) * r, sin(angle) * r * 0.52)
-        }
-        for (let i = 36; i >= 0; i--) {
-          let q = i / 36,
-            angle = a + (b - a) * q,
-            rr = r - w * sin(q * PI)
-          points.push(cos(angle) * rr, sin(angle) * rr * 0.52)
-        }
-        poly(color, ...points)
-      }
-      c.globalAlpha = Math.min(1, phase / 5)
-      ribbon(radius, 23, color + '66')
-      ribbon(radius, 10, color)
-      ribbon(radius - 1, 3.5, white)
-      ribbon(radius + 4, 1.2, color)
-      ribbon(radius - 17, 1.5, white)
-      glow(radius * 0.88, 0, 22, color + '88')
-      c.restore()
-    }
-    function powerHud() {
-      const a = cast[id][1],
-        ready = !cooldown && !hero.chargeHits,
-        live = !!spell
-      const ratio = live ? 1 - spell.age / powerDuration() : 1 - cooldown / powerTime()
-      const text = live
-        ? 'Activo'
-        : ready
-          ? 'Poder'
-          : cooldown
-            ? Math.ceil(cooldown / 60) + ' s'
-            : hero.chargeHits + ' J'
-      if (powerButton.textContent !== text) powerButton.textContent = text
-      const col = live ? white : ready ? a : '#d7bda5'
-      poly('#080619ed', 7, 243, 120, 243, 128, 255, 120, 266, 7, 266)
-      line(22, 243, 119, 243, 0.6, brass)
-      line(22, 265, 119, 265, 0.6, brass)
-      if (ready || live) glow(20, 254, 19, a + 'a8')
-      gem(20, 254, 10, col)
-      gem(20, 254, 8, dark)
-      label('L', 20, 258, 11, col, serif)
-      if (arena.active() && mode === 'play') label(powers[id].name, 76, 254, 8, col, serif)
-      else label(powers[id].name, 67, 254, 9.5, col, serif)
-      if (!ready && !live) label(text, 111, 254, 7, white)
-      box(35, 258, 80, 2, '#48314e')
-      box(35, 258, 80 * ratio, 2, a)
-      gem(35 + 80 * ratio, 259, 1.6, white)
-      if (route && !live && hero.chargeHits) {
-        for (let i = 0; i < 3; i++) gem(69 + i * 6, 263, 1.3, i < 3 - hero.chargeHits ? gold : '#846060')
-      }
-    }
-    function dial(x, y, r, time) {
-      c.save()
-      c.translate(x, y)
-      c.scale(r / 52, r / 52)
-      glow(0, 0, 85, '#972bffd0')
-      oval(0, 0, 52, 52, '#170b46af')
-      for (let radius of [18, 31, 43, 50, 52]) ring(0, 0, radius, '#f1cbff', radius === 50 ? 1.2 : 0.5)
-      for (let i = 0; i < 60; i++) {
-        c.save()
-        c.rotate((i * PI) / 30)
-        line(0, -49, 0, i % 5 ? -46 : -43, i % 5 ? 0.6 : 1.6, i % 5 ? '#b18fff' : gold)
-        if (i % 5 === 0) gem(0, -52, 2.4, gold)
-        c.restore()
-      }
-      const numerals = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI']
-      for (let i = 0; i < 12; i++) {
-        let angle = (i * PI) / 6
-        label(numerals[i], 37 * sin(angle), 2.6 - 37 * cos(angle), 7, white, serif)
-        c.save()
-        c.rotate(angle + time * 0.018)
-        poly('#e3abff66', 0, -30, -4, -15, 0, -6, 4, -15)
-        gem(0, -16, 1.5, white)
-        c.restore()
-      }
-      for (let [ang, length] of [
-        [-time * 0.052, 39],
-        [-2 - time * 0.008, 25],
-      ]) {
-        c.save()
-        c.rotate(ang)
-        poly(gold, 0, -length, -2.1, -13, 0, 7, 2.1, -13)
-        line(0, 0, 0, -length, 1, white)
-        c.restore()
-      }
-      gem(0, 0, 4, gold)
-      gem(0, 0, 2, white)
-      c.restore()
-    }
-    function phoenix(x, y, dir, age, scale) {
-      c.save()
-      c.translate(x, y)
-      c.scale(dir * scale, scale)
-      glow(0, 0, 48, '#38ffecbb')
-      for (let d of [-1, 1]) {
-        c.save()
-        c.scale(1, d)
-        for (let j = 0; j < 9; j++) {
-          let tip = -48 + j * 6.8 + sin(age * 0.27 + j * 0.3) * 4,
-            h = 10 + j * 3.1 + sin(age * 0.27) * 7
-          poly('#06aabb', 6, 0, -8, 0, tip - 7, h - 4, tip + 2, h - 9, tip, h, -3, 10)
-          poly('#54fff1', 0, 2, tip - 4, h - 4, tip + 3, h - 10, tip, h - 2, 2, 8)
-          line(1, 3, tip + 1, h - 6, 0.8, '#e1fff9')
-        }
-        poly('#dffffb', -18, 1, 0, 9, 10, 26, 10, 12, 8, 4, 0, 0)
-        poly('#078697', -20, 1, -1, 7, 6, 16, 6, 8, 3, 4)
-        c.restore()
-      }
-      poly('#affff9', -44, 0, -17, -4, 4, -5, 13, -8, 21, -4, 25, 0, 13, -1, 4, 4, -15, 3)
-      poly(white, -22, 0, 13, -6, 22, -3, 13, -3, 0, 2)
-      line(12, -5, 16, -4, 1.4, dark)
-      c.restore()
-    }
-    function spellArt(front) {
-      if (!spell) return
-      if (arena.active()) return arena.magic(front)
-      const s = spell,
-        t = s.age,
-        a = cast[id][1],
-        h = hero
-      c.save()
-      c.globalAlpha = Math.min(1, (powerDuration() - t) / 13, endTime ? endTime / 34 : 1)
-      if (!front) {
-        if (id === 1) {
-          box((route?.camera || 0) - 10, -60, 500, 284, '#16093888')
-          dial(s.foe.x, s.foe.y - 48, Math.min(58, 8 + t * 4), t)
-          for (let j = 0; j < 25; j++)
-            gem(s.foe.x + sin(j * 3) * 72, s.foe.y - ((j * 29 + t * 0.46) % 134), 1.2, a)
-        }
-        if (id === 0 && t < 65) {
-          c.save()
-          c.translate(0, s.base - 223)
-          let rise = Math.max(0, Math.min(1, (t - 13) / 8, (65 - t) / 19))
-          glow(s.target, 210, 90, '#ff760692')
-          oval(s.target, 221, 62, 2.5, gold)
-          for (let j = -3; j <= 3; j++) {
-            let x = s.target + j * 13,
-              y = 223 - (105 - Math.abs(j) * 19 + sin(j * 8) * 7) * rise,
-              u = x + j * 6
-            poly('#712839', x - 11, 223, u - 6, y + 14 * rise, u, y, u + 11, y + 17 * rise, x + 9, 223)
-            poly('#d95722', x - 8, 223, u - 6, y + 14 * rise, u, y, x, 223)
-            poly('#ffb842', x - 9, 223, u - 6, y + 14 * rise, u, y, u - 4, y + 17 * rise)
-            poly('#ffe89b', x + 5, 223, u, y, u + 4, y + 7 * rise)
-            if (rise > 0.1) gem(u, y - 7, 1.5, white)
-          }
-          c.restore()
-        }
-        if (id === 2 && t < 55) {
-          s.trail.forEach(([x, y], j) => {
-            oval(x, y, 10 - j * 0.5, 5 - j * 0.25, '#30f5f659')
-            gem(x, y + sin(j + t) * 9, 1.3, white)
-          })
-          phoenix(s.x, s.y, s.dir, t, Math.min(1, t / 10))
-        }
-      } else {
-        if (id === 0) {
-          ring(h.x, h.y - 21, 28, a, 1.4)
-          ring(h.x, h.y - 21, 30, gold, 0.5)
-          for (let j = 0; j < 8; j++) {
-            let u = (j * PI) / 4 + t * 0.04
-            gem(h.x + 28 * cos(u), h.y - 21 + 28 * sin(u), 2.6, gold)
-          }
-        }
-        if (id === 2 && t >= 54) {
-          let r = (t - 53) * 2.1
-          ring(s.x, s.y, r, a, 2)
-          ring(s.x, s.y, r * 0.7, white, 0.7)
-          glow(s.x, s.y, 48, '#29f7eb7a')
-        }
-        if (t < 18) ring(h.x, h.y - 22, t * 1.9 + 5, a, 1)
-      }
-      c.restore()
-    }
-    function rule(x, y, r) {
-      for (let d of [-1, 1]) {
-        line(x + d * 5, y, x + d * r, y, 0.55, brass)
-        gem(x + d * r, y, 1.3, gold)
-      }
-      gem(x, y, 3.3, brass)
-      gem(x, y, 1.7, gold)
-    }
-    function title(s, y, size) {
-      label(s, 240, y + 2, size, dark, temple)
-      label(s, 240, y + 0.8, size, brass, temple)
-      label(s, 240, y, size, grad(y - size, size, white, white, '#ffcf88'), temple)
-    }
-    function menu() {
-      box(0, 0, 480, 270, grad(0, 270, '#060415dc', '#250d2196', '#090514b0', '#070411eb'))
-      label('E L   A S A L T O   A L   O L I M P O', 240, 18, 8, gold, serif)
-      title('TITANOMAQUIA', 55, 36)
-      rule(240, 63, 92)
-      label(
-        practice ? 'PRÁCTICA  ·  NIVEL II  ·  ELIGE TU TITÁN' : 'ELIGE TU TITÁN   ·   UNA SOLA VIDA',
-        240,
-        79,
-        10,
-        practice ? '#7efcff' : white,
-        serif,
-      )
-      for (let i = 0; i < 3; i++) {
-        let x = 100 + i * 140,
-          a = cast[i][1],
-          active = i === focus,
-          edge = active ? gold : '#a06c54'
-        for (let k = 0; k < 2; k++) {
-          let w = 61 - k,
-            y = 99 + k
-          poly(
-            k ? '#0c091bf2' : edge,
-            x - w,
-            y,
-            x - 26,
-            y,
-            x - 17,
-            y - 5,
-            x - 8,
-            y - 5,
-            x,
-            y - 11,
-            x + 8,
-            y - 5,
-            x + 17,
-            y - 5,
-            x + 26,
-            y,
-            x + w,
-            y,
-            x + w,
-            220 - k,
-            x + w - 8,
-            228 - k,
-            x - w + 8,
-            228 - k,
-            x - w,
-            220 - k,
-          )
-        }
-        glow(x, 150, 60, a + (active ? '88' : '4c'))
-        for (let r of [33, 36, 44]) ring(x, 147, r, a + '54')
-        for (let j = 0; j < 20; j++) gem(x + 36 * cos((j * PI) / 10), 147 + 36 * sin((j * PI) / 10), 1, a)
-        for (let d of [-1, 1]) {
-          line(x + 56 * d, 105, x + 56 * d, 218, 0.4, brass)
-          gem(x + 56 * d, 112, 2, edge)
-          gem(x + 56 * d, 209, 2, edge)
-        }
-        gem(x, 98, 3, edge)
-        label(['I', 'II', 'III'][i], x - 44, 114, 10, edge, serif)
-        if (mode === 'menu') {
-          if (i === 1) arena.clock(x, 147, 36, tick)
-          if (i === 2) arena.phoenix(x - 10, 122, 1, tick, 0.98)
-          if (i === 0) {
-            for (let k = -2; k <= 2; k++) {
-              const u = x + k * 16,
-                v = 118 + Math.abs(k) * 10 + sin(tick * 0.05 + k) * 4
-              gem(u, v + 12, 12, brass)
-              gem(u, v + 12, 9, '#592942')
-              poly(gold, u - 10, v + 12, u, v - 4, u, v + 10)
-            }
-          }
-          oval(x, 183, 34, 2, dark)
-          arena.fighter(i, { x: x + 4, y: 183, dir: 1, step: 0 }, 1.66)
-          label(cast[i][0], x, 202, 15, white, serif)
-          label(powers[i].name, x, 216, 9.5, a, serif)
-        }
-      }
-      rule(240, 237, 170)
-      label(powers[focus].hint, 147, 250, 9.5, white, serif)
-      const routeHint =
-        sharedSeed() === undefined
-          ? 'Nueva ruta en cada intento'
-          : 'Semilla ' + location.hash.slice(1).toUpperCase()
-      label(routeHint + '   ·   1, 2, 3 o toca una carta', 147, 263, 8, gold, serif)
-      box(278, 242, 164, 23, practice ? '#7efcff' : brass)
-      box(279, 243, 162, 21, '#0e132d')
-      label(
-        practice ? 'T   ·   Volver a campaña' : 'T   ·   Practicar nivel II',
-        360,
-        257,
-        10,
-        practice ? '#80fffa' : gold,
-        serif,
-      )
-    }
-    // The distant skyline, colonnades and foreground use different scroll speeds.
-    function routeScenery() {
-      const scroll = route.camera
-      const section = hero.x < 810 ? 0 : hero.x < 1610 ? 1 : 2
-      box(
-        -6,
-        -6,
-        492,
-        277,
-        grad(0, 218, '#050a27a8', ['#31153038', '#16324899', '#6d183522'][section], '#150e2be6'),
-      )
-      if (section === 1) {
-        // Limestone vaults and luminous mineral seams.
-        for (let i = 0; i < 42; i++) {
-          let x = ((i * 41 - scroll * 0.3 + 1280) % 640) - 60,
-            y = 22 + sin(i * 8) * 14
-          poly('#171329', x - 24, 0, x + 19, 0, x + 11, y, x - 5, y * 2.85)
-          poly('#28334a', x + 9, y, x - 5, y * 2.85, x + 14, y * 0.69)
-          if (i % 3 === 0) gem(x - 3, y * 2.05, 3, '#51ecca')
-        }
-        box(-8, 110, 500, 118, grad(110, 118, '#06787a00', '#0a5454bd', '#091e37'))
-      }
-      if (section === 2) {
-        for (let i = 0; i < 13; i++) {
-          let x = i * 141 - scroll * 0.58 - 17
-          if (x < -50 || x > 530) continue
-          box(x, 62, 29, 144, '#31172a')
-          box(x - 4, 56, 37, 8, '#251327')
-          glow(x + 13, 57, 38, '#ff401e99')
-          for (let d of [4, 13, 22]) box(x + d, 74, 3, 117, grad(74, 117, '#f1452b', '#ffa654', '#921831'))
-          fire(x + 14, 58, 1.65)
-        }
-      }
-      for (let j = 0; j < 12; j++) {
-        let x = j * 232 - scroll * 0.54 - 12
-        if (x < -260 || x > 500) continue
-        c.save()
-        c.translate(x, 0)
-        poly('#160e24', -22, 0, 254, 0, 254, 55, 216, 61, 187, 30, 116, 7, 48, 30, 16, 61, -22, 66)
-        for (let i = 0; i < 3; i++) {
-          c.beginPath()
-          c.arc(116, 131, 123 + i * 4, PI, 2 * PI)
-          c.lineWidth = i === 1 ? 4 : 1
-          c.strokeStyle = i === 1 ? '#170f25' : '#61334c'
-          c.stroke()
-        }
-        for (let i = 0; i < 40; i++) {
-          let t = i / 40,
-            u = t * 232,
-            v = 32 + 48 * sin(t * PI)
-          line(u, v, u + 6, v + 3.8 * cos(t * PI), 1.6, dark)
-          if (i % 2 === 0) box(u, v, 2, 0.55, '#ac6252')
-        }
-        pillar(-9, 27, 22)
-        banner(-7, 48, 1)
-        if (j % 2) {
-          line(116, 80, 116, 97, 1, dark)
-          glow(116, 96, 18, '#ffb54288')
-          gem(116, 96, 5, brass)
-          gem(116, 96, 3, gold)
-        }
-        c.restore()
-      }
-      for (let j = 0; j < 22; j++) {
-        let x = j * 132 - scroll * 0.83
-        if (x < -135 || x > 480) continue
-        const base = 195 + sin(j * 3) * 6
-        box(x, base, 133, 35, '#171026')
-        for (let i = 0; i < 6; i++) box(x + i * 22, base - 7, 13, 9, '#171026')
-        if (j % 2) {
-          box(x - 3, base - 27, 6, 36, dark)
-          poly(brass, x - 8, base - 31, x + 8, base - 31, x, base - 23)
-          fire(x, base - 31, 1.3)
-        }
-      }
-      box(-6, 185, 492, 48, grad(185, 48, '#150c2200', '#251021', '#d13922'))
-    }
-    function bridge(x, w) {
-      for (let i = 0; i < w - 19; i += 20) {
-        box(x + i, 230, 19, 10, '#482338')
-        box(x + i, 242, 19, 24, '#2d1731')
-        box(x + i, 230, 18, 1, '#975044')
-        gem(x + i + 9, 235, 2.4, brass)
-      }
-      for (let d of [x + 2, x + w - 5]) {
-        box(d, 226, 3, 44, brass)
-        box(d, 226, 1, 44, gold)
-      }
-    }
-    function drawRoute() {
-      if (route.sea) return seaRoute()
-      let left = route.camera
-      box(left - 8, 233, 497, 38, grad(233, 38, '#ffff94', '#ff851e', '#db3516', '#590c25'))
-      for (let i = 0; i < 88; i++) {
-        let x = left - 10 + i * 6,
-          y = 232 + sin(x * 0.14 + tick * 0.07) * 1.6
-        box(x, y, 7, 3, '#ffdf59')
-        if (i % 3 === 0) box(x + sin(tick * 0.04) * 8, 240 + sin(x) * 4, 9, 1, '#ffda56')
-        if (i % 9 === 0) box(x, 234 - ((tick * 0.45 + i * 17) % 30), 1, 2, gold)
-      }
-      // A fire-lit threshold with three sockets, one per guardian.
-      if (left > 1840) {
-        c.save()
-        c.translate(gateX, 223)
-        let open = !remaining().length
-        const aura = open ? '#54ffdb' : '#ff543b'
-        glow(0, -45, 90, aura + '99')
-        oval(0, -60, 46, 46, dark)
-        box(-46, -60, 92, 60, dark)
-        for (let i = 0; i < 14; i++) {
-          let a = PI + (i * PI) / 13
-          gem(45 * cos(a), -60 + 45 * sin(a), 6, brass)
-        }
-        oval(0, -59, 35, 36, open ? '#146572' : '#462031')
-        box(-35, -60, 70, 60, grad(-60, 60, open ? '#146572' : '#462031', open ? '#51eace' : '#1a1125'))
-        for (let d of [-1, 1]) {
-          box(d * 42 - 6, -63, 12, 63, '#32192b')
-          box(d * 42, -63, 1.3, 63, gold)
-          for (let i = 0; i < 3; i++) box(d * 42 - 9, -68 + i * 4, 18, 2, brass)
-          fire(d * 42, -68, 1.4)
-        }
-        if (!open) for (let i = -3; i <= 3; i++) box(i * 9, -83, 3, 83, dark)
-        else for (let j = 0; j < 26; j++) gem(sin(j * 8) * 31, -(tick * 0.6 + j * 7) % 74, 1.3, white)
-        route.guards.forEach((g, i) => {
-          gem(i * 19 - 19, -60, 8, dark)
-          gem(i * 19 - 19, -60, 6, g.hp ? '#743548' : gold)
-          if (!g.hp) gem(i * 19 - 19, -60, 3, white)
-        })
-        label('ARES', 0, -109, 12, gold, serif)
-        c.restore()
-      }
-    }
-    function drawItems() {
-      for (const chest of route.chests) {
-        let { x, y, open, type } = chest
-        if (x < route.camera - 25 || x > route.camera + 505 || (type === 'secret' && route.hidden)) continue
-        let color = type === 'secret' ? '#86ffeb' : gold
-        c.save()
-        c.translate(x, y)
-        if (!open) {
-          glow(0, -7, 26, color + '79')
-          gem(0, -25 + sin(tick * 0.09) * 2, 2.8, color)
-        }
-        box(-12, -11, 24, 11, dark)
-        box(-11, -9, 22, 8, open ? '#5c323d' : '#bb4836')
-        box(-11, -11, 22, 1.3, color)
-        for (let d of [-7, 6]) box(d, -11, 2, 10, brass)
-        if (!open) {
-          poly('#892938', -11, -12, -9, -17, 9, -17, 11, -12)
-          box(-9, -17, 18, 1, color)
-          for (let d of [-7, 6]) box(d, -16, 2, 4, color)
-          gem(0, -9, 3.8, color)
-          gem(0, -9, 1.6, dark)
-        } else box(-11, -14, 22, 3, '#623939')
-        c.restore()
-      }
-      if (route.hidden) {
-        glow(962, 101, 17, '#5cfde590')
-        ring(962, 101, 10, '#6be8ca', 1)
-        gem(962, 101, 6, '#50e2c9')
-        gem(962, 101, 4, dark)
-        line(963, 95, 960, 102, 1, white)
-        line(960, 102, 964, 101, 1, white)
-        line(964, 101, 961, 108, 1, white)
-        if (Math.abs(hero.x - 962) < 75 && hero.y < 152) label('Golpea el sello', 962, 81, 8, white, serif)
-      }
-    }
-    function drawEnemies() {
-      for (let e of route.enemies) {
-        if (!e.hp || e.x < route.camera - 58 || e.x > route.camera + 538) continue
-        let { x, y, kind, wind } = e,
-          guard = kind === 'guard' || kind === 'nereid',
-          wing = kind === 'wing'
-        const color = route.sea ? e.trait?.color || foam : guard ? '#ff9b38' : wing ? '#fd83ff' : '#78ffe1'
-        let top = y - (guard ? 54 : wing ? 40 : 43)
-        c.save()
-        if (route.sea) seaSprite(e)
-        else if (wing) {
-          c.translate(x, y - 17)
-          const flap = sin(frame * 0.24) * 12
-          glow(0, 0, 23, '#f038ff88')
-          for (let d of [-1, 1]) {
-            c.save()
-            c.scale(d, 1)
-            poly(dark, 2, -3, 15, -9, 26, flap - 8, 20, flap + 3, 17, flap - 2, 12, 7, 9, 2, 4, 8)
-            poly('#a349ba', 5, -3, 14, -7, 24, flap - 6, 16, flap, 10, 3)
-            line(4, -2, 15, -8, 1, color)
-            c.restore()
-          }
-          gem(0, 0, 9, dark)
-          gem(0, 0, 6, color)
-          gem(0, 0, 4, e.inv ? white : '#5d297c')
-          oval(0, 0, 3, 1.6, white)
-        } else {
-          oval(x, y, 16, 2, '#0c091bc0')
-          if (guard) {
-            glow(x, y - 20, 34, e.trait.color + '99')
-            fighter(
-              3,
-              { ...e, cast: e.swing > 0, charge: 12 - e.swing, run: e.run && !wind && !e.swing },
-              0.93,
-            )
-            c.save()
-            c.translate(x + e.dir * (e.swing ? 11 : 6), y - 17)
-            c.scale(e.dir, 1)
-            poly(dark, -7, -9, 3, -12, 10, -8, 8, 4, 0, 12, -7, 4)
-            poly(gold, -6, -8, 3, -11, 9, -7, 7, 3, 0, 10, -6, 3)
-            poly('#792637', -5, -7, 3, -9, 8, -6, 6, 2, 0, 8, -5, 2)
-            gem(1, -1, 4, e.trait.color)
-            gem(1, -1, 2.4, white)
-            c.restore()
-          } else {
-            c.save()
-            c.translate(x, y)
-            c.scale(e.dir, 1)
-            let sway = sin(frame * 0.09 + x * 0.03) * 2
-            c.translate(e.swing ? 6 : 0, sway - 2)
-            glow(0, -16, 22, '#43ffd344')
-            for (let j = 0; j < 4; j++) {
-              let u = -14 + j * 6
-              poly(
-                j % 2 ? '#203455' : '#10213b',
-                -5,
-                -24,
-                7,
-                -24,
-                u + 4,
-                -5,
-                u - 3,
-                -2 + sin(frame * 0.16 + j) * 3,
-                u,
-                -14,
-              )
-            }
-            poly('#28576b', -15, -14, -8, -32, 0, -38, 8, -32, 10, -20, 1, -17, -7, -21)
-            poly(dark, -7, -25, 0, -34, 6, -31, 9, -23, 1, -19)
-            line(-7, -27, 0, -36, 1.3, '#9bffe7')
-            box(-1, -27, 3, 2, '#90fff0')
-            box(5, -27, 2, 2, white)
-            let handX = e.swing ? 17 : 11
-            line(-6, -19, -1, -12, 4, '#10213b')
-            line(-1, -12, handX, -18, 3, '#568595')
-            gem(handX, -18, 3, e.inv ? white : '#5effe0')
-            c.restore()
-          }
-          if (e.swing) strike(e, color, guard ? 63 : 46, e.swing, 0)
-        }
-        c.restore()
-        if (e.kind === 'nereid') {
-          if (y > 126) {
-            box(x - 24, top - 29, 48, 10, dark)
-            label(e.trait.name, x, top - 22, 7, e.trait.color)
-          }
-          if (!wind) pearl(x, top - 10, 4, true)
-        } else if (guard) {
-          const bar = e.pulse || 0
-          box(x - 16, top - 29, 32, 10, dark)
-          label(e.trait.name, x, top - 22, 7, e.trait.color)
-          box(x - 15, top - 20, (30 * bar) / 96, 1.3, e.trait.color)
-        }
-        if (wind) {
-          glow(x, y - 18, 24, '#ff493cba')
-          gem(x, top - 12, 6, '#d33a2e')
-          label('!', x, top - 9, 9, white)
-        } else if (guard && !route.sea) {
-          const u = top - 11 + 2 * sin(tick * 0.07)
-          glow(x, u, 14, '#ffc540a8')
-          gem(x, u, 6, gold)
-          gem(x, u, 4, '#84291f')
-          gem(x, u, 2, white)
-        }
-        if (e.hp < e.max || guard) {
-          box(x - 15, top - 1, 30, 4, dark)
-          box(x - 14, top, (28 * e.hp) / e.max, 2, color)
-        }
-      }
-    }
-    function routeHud() {
-      const r = route
-      const live = remaining()
-      label((r.sea ? 'PERLAS   ' : 'SELLOS   ') + (3 - live.length) + ' / 3', 333, 17, 10, white, serif)
-      r.guards.forEach((g, i) => {
-        let x = 395 + i * 26
-        if (r.sea) return pearl(x, 15, 6, !g.hp)
-        gem(x, 15, 7, g.hp ? brass : gold)
-        gem(x, 15, 5, g.hp ? dark : '#ff873d')
-        if (!g.hp) gem(x, 15, 3, white)
-      })
-      const zone = r.sea
-        ? hero.x < 810
-          ? 'ROMPEOLAS'
-          : hero.x < 1610
-            ? 'CIUDAD HUNDIDA'
-            : 'EL PALACIO'
-        : hero.x < 810
-          ? 'EL TÁRTARO'
-          : hero.x < 1610
-            ? 'LAS CATACUMBAS'
-            : 'LA FORJA DE ARES'
-      label(zone, 238, 257, 10, gold, serif)
-      const map = (x) => 325 + (x * 135) / worldWidth
-      line(325, 254, 460, 254, 1, brass)
-      if (r.shrine) gem(map(r.shrine), 254, 3, foam)
-      for (const f of r.forks) if (!f.used) coin(map(f.x), 254, 3)
-      for (let g of r.guards) if (g.hp) gem(map(g.x), 254, 3.6, gold)
-      gem(map(gateX), 254, 4, live.length ? '#ff6e52' : '#70ffcf')
-      gem(map(hero.x), 254, 5, white)
-      gem(map(hero.x), 254, 3, cast[id][1])
-      let target = live.reduce(
-        (best, e) => (!best || Math.abs(e.x - hero.x) < Math.abs(best.x - hero.x) ? e : best),
-        null,
-      )
-      const dest = target ? target.x : gateX
-      if (dest < r.camera || dest > r.camera + 480) {
-        let d = dest < r.camera ? -1 : 1,
-          x = 240 + d * 223
-        poly(gold, x + d * 7, 122, x - d * 4, 116, x - d * 4, 128)
-      }
-      if (r.timer || !frame) {
-        let width = 10 + r.notice.length * 5
-        const y = hero.y < 111 ? (r.sea ? 170 : 202) : 36
-        box(240 - width / 2, y, width, 16, '#0e071be6')
-        label(r.notice, 240, y + 11, 9.5, white, serif)
-      }
-    }
-    function hud() {
-      box(0, 0, 480, 51, grad(0, 51, '#090618fb', '#0a071abf', '#130f2000'))
-      for (let [o, n, d] of [
-        [hero, id, 1],
-        [boss, 3 + level, -1],
-      ]) {
-        if (route && d < 0) continue
-        let col = chamber && d < 0 ? chamber.champion.color : cast[n][1],
-          x = d > 0 ? 0 : 480
-        c.save()
-        c.translate(x, 0)
-        c.scale(d, 1)
-        poly(brass, 23, 17, 204, 17, 195, 26, 23, 26)
-        poly(ink, 23, 18, 202, 18, 194, 25, 23, 25)
-        let w = (170 * o.hp) / o.max
-        if (w > 0) {
-          box(24, 19, w, 5, col)
-          box(24, 19, w, 0.75, white)
-          box(24, 22, w, 2, '#13091c66')
-        }
-        for (let i = 1; i < 5; i++) box(24 + 34 * i, 19, 0.6, 5, '#1206169a')
-        gem(20, 21, 11, brass)
-        gem(20, 21, 10, dark)
-        gem(20, 21, 7, col)
-        gem(20, 21, 4, white)
-        if (d > 0) {
-          box(31, 28, 64, 2, dark)
-          box(31, 28, 64 * (1 - hero.rest / dashTime()), 1.5, hero.rest ? brass : gold)
-        }
-        c.restore()
-        label(
-          chamber && d < 0 ? chamber.champion.name.toUpperCase() : cast[n][0],
-          x + d * 60,
-          14,
-          10.5,
-          white,
-          serif,
-        )
-        label(o.hp + ' / ' + o.max, x + d * 174, 14, 8, gold)
-      }
-      gem(240, 19, 14, brass)
-      gem(240, 19, 13, dark)
-      label(['I', 'II', 'III'][level], 240, 22, 10, gold, serif)
-      box(265, 16, 2, 8, gold)
-      box(269, 16, 2, 8, gold)
-      if (combo > 1 && comboTime) {
-        c.save()
-        c.globalAlpha = Math.min(1, comboTime / 15)
-        label(combo + ' ×', 44, 52, comboTime > 68 ? 19 : 16, gold, serif)
-        label('COMBO', 44, 62, 7, white, serif)
-        c.restore()
-      }
-      powerHud()
-      if (route) {
-        coin(118, 30, 3.2)
-        label(String(run.coins), 133, 33, 8, gold)
-      }
-      if (run.curses.length)
-        label(
-          (run.curses.length === 1 ? 'MALDICIÓN' : 'MALDICIONES') + ' ×' + run.curses.length,
-          190,
-          34,
-          7,
-          '#ff99b9',
-          serif,
-        )
-      if (hero.aegis)
-        for (let k = 0; k < 3; k++) gem(13 + 7 * k, 35, 2.4, k <= run.blocks % 3 ? '#7ceaff' : brass)
-      if (hero.chaos)
-        for (let k = 0; k < 4; k++) gem(41 + 7 * k, 35, 2.4, k <= run.hitCount % 4 ? gold : brass)
-      if (chamber && boss.wind) label(chamber.champion.hint, 240, 54, 10, white, serif)
-      if (!route && boss.rage) label('FURIA', 419, 36, 9, '#ffb56e', serif)
-      if (route) {
-        routeHud()
-        return
-      }
-      label(
-        chamber
-          ? chamber.champion.place
-          : ['EL ATRIO DE ARES', 'LA CORTE ABISAL', 'EL TRONO DEL RAYO'][level],
-        240,
-        257,
-        9,
-        gold,
-        serif,
-      )
-      rule(151, 254, 12)
-      rule(329, 254, 12)
-    }
-    function flameArt(m) {
-      const x = m.x,
-        y = m.y
-      c.save()
-      if (m.water) {
-        if (m.t > 0) {
-          box(x - 21, y - 55, 42, 55, grad(y - 55, 55, '#09cfff00', '#55faff99'))
-          oval(x, y, 21, 4, '#1799f3')
-          oval(x, y, (21 * m.t) / 35, 3, foam)
-          label('!', x, y - 9, 15, white)
-        } else {
-          glow(x, y - 25, 46, lagoon)
-          for (let i = -3; i <= 3; i++)
-            line(x + i * 5, y, x + i * 4, y - 56 + sin(frame * 0.43 + i) * 12, 3, i % 2 ? foam : '#00beff')
-        }
-        c.restore()
-        return
-      }
-      if (m.t > 0) {
-        box(x - 21, y - 55, 42, 55, grad(y - 55, 55, '#ff401000', '#f7283888'))
-        box(x - 21, y - 2, 42, 2, '#633044')
-        const w = 21 * Math.max(0, 1 - m.t / 36)
-        box(x - w, y - 2, w * 2, 2, gold)
-        gem(x, y - 48, 6, '#be1b37')
-        label('!', x, y - 45, 10, white)
-      } else {
-        glow(x, y - 24, 54, '#ff4e28ba')
-        for (let i = -2; i <= 2; i++) fire(x + i * 7, y, 4.7 - Math.abs(i) * 0.78)
-      }
-      c.restore()
-    }
-    function talisman(shape, x, y, a, scale = 1) {
-      c.save()
-      c.translate(x, y)
-      c.scale(scale, scale)
-      glow(0, 0, 45, a + 'a3')
-      for (let r of [22, 25]) ring(0, 0, r, a + 'ad')
-      for (let i = 0; i < 8; i++) {
-        const angle = (i * PI) / 4 + tick * 0.008
-        gem(cos(angle) * 25, sin(angle) * 25, 1.9, gold)
-      }
-      if (shape === 'heart') {
-        poly(a, -16, -7, -9, -14, 0, -9, 9, -14, 16, -7, 15, 0, 0, 16, -15, 0)
-        poly(white, -12, -6, -9, -11, -4, -9, -9, -7, -11, -3)
-        poly('#53133888', 0, -6, 14, -6, 12, 0, 0, 13)
-      } else if (shape === 'wing') {
-        for (let d of [-1, 1])
-          for (let i = 0; i < 4; i++) {
-            let w = 18 - i * 3
-            poly(
-              i % 2 ? a : white,
-              d * 2,
-              1 + i * 3,
-              d * w,
-              -11 + i * 5,
-              d * (w - 1),
-              -5 + i * 5,
-              d * 2,
-              4 + i * 3,
-            )
-          }
-        gem(0, 1, 4, gold)
-      } else if (shape === 'shield') {
-        poly(a, 0, -15, 14, -9, 11, 7, 0, 17, -11, 7, -14, -9)
-        poly(dark, 0, -11, 10, -7, 8, 5, 0, 13, -8, 5, -10, -7)
-        gem(0, 0, 5, gold)
-      } else if (shape === 'orb') {
-        oval(0, 0, 12, 12, a)
-        oval(3, -3, 10, 10, dark)
-        gem(6, -6, 4, white)
-        gem(-7, -12, 1.5, gold)
-      } else {
-        for (let d of [-1, 1]) gem(10 * d, 0, 5, a)
-        gem(0, 0, 12, white)
-        gem(0, 0, 10, a)
-        gem(0, 0, 6, dark)
-        gem(0, 0, 3, gold)
-      }
-      c.restore()
-    }
-    function coin(x, y, r) {
-      oval(x, y, r, r, '#ba652c')
-      oval(x, y - 0.8, r * 0.92, r * 0.92, gold)
-      gem(x, y - 0.8, r * 0.55, brass)
-      gem(x, y - 0.8, r * 0.32, white)
-    }
-    function chamberSky() {
-      const cold = chamber.champion === champions[0],
-        a = cold ? '#38ffd9' : '#ff793d'
-      box(
-        -10,
-        -10,
-        500,
-        290,
-        grad(0, 227, '#070719', cold ? '#162950' : '#541332', cold ? '#19625c' : '#993719', '#0d0a1d'),
-      )
-      glow(240, 118, 146, a + '5a')
-      for (let j = 0; j < 4; j++) ring(240, 119, 72 + j * 6, a + '58')
-      for (let j = 0; j < 24; j++) {
-        let angle = (j * PI) / 12 + frame * 0.002
-        gem(240 + 84 * cos(angle), 119 + 84 * sin(angle), j % 3 ? 1.5 : 3, gold)
-      }
-      for (let d of [-1, 1]) {
-        c.save()
-        c.translate(240, 0)
-        c.scale(d, 1)
-        for (let j = 0; j < 3; j++) {
-          const x = 127 + j * 44
-          box(x, 0, 25, 226, '#140c22')
-          for (let k = 0; k < 4; k++) box(x + 3 + k * 6, 0, 2, 226, '#301936')
-          box(x, 0, 1.5, 220, a + '77')
-          const u = x + 27
-          box(u, 0, 14, 221, grad(0, 220, '#0b0c1e', a + '52', a + '9c'))
-          for (let k = 0; k < 11; k++) box(u + 2 + ((k * 7) % 11), (k * 23 + frame * 1.6) % 220, 0.65, 9, a)
-          for (let k = 0; k < 5; k++) box(x - 3, 43 + k * 3, 31, 2, brass)
-        }
-        for (let j = 0; j < 38; j++) {
-          let x = 32 + j * 6,
-            y = 19 + 49 * sin((j * PI) / 38)
-          line(x, y, x + 6, y + 4 * cos((j * PI) / 38), 2, dark)
-          if (j % 2 === 0) box(x, y, 2, 1, brass)
-        }
-        c.restore()
-      }
-      for (let j = 0; j < 70; j++) {
-        let x = (j * 107) % 480,
-          y = 223 - ((j * 41 + tick * 0.38) % 195)
-        if (cold) ring(x, y, 1 + (j % 3), a + '60')
-        else gem(x, y, 1.4, a + 'a0')
-      }
-      for (let j = 0; j < 2; j++)
-        for (let x = 0; x < 480; x += 2) {
-          let y = 200 + j * 10 + sin(x * 0.09 + frame * 0.04 + j) * 3
-          box(x, y, 2, 30, j ? '#150d22' : '#130d2399')
-          box(x, y, 2, 0.8, a + '91')
-        }
-    }
-    function championSprite(type, x, y, dir, o = {}) {
-      c.save()
-      c.translate(x, y)
-      c.scale(dir, 1)
-      if (o.hp === undefined) c.scale(0.86, 0.86)
-      const t = o.hp ? frame : tick
-      const color = type.color
-      glow(0, -29, 46, color + '88')
-      if (o.inv > 4) c.filter = 'brightness(1.9)'
-      if (type === champions[0]) {
-        // Three independent necks converge at the luminous core.
-        for (let j of [-1, 1, 0]) {
-          const reach = (o.cast ? 12 : 0) + sin(t * 0.067 + j) * 4
-          let u = j * 22 + reach,
-            v = -59 + Math.abs(j) * 18 + 4 * sin(t * 0.086 + j)
-          for (let k = 0; k <= 11; k++) {
-            const q = k / 11,
-              w = -7 + q * (u + 7) - sin(q * PI) * 7,
-              z = -6 + q * (v + 6)
-            oval(w, z, 7 - k * 0.25, 5.5, dark)
-            oval(w + 0.6, z, 5.7 - k * 0.23, 4.2, k % 2 ? '#155169' : '#226d73')
-            line(w + 2, z - 2, w + 4, z + 1, 0.9, '#69dfbf')
-            if (k % 2 === 0) poly('#51c6b8', w - 2, z, w - 9, z - 6, w - 5, z + 2)
-          }
-          c.save()
-          c.translate(u, v)
-          poly('#193949', -6, 3, -7, -5, -11, -11, -2, -8, 3, -7, 7, -4, 14, -3, 13, 3, 7, 5, -2, 7)
-          poly('#56dfb7', -6, -3, -9, -10, 2, -5, 13, -3, 11, -1, 2, -2)
-          poly(gold, -6, -5, -10, -14, -2, -6)
-          poly(dark, 3, 1, 15, 0, 13, 4, 5, 4)
-          poly(white, 10, 1, 12, 1, 11, 4)
-          box(2, -4, 4, 1.5, o.wind ? '#ff5159' : gold)
-          if (o.wind) glow(12, 1, 11, '#ff3344')
-          c.restore()
-        }
-        oval(-3, -8, 22, 10, '#0c2236')
-        for (let i = 0; i < 5; i++) gem(-18 + i * 7, -9, 5, '#32877d')
-      } else {
-        let lift = o.wind ? 12 : 0,
-          walk = o.run ? sin(t * 0.21) * 5 : 0
-        for (let d of [-1, 1]) {
-          const u = d * 10 + d * walk
-          line(d * 7, -25, u, -4, 11, dark)
-          line(d * 7, -25, u, -4, 8, '#925033')
-          gem(u, -11, 5, gold)
-          box(u - 5, -5, 13, 5, dark)
-          let ax = d * 23 + (o.cast ? 12 : 0),
-            ay = -19 - lift * 2
-          line(d * 15, -40, ax, ay, 10, dark)
-          line(d * 15, -40, ax, ay, 7, brass)
-          gem(ax, ay, 8, gold)
-          gem(ax, ay, 6, '#652d27')
-          if (o.wind) glow(ax, ay, 20, '#ff643e')
-        }
-        poly(dark, -21, -48, 20, -48, 11, -16, -11, -16)
-        poly('#98482a', -19, -46, 17, -46, 8, -20, -9, -20)
-        for (let j = 0; j < 3; j++) {
-          line(-15 + j, -44 + j * 6, 0, -36 + j * 6, 1.6, gold)
-          line(15 - j, -44 + j * 6, 0, -36 + j * 6, 1.6, brass)
-        }
-        for (let d of [-1, 1]) {
-          gem(d * 17, -43, 9, brass)
-          gem(d * 17, -44, 7, gold)
-          gem(d * 17, -43, 5, '#854025')
-          poly(gold, 0, -56, d * 14, -61, d * 17, -72, d * 16, -56, d * 5, -50)
-        }
-        gem(0, -54, 10, dark)
-        gem(0, -55, 8, brass)
-        box(-5, -56, 12, 4, dark)
-        box(-3, -55, 10, 1.5, white)
-      }
-      gem(0, -24, 8, dark)
-      gem(0, -24, 6, color)
-      gem(0, -24, 3, white)
-      if (o.wind) gem(0, -78, 4, '#ff5147')
-      c.restore()
-    }
-    function merchantSprite(m) {
-      const a = m.color
-      glow(0, -26, 47, a + 'ab')
-      poly(dark, -24, 0, -16, -36, -8, -57, 0, -62, 13, -54, 18, -22, 24, 0)
-      poly('#342342', -17, -2, -12, -36, 0, -55, 11, -34, 18, -2)
-      poly(dark, -11, -32, -9, -47, 0, -55, 10, -44, 12, -32, 0, -24)
-      for (let d of [-1, 1]) {
-        line(0, -27, 14 * d, -35, 1.5, gold)
-        line(0, -27, 10 * d, -5, 1.2, a)
-        box(d * 4 - 2, -41, 3, 1.5, a)
-        if (m === merchants[1]) poly(gold, 0, -53, d * 15, -66, d * 10, -54, 0, -49)
-      }
-      gem(0, -25, 4, a)
-      box(-29, -10, 58, 11, '#431e32')
-      box(-30, -12, 60, 3, brass)
-      for (let j = 0; j < 5; j++) coin(-19 + j * 8, -13 - (j % 2) * 4, 4)
-      line(21, -11, 21, -57, 2, brass)
-      gem(21, -56, 6, a)
-      gem(21, -56, 3, white)
-    }
-    function branchScreen() {
-      const { merchant: m, champion: b } = junction
-      const market = decision === 'market',
-        legend = decision === 'legend'
-      const header = market ? 'BAZAR DE ' + m.name.toUpperCase() : legend ? 'TESORO MALDITO' : 'ENCRUCIJADA'
-      const hint = market
-        ? 'Puedes comprar un artículo.'
-        : legend
-          ? 'La maldición dura hasta que la purifiques.'
-          : 'Elige un desvío o continúa por el Tártaro.'
-      const cards = market
-        ? [
-            ...shopGoods(),
-            {
-              name: 'Salir',
-              line: junction.final ? (route.sea ? 'Hacia Poseidón' : 'Avanza hacia Ares') : 'Vuelve a elegir',
-              note: 'sin comprar',
-              tag: 'Sin coste',
-              icon: 'wing',
-            },
-          ]
-        : legend
-          ? [
-              ...junction.prizes.map((l) => ({
-                name: l.name,
-                line: l.effect,
-                note: 'Maldición',
-                tag: l.curse,
-                icon: l.icon,
-              })),
-              {
-                name: 'Óbolos',
-                line: 'Recibe 10 óbolos',
-                note: 'Sin objeto',
-                tag: 'Sin maldición',
-                icon: 'coin',
-              },
-            ]
-          : [
-              {
-                name: m.name,
-                line: 'Mercado',
-                note: run.curses.length ? 'Compra o purifica' : 'Una compra',
-                tag: 'Desde 7 óbolos',
-                icon: 'merchant',
-              },
-              {
-                name: b.name,
-                line: b.place,
-                note: 'Combate opcional',
-                tag: 'Botín legendario',
-                icon: 'champion',
-              },
-              {
-                name: 'Seguir',
-                line: 'Camino de Ares',
-                note: 'Conserva tus óbolos',
-                tag: 'Sin desvío',
-                icon: 'wing',
-              },
-            ]
-      if (legend) chamberSky()
-      else sky()
-      box(0, 0, 480, 270, grad(0, 270, '#060519ec', '#160f24af', '#090517fa'))
-      coin(129, 16, 5)
-      label(run.coins + ' ÓBOLOS   ·   VIDA ' + hero.hp + ' / ' + hero.max, 246, 19, 9, gold)
-      title(header, 52, 27)
-      rule(240, 62, 90)
-      label(junction.warning || hint, 240, 79, 10, junction.warning ? '#ffa28f' : white, serif)
-      cards.forEach((card, i) => {
-        const x = 100 + 140 * i,
-          a = legend && i < 2 ? gold : [m.color, b?.color || gold, '#a5e8bd'][i]
-        c.save()
-        c.translate(x, focus === i ? -2 : 0)
-        for (let k = 0; k < 2; k++) {
-          let w = 66 - k
-          poly(
-            k ? '#0c091bf5' : focus === i ? gold : brass,
-            -w,
-            103,
-            -w + 10,
-            93 + k,
-            w - 10,
-            93 + k,
-            w,
-            103,
-            w,
-            221,
-            w - 10,
-            231 - k,
-            -w + 10,
-            231 - k,
-            -w,
-            221,
-          )
-        }
-        glow(0, 132, 62, a + '43')
-        label('0' + (i + 1), -50, 110, 9, a)
-        if (card.icon === 'merchant') {
-          c.save()
-          c.translate(0, 159)
-          merchantSprite(m)
-          c.restore()
-        } else if (card.icon === 'champion') championSprite(b, 0, 161, 1)
-        else if (card.icon === 'coin') {
-          for (let j = -1; j < 2; j++) coin(12 * j, 131 + sin(j + tick * 0.05) * 5, 12)
-        } else talisman(card.icon, 0, 130 + sin(tick * 0.06 + i) * 2, a)
-        label(card.name, 0, 175, 12.5, a, serif)
-        label(card.line, 0, 190, 9.5, white, serif)
-        label(card.note, 0, 202, 9.5, white, serif)
-        label(
-          card.tag || card.cost + ' óbolos',
-          0,
-          220,
-          9.5,
-          (legend && i < 2) || run.coins < card.cost ? '#ff8b89' : gold,
-          serif,
-        )
-        c.restore()
-      })
-      label('1, 2 o 3   ·   Toca una carta', 240, 253, 10, gold, serif)
-    }
-    function drawForks() {
-      for (let f of route.forks) {
-        if (f.used || Math.abs(hero.x - f.x) > 410) continue
-        const x = f.x - 8
-        glow(x, 181, 37, '#e6a14e80')
-        box(x - 2, 166, 4, 57, brass)
-        for (let d of [-1, 1]) {
-          c.save()
-          c.translate(x, 177 + d * 9)
-          c.scale(d, 1)
-          poly(dark, -9, -8, 16, -8, 26, 0, 16, 8, -9, 8)
-          line(-9, -8, 16, -8, 1, gold)
-          if (d === 1) gem(7, 0, 5, f.champion.color)
-          else coin(7, 0, 5)
-          c.restore()
-        }
-        gem(x, 154 + sin(tick * 0.06) * 2, 4, white)
-      }
-    }
-    function rewardScreen() {
-      sky()
-      box(0, 0, 480, 270, grad(0, 270, '#090819f0', '#240e27b8', '#0a0719fc'))
-      label('VIDA  ' + hero.hp + ' / ' + hero.max + '     ·     SEMILLA  ' + run.code, 240, 20, 9, gold)
-      title(
-        decision === 'shrine'
-          ? 'ALTAR DE ANFITRITE'
-          : decision === 'boss'
-            ? 'DON DEL OLIMPO'
-            : decision === 'secret'
-              ? 'CÁMARA SECRETA'
-              : 'ELIGE TU DON',
-        52,
-        28,
-      )
-      rule(240, 62, 81)
-      label('Solo puedes elegir uno. Los otros se pierden.', 240, 78, 10, white, serif)
-      choices.forEach(([name, first, second, cost, apply, shape], i) => {
-        let x = 100 + 140 * i,
-          a = ['#7fe7fe', '#ff8377', '#88f1af'][i],
-          f = focus === i
-        c.save()
-        c.translate(x, f ? -3 : 0)
-        for (let k = 0; k < 2; k++) {
-          let w = 64 - k
-          poly(
-            k ? '#100c20f9' : f ? gold : '#995b5a',
-            -w,
-            102,
-            -w + 10,
-            92 + k,
-            w - 10,
-            92 + k,
-            w,
-            102,
-            w,
-            222,
-            w - 10,
-            232 - k,
-            -w + 10,
-            232 - k,
-            -w,
-            222,
-          )
-        }
-        box(-60, 98, 120, 128, grad(98, 128, a + '24', a + '00'))
-        label('0' + (i + 1), -48, 109, 9, a)
-        talisman(shape, 0, 128 + sin(tick * 0.06 + i), a)
-        label(name, 0, 170, 13, white, serif)
-        label(first, 0, 185, 10, white, serif)
-        label(second, 0, 197, 10, white, serif)
-        label(cost || 'Reliquia', 0, 219, 9, a, serif)
-        c.restore()
-      })
-      label('1, 2 o 3   ·   Toca una carta', 240, 255, 10, gold, serif)
-    }
-    function summary() {
-      const paused = mode === 'pause'
-      box(0, 0, 480, 270, '#090616ec')
-      label(
-        (run.practice ? 'PRÁCTICA   ·   ' : '') + 'SEMILLA  ' + run.code + '    ·    ' + cast[id][0],
-        240,
-        26,
-        10,
-        gold,
-      )
-      title(
-        paused
-          ? 'PAUSA'
-          : mode === 'win'
-            ? run.practice
-              ? 'PRÁCTICA SUPERADA'
-              : 'OLIMPO CAÍDO'
-            : 'HAS CAÍDO',
-        66,
-        32,
-      )
-      rule(240, 78, 100)
-      label(
-        (level > 0 ? run.pearls + ' / 3 perlas' : run.seals + ' / 3 sellos') +
-          '     ·     ' +
-          run.kills +
-          ' derrotados     ·     ' +
-          run.chests +
-          (run.practice ? ' / 2 cofres' : level ? ' / 7 cofres' : ' / 5 cofres'),
-        240,
-        97,
-        11,
-        white,
-        serif,
-      )
-      label(
-        'RELIQUIAS   ·   ' +
-          run.coins +
-          ' ÓBOLOS' +
-          (run.practice ? '' : '   ·   ' + run.minis + ' / 2 MINIJEFES'),
-        240,
-        115,
-        8,
-        gold,
-      )
-      const inventory = [...run.items.map((r) => r[0]), ...run.goods, ...run.treasures.map((t) => t.name)]
-      if (!inventory.length) label('Sin reliquias', 240, 146, 11, white, serif)
-      inventory.forEach((name, i) => {
-        const row = Math.floor(i / 6),
-          cols = Math.min(6, inventory.length - row * 6)
-        const x = 240 + ((i % 6) - (cols - 1) / 2) * 76
-        const relic = run.treasures.find((t) => t.name === name)
-        label(name, x, 127 + row * 12, 8.5, relic ? gold : white, serif)
-      })
-      const curses = run.treasures.filter((t) => afflicted(t.key)).map((t) => t.curse)
-      if (curses.length)
-        label(
-          (curses.length === 1 ? 'Maldición' : 'Maldiciones') + '  ·  ' + curses.join('   /   '),
-          240,
-          166,
-          9,
-          '#ff99b9',
-          serif,
-        )
-      if (paused) {
-        label(
-          chamber
-            ? chamber.champion.hint
-            : route?.sea
-              ? 'Vence a las nereidas. Busca altura con la marea alta.'
-              : route
-                ? 'Consigue los tres sellos para abrir el portal.'
-                : 'Al perder la mitad de la vida, el dios entra en furia.',
-          240,
-          192,
-          11,
-          white,
-          serif,
-        )
-        label('L  ·  ' + powers[id].name + '    —    ' + powers[id].hint, 240, 210, 10, cast[id][1], serif)
-        if (route)
-          label('Después de usar el poder, acierta tres golpes para recargarlo.', 240, 224, 9, gold, serif)
-        label('P o toca para continuar', 240, 244, 11, gold, serif)
-      } else {
-        box(126, 179, 228, 35, brass)
-        box(127, 180, 226, 33, ink)
-        label('R   ·   Repetir esta semilla', 240, 201, 12, gold, serif)
-        label('Enter o toca fuera para volver al menú', 240, 242, 11, white, serif)
-      }
-    }
+    const { sin, cos, PI } = Math
+    // The scene, from back to front. arena.js, reino.js and pantallas.js hold the artwork.
     function draw() {
-      if (mode === 'gift') {
-        if (junction) return branchScreen()
-        rewardScreen()
-        return
-      }
-      if (mode === 'menu') {
-        if (powerButton.textContent !== 'Poder') powerButton.textContent = 'Poder'
-        sky()
-        menu()
-        return
-      }
-      let h = hero,
+      if (mode === 'title') return pantallas.title()
+      if (mode === 'menu') return pantallas.menu()
+      if (mode === 'controls') return pantallas.controls()
+      if (mode === 'gift') return pantallas.gift()
+      const { glow, disc, star, line } = arena.kit
+      const h = hero,
         b = boss,
         a = cast[id][1],
         f = chamber?.champion.color ?? cast[level + 3][1]
       c.save()
-      if (shake)
-        c.translate(Math.round(sin(tick * 4) * shake * 0.63), Math.round(cos(tick * 5) * shake * 0.5))
-      if (chamber) chamberSky()
-      else sky()
-      if (level && !(route?.sea && hero.x > 810)) {
-        if (level === 1) {
-          for (let j = 0; j < 100; j++) {
-            let u = (j * 61 - tick * 1.6) % 510,
-              v = (j * 31 + tick * 4) % 261
-            line(u < 0 ? u + 510 : u, v, (u < 0 ? u + 510 : u) - 2, v + 6, 0.6, '#a4f6ff59')
-          }
-        } else {
-          glow(240, 88, 87, '#ffecab57')
+      if (shake) c.translate(sin(tick * 4) * shake * 0.63, cos(tick * 5) * shake * 0.5)
+      if (chamber) reino.chamberSky()
+      else if (route) reino.journey()
+      else arena.sky()
+      if (level === 1 && !(route && hero.x > 810)) {
+        for (let j = 0; j < 90; j++) {
+          const u = (((j * 61 - tick * 1.6) % 510) + 510) % 510,
+            v = (j * 31 + tick * 4) % 261
+          line(u, v, u - 2, v + 7, '#a4f6ff50', 0.6)
         }
       }
-      const left = route
-        ? Math.round(route.camera)
-        : Math.max(0, Math.min(480 * zoom - 480, center * zoom - 240))
+      const left = route ? route.camera : Math.max(0, Math.min(480 * zoom - 480, center * zoom - 240))
       c.save()
       c.translate(-left, 223 * (1 - zoom))
       c.scale(zoom, zoom)
-      if (route) drawRoute()
-      for (let p of platforms) if (p[0] + p[2] >= left - 6 && p[0] < left + 486) platform(...p)
       if (route) {
-        drawItems()
-        drawForks()
+        reino.river()
+        reino.gate()
       }
-      if (!route && b.lunge && arena.active()) arena.lunge(b)
-      else if (!route && b.lunge) {
-        const { t, dir } = b.lunge
-        c.save()
-        c.translate(b.x, b.y)
-        c.scale(dir, 1)
-        if (t > 0) {
-          box(0, -29, 171, 29, grad(-29, 29, '#ff432000', '#ff352587'))
-          box(0, -2, 171 * (1 - t / 35), 2, gold)
-          for (let j = 25; j < 170; j += 25) poly('#ffb587', j, -20, j + 7, -14, j, -8, j + 3, -14)
-        } else {
-          for (let j = 0; j < 7; j++) line(0, -6 - j * 6, -42 - j * 4, -5 - j * 6, 2, '#ff64587a')
+      for (const [x, y, w] of platforms)
+        if (x + w >= left - 20 && x < left + 500) {
+          if (route) arena.within(arena.zone(x + w / 2), () => arena.platform(x, y, w))
+          else arena.platform(x, y, w)
         }
-        c.restore()
+      if (route) {
+        reino.shrine()
+        reino.items()
       }
-      spellArt(false)
-      if (route) drawEnemies()
-      for (let m of marks) {
-        if (arena.active()) {
-          if (m.flame) arena.flames(m)
-          else arena.bolt(m)
-          continue
-        }
-        if (m.flame) {
-          flameArt(m)
-          continue
-        }
-        if (m.t > 0) {
-          box(m.x - 16, 0, 32, 223, grad(0, 223, '#f9123700', '#ef2c4388'))
-          for (let d of [-16, 16]) box(m.x + d, 0, 0.7, 223, '#fb8756')
-          gem(m.x, 175 + m.t * 0.6, 5, gold)
-        } else {
-          for (let i = 0; i < 22; i++) {
-            let x = m.x + sin(frame * 0.77 + i * i * 41 + m.x) * (i % 2 ? 7 : 4),
-              u = m.x + sin(frame * 0.77 + (i + 1) ** 2 * 41 + m.x) * (i % 2 ? 4 : 7)
-            line(x, i * 10, u, i * 10 + 10, 7, '#ffc25288')
-            line(x, i * 10, u, i * 10 + 10, 2, white)
-            if (i % 5 === 1) {
-              let side = i % 2 ? 1 : -1
-              line(x, i * 10, x + 12 * side, i * 10 + 8, 0.9, gold)
-              line(x + 12 * side, i * 10 + 8, x + 9 * side, i * 10 + 12, 0.8, white)
-              line(x + 9 * side, i * 10 + 12, x + 20 * side, i * 10 + 22, 0.6, white)
-            }
-          }
-          glow(m.x, 213, 39, '#ffbf43ca')
-        }
-      }
-      for (let s of shots) {
-        if (arena.active()) {
-          arena.shot(s)
-          continue
-        }
-        let x = s.x,
-          y = s.y,
-          d = Math.sign(s.vx)
-        glow(x, y, 22, f + 'bf')
-        for (let j = 0; j < 6; j++)
-          oval(x - j * 3 * d, y - j * s.vy + sin(frame * 0.4 - j) * 2, 6 - j * 0.6, 5 - j * 0.7, f + 'a8')
-        gem(x, y, 4.2, white)
-      }
-      for (let e of echoes) {
+      if (!route && b.lunge) arena.lunge(b)
+      if (spell) arena.magic(false)
+      if (route) reino.enemies()
+      for (const m of marks) m.flame ? arena.flames(m) : arena.bolt(m)
+      for (const s of shots) arena.shot(s)
+      for (const e of echoes) {
         c.globalAlpha = e.t * 0.042
         arena.fighter(id, e)
-        glow(e.x, e.y - 16, 25, a)
         c.globalAlpha = 1
       }
-      for (let [n, o, r, col] of [
+      for (const [n, o, r, color] of [
         [level + 3, b, 1.19, f],
         [id, h, 1, a],
       ]) {
         if (route && o === b) continue
-        oval(o.x, route ? o.y : 223, 17, 2, '#0907149a')
-        glow(o.x, o.y - 23, 36, col + '54')
+        disc(o.x, route ? o.y : 223, 17, 2, '#0907149a')
+        glow(o.x, o.y - 23, 36, color, 0.33)
         c.save()
         if (!o.hp) {
           c.globalAlpha = endTime / 44
           c.translate(0, endTime - 44)
         }
-        if (chamber && o === b) championSprite(chamber.champion, o.x, o.y, o.dir, o)
+        if (chamber && o === b) reino.champion(chamber.champion, o.x, o.y, o.dir, o)
         else arena.fighter(n, o, r)
         c.restore()
       }
-      spellArt(true)
-      if (!route && !chamber && b.cast && !endTime) strike(b, f, 38, 12 - b.charge, 0)
-      if (h.slash && (!endTime || endTime > 35)) strike(h, a, h.reach, h.slash, h.style)
+      if (spell) arena.magic(true)
+      if (!route && !chamber && b.cast && !endTime) arena.strike(b, f, 38, 12 - b.charge, 0)
+      if (h.slash && (!endTime || endTime > 35)) arena.strike(h, a, h.reach, h.slash, h.style)
       if ((b.inv >= 5 || h.hurt >= 9) && (!endTime || endTime > 35)) {
-        let o = b.inv >= 5 ? b : h
-        glow(o.x, o.y - 23, 24, '#ffdcc2d9')
-        for (let j = 0; j < 8; j++) {
-          let t = (j * PI) / 4 + 0.2,
-            r = j % 2 ? 11 : 25
-          line(o.x, o.y - 23, o.x + cos(t) * r, o.y - 23 + sin(t) * r, 1, white)
-        }
+        const o = b.inv >= 5 ? b : h
+        glow(o.x, o.y - 23, 26, '#ffdcc2', 0.85)
+        star(o.x, o.y - 23, 26, white)
       }
-      if (level === 1) tideArt()
-      for (let p of dust)
-        if (p.y < 224) line(p.x, p.y, p.x - p.vx * 1.6, p.y - p.vy * 1.5, Math.min(1.35, p.t / 6), p.color)
+      if (level === 1) {
+        c.save()
+        if (route) c.translate(route.camera, 0)
+        arena.tide()
+        c.restore()
+      }
+      for (const p of dust)
+        if (p.y < 224) line(p.x, p.y, p.x - p.vx * 1.6, p.y - p.vy * 1.5, p.color, Math.min(1.35, p.t / 6))
       c.restore()
       c.restore()
-      if (arena.active()) arena.foreground()
-      else box(0, 240, 480, 30, grad(240, 30, '#0a071800', '#0a07188a', '#0a0718eb'))
-      hud()
-      if (level === 1) tideHud()
-      if (route?.transition) box(0, 0, 480, 270, 'rgba(12,7,23,' + (1 - route.transition / 45) + ')')
-      if (mode !== 'play') {
-        summary()
+      arena.foreground(route ? arena.zone(route.camera + 240) : undefined)
+      pantallas.hud()
+      if (route?.transition) {
+        c.fillStyle = 'rgba(4,6,15,' + (1 - route.transition / 45) + ')'
+        c.fillRect(0, 0, 480, 270)
       }
+      if (mode !== 'play') pantallas.summary()
     }
     let last = 0,
       elapsed = 0
@@ -4036,6 +1845,11 @@
       watchPace(now - last)
       elapsed += Math.min(90, now - last)
       last = now
+      if (ecos) {
+        elapsed = 0
+        requestAnimationFrame(loop)
+        return
+      }
       while (elapsed >= 1000 / 60) {
         if (mode !== 'pause') tick++
         if (mode === 'play') update()
@@ -4044,6 +1858,6 @@
       draw()
       requestAnimationFrame(loop)
     }
-    requestAnimationFrame(loop)
+    arena.loaded().then(() => requestAnimationFrame(loop))
   </script>
 </html>

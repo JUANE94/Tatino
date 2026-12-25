@@ -25,7 +25,8 @@ let scene = 'loading',
   fade = 0,
   shake = 0,
   freeze = 0
-let touch = matchMedia('(pointer:coarse)').matches,
+let picked = 0,
+  touch = matchMedia('(pointer:coarse)').matches,
   keys = {},
   pressed = {},
   dialog,
@@ -300,6 +301,7 @@ function damage(x, pit = false) {
     p.floor = null
   }
   p.inv = 79
+  mandos.buzz(45, 0.8)
   p.vy = -6
   p.vx = p.x < x ? -8 : 8
   p.slash = p.dash = 0
@@ -1107,6 +1109,19 @@ function warden(b) {
   pop()
 }
 // Screen typography, ornaments and prompts
+// Key names change to the matching button while a gamepad is in use.
+function forPad(str) {
+  const play = scene === 'play',
+    names = play
+      ? { E: 'Y', F: 'RT', G: 'LB', K: 'B', Tab: 'Ver', Esc: 'Menú', 'S o ↓': '↓' }
+      : { E: 'A', Intro: 'A', Q: 'Ver', R: 'X', I: 'Y', Esc: 'B', 'A / D': '←  →', H: '', T: '' }
+  if (str in names) return names[str]
+  return str
+    .split(/(   ·   | {3,})/)
+    .map((part) => names[part] ?? part)
+    .join('')
+    .replace(/^   ·   /, '')
+}
 function text(str, x, y, size, color = ivory, font = 'Templo', tracking = 0, weight = 600) {
   push()
   c.textAlign = 'center'
@@ -1117,7 +1132,7 @@ function text(str, x, y, size, color = ivory, font = 'Templo', tracking = 0, wei
   c.shadowBlur = 6
   c.shadowOffsetY = 2
   c.fillStyle = color
-  c.fillText(str, x, y)
+  c.fillText(mandos.device === 'mando' ? forPad(String(str)) : str, x, y)
   pop()
 }
 function rule(x, y, r) {
@@ -1286,6 +1301,11 @@ function title() {
   )
   for (const d of [-1, 1]) star(388 + d * 219, 519, 12, ice)
   trialButton()
+  if (!touch) star(picked === 0 ? 136 : 84, [412, 519, 612, 44][picked], 21, gold)
+  if (mandos.embedded) {
+    inset(172, 44, 268, 48, '#071429e0', picked === 3 ? gold : ice, 24)
+    text('Elegir juego' + (touch ? '' : '   ·   Esc'), 172, 44, 20, ivory, 'Georgia')
+  }
   const hot = sin(time * 0.04)
   glow(388, 412, 140, gold, 0.09 + 0.025 * hot)
   text('Descender', 388, 412, 29, ivory, 'Templo', 3)
@@ -1410,6 +1430,7 @@ function tap(k) {
     if (ascentKey(k, ok)) return
   } else if (trial && trialKey(k, ok)) return
   if (scene === 'title') {
+    if (k === 'escape') return leave()
     if (k === 'h') return openAscent()
     if (k === 't') return beginTrial(0)
     if (ok) start()
@@ -1462,12 +1483,26 @@ function tap(k) {
   }
   keys[k] = pressed[k] = true
 }
+// Back to the game selector, when this page was opened from it.
+function leave() {
+  if (mandos.embedded) window.parent.postMessage('titanomaquia:volver', '*')
+}
 const alias = (k) =>
   ({ arrowright: 'd', arrowleft: 'a', ' ': 'w', arrowup: 'w', arrowdown: 's', shift: 'k', p: 'escape' })[k] ||
   k
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return
-  const k = alias(e.key.toLowerCase())
+  let k = alias(e.key.toLowerCase())
+  if (scene === 'title') {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]
+    if (step) {
+      const n = mandos.embedded ? 4 : 3
+      picked = (picked + step + n) % n
+      return e.preventDefault()
+    }
+    if (k === 'enter') k = ['enter', 'h', 't', 'escape'][picked]
+  }
+  if (k === 'f' && scene !== 'play' && !e.repeat) return mandos.fill()
   if (
     [
       'a',
@@ -1515,6 +1550,7 @@ canvas.onpointerdown = (e) => {
   const box = canvas.getBoundingClientRect(),
     x = ((e.clientX - box.left) * 1280) / box.width,
     y = ((e.clientY - box.top) * 720) / box.height
+  if (scene === 'title' && mandos.embedded && x < 320 && y < 80) return leave()
   if (scene === 'title' && x >= 110 && x <= 666 && y >= 480 && y < 560) return tap('h')
   if (trial && scene === 'play' && trial.divine.count && x > 990 && y >= 92 && y < 175) return tap('g')
   if (scene === 'title' && x >= 110 && x <= 666 && y >= 550 && y <= 671) return tap('t')
@@ -1532,15 +1568,20 @@ canvas.onpointerdown = (e) => {
   else if (x > (trial ? 1010 : 1170) && y < 99) tap('escape')
   else tap('e')
 }
-for (const button of document.querySelectorAll('button')) {
+mandos.setup({
+  layout: { j: [0.45, 0.4, 1.15], w: [1.75, 0.35, 1], k: [0.5, 1.75, 0.92], l: [1.65, 1.5, 0.92], e: [2.9, 0.3, 0.84], f: [0.55, 2.8, 0.82], s: [2.75, 1.3, 0.8] },
+  pad: { 0: 'w', 1: 'k', 2: 'j', 3: 'e', 4: 'g', 5: 'l', 6: 'k', 7: 'f', 8: 'tab', 9: 'escape' },
+  menu: { 0: 'enter', 1: 'escape', 2: 'r', 3: 'i', 8: 'q', 9: 'escape' },
+  playing: () => scene === 'play',
+  pause: () => scene === 'play' && tap('escape'),
+})
+for (const button of document.querySelectorAll('nav button')) {
   const k = button.dataset.k
   button.onpointerdown = (e) => {
     button.setPointerCapture(e.pointerId)
-    button.classList.add('on')
     tap(k)
   }
   button.onlostpointercapture = () => {
-    button.classList.remove('on')
     keys[k] = false
   }
 }
@@ -1554,7 +1595,7 @@ function frame(t) {
     pressed = {}
     delta -= 1000 / 60
   }
-  document.body.classList.toggle('touch', touch && scene === 'play')
+  touch = mandos.device === 'tactil'
   if (touch && trial) updateTouch()
   draw()
   music()

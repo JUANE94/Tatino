@@ -1,4 +1,5 @@
-// Capa ilustrada de los duelos y de los seis personajes, con el trazo de Ecos del Lete.
+// Trazo ilustrado del juego: herramientas de tinta, reinos, los seis personajes y sus ataques.
+// reino.js dibuja con ellas los recorridos y las criaturas; pantallas.js, los menús.
 // Solo dibuja: lee el estado de index.html y nunca cambia la simulación.
 const arena = (() => {
   const { sin, cos, abs, min, max, round, PI } = Math,
@@ -12,14 +13,42 @@ const arena = (() => {
     { file: 'ares', hue: '#ff9a55', stone: ['#b8655a', '#54263a', '#1d0d1c'], leaf: '#7d3440', deep: '#160510', veil: '#20040d' },
     { file: 'poseidon', hue: '#7de9ee', stone: ['#70929f', '#283c54', '#10182a'], leaf: '#44748b', deep: '#030914', veil: '#03081d' },
     { file: 'zeus', hue: '#ffe08a', stone: ['#c8b0b9', '#4d4068', '#1a1530'], leaf: '#8a6f79', deep: '#0b0719', veil: '#0d0722' },
+    // The three stretches of each journey. The side rooms borrow the caves and the forge.
+    { file: 'tartaro', hue: '#ff9168', stone: ['#ad655f', '#4c2338', '#190b1a'], leaf: '#7d3440', deep: '#14040f', veil: '#1c0410', kind: 'ruin' },
+    { file: 'catacumbas', hue: '#6df0d4', stone: ['#7d9a9b', '#2c4150', '#101a26'], leaf: '#2f7d76', deep: '#030c14', veil: '#04121b', kind: 'cave' },
+    { file: 'forja', hue: '#ffb04d', stone: ['#b5714a', '#4a2a2c', '#170d12'], leaf: '#8a4a2c', deep: '#120507', veil: '#1b0806', kind: 'forge' },
+    { file: 'poseidon', hue: '#9fe4f2', stone: ['#70929f', '#283c54', '#10182a'], leaf: '#44748b', deep: '#030914', veil: '#03081d', kind: 'coast' },
+    { file: 'hundida', hue: '#8ff5ee', stone: ['#6fa5a8', '#234a63', '#0b1930'], leaf: '#b8517f', deep: '#020a1c', veil: '#031029', kind: 'reef' },
+    { file: 'palacio', hue: '#e3b1ff', stone: ['#b9a0d0', '#4a3672', '#171031'], leaf: '#8b52b8', deep: '#0b0422', veil: '#12062e', kind: 'reef' },
   ]
-  for (const r of realms) {
-    r.image = new Image()
-    r.image.src = 'arte/' + r.file + '.webp'
+  const pictures = {}
+  function picture(file) {
+    if (!pictures[file]) {
+      pictures[file] = new Image()
+      pictures[file].src = 'arte/' + file + '.webp'
+    }
+    return pictures[file]
   }
-  const realm = () => realms[level]
+  for (const r of realms) r.image = picture(r.file)
+  const cover = picture('ecos')
+  const loaded = () =>
+    Promise.all([...Object.values(pictures).map((i) => i.decode().catch(() => {})), document.fonts.load('600 20px Templo')])
   const ready = (r) => r.image.complete && r.image.naturalWidth > 0
-  const active = () => mode !== 'menu' && mode !== 'gift' && !route && !chamber
+  const zone = (x) => realms[(route.sea ? 6 : 3) + (x < 810 ? 0 : x < 1610 ? 1 : 2)]
+  let borrowed = null
+  function realm() {
+    if (borrowed) return borrowed
+    if (['title', 'menu', 'controls'].includes(mode) && !route) return realms[practice && mode === 'menu' ? 7 : 3]
+    if (chamber) return realms[chamber.champion === champions[0] ? 4 : 5]
+    return route ? zone(hero.x) : realms[level]
+  }
+  // Draw something with the stone and light of another realm.
+  function within(r, fn) {
+    const old = borrowed
+    borrowed = r
+    fn()
+    borrowed = old
+  }
 
   // Ink, gilding and light
   const paths = new Map()
@@ -128,7 +157,7 @@ const arena = (() => {
     return page
   }
   function slab(w, ground) {
-    const key = level + '-' + w + '-' + ground
+    const key = realms.indexOf(realm()) + '-' + w + '-' + ground
     if (slabs.has(key)) return slabs.get(key)
     slabs.set(key, sheet(w + 64, 245, 1.5, () => carve(w, ground)))
     return slabs.get(key)
@@ -185,38 +214,47 @@ const arena = (() => {
       }
     })
   }
-  function sky() {
-    const r = realm(),
-      shift = (240 - hero.x) * 0.16
-    if (!ready(r)) return false
-    r.backdrop ||= sheet(570, 321, 4, () => {
+  function backdrop(r, x) {
+    if (!ready(r)) {
+      c.fillStyle = fade(0, 0, 0, 270, r.stone[1], r.deep)
+      c.fillRect(-20, -20, 520, 310)
+      return
+    }
+    r.backdrop ||= sheet(570, 321, r.kind ? 3 : 4, () => {
       c.drawImage(r.image, 0, 0, 570, 321)
       c.fillStyle = fade(0, 6, 0, 276, r.veil + '70', r.veil + '10', r.veil + '20', r.veil + 'b0')
       c.fillRect(0, 0, 570, 321)
     })
-    c.drawImage(r.backdrop, -45 + shift, -6, 570, 321)
-    // Zeus answers from the clouds between attacks.
-    if (level === 2 && tick % 260 < 9) {
-      c.fillStyle = '#fff2c2' + (tick % 4 < 2 ? '26' : '10')
-      c.fillRect(-8, -8, 496, 286)
-    }
+    c.drawImage(r.backdrop, x, -6, 570, 321)
+  }
+  function motes(r, scroll = 0) {
+    const calm = r.kind ? !['ruin', 'forge'].includes(r.kind) : level > 0
     at(0, 0, U, U, 0, () => {
       for (let i = 0; i < 70; i++) {
-        const x = ((i * 339.7 + tick * (0.05 + (i % 4) * 0.12)) % 1400) - 65,
-          y = 715 - ((i * 87.1 + tick * (0.12 + (i % 5) * (level ? 0.1 : 0.28))) % 720)
+        const x = ((((i * 339.7 + tick * (0.05 + (i % 4) * 0.12) - scroll * (1 + (i % 3) * 0.6)) % 1400) + 1400) % 1400) - 65,
+          y = 715 - ((i * 87.1 + tick * (0.12 + (i % 5) * (calm ? 0.1 : 0.28))) % 720)
         c.globalAlpha = 0.5 + 0.38 * sin(tick * 0.028 + i)
         if (i % 6 === 0) {
           glow(x, y, 14, r.hue)
           star(x, y, 4.5)
-        } else disc(x, y, (i % 3) + 1, 1.6, r.hue)
+        } else if (r.kind === 'reef') disc(x, y, 2 + (i % 3) * 2, 2 + (i % 3) * 2, null, r.hue, 1.2)
+        else disc(x, y, (i % 3) + 1, 1.6, r.hue)
       }
       c.globalAlpha = 1
     })
-    return true
   }
-  function foreground() {
-    const r = realm(),
-      { deep, leaf } = r
+  function sky() {
+    const r = realm()
+    backdrop(r, -45 + (hero ? (240 - hero.x) * 0.16 : 0))
+    // Zeus answers from the clouds between attacks.
+    if (r === realms[2] && tick % 260 < 9) {
+      c.fillStyle = '#fff2c2' + (tick % 4 < 2 ? '26' : '10')
+      c.fillRect(-8, -8, 496, 286)
+    }
+    motes(r)
+  }
+  function foreground(r = realm()) {
+    const { deep, leaf } = r
     r.frame ||= sheet(1280, 720, 1, () => {
       c.fillStyle = fade(0, 585, 0, 720, deep + '00', deep)
       c.fillRect(0, 585, 1280, 135)
@@ -294,7 +332,8 @@ const arena = (() => {
       star(x, y, 22)
     }
   }
-  const FACE = 'M-22 8Q-32 -19 -8 -24C11 -29 24 -19 27 -3L19 17L-2 22Z'
+  const FACE =
+    'M-22 8Q-32 -19 -8 -24C11 -29 24 -19 27 -3L19 17L-2 22Z'
 
   const draw = [
     function atlas(p) {
@@ -552,8 +591,9 @@ const arena = (() => {
     })
   }
   function shot(s) {
-    const color = level ? '#53daff' : '#ff5a3c',
-      pale = level ? '#dcfdff' : '#ffe3a8'
+    const cold = chamber ? chamber.champion === champions[0] : level,
+      color = cold ? '#53daff' : '#ff5a3c',
+      pale = cold ? '#dcfdff' : '#ffe3a8'
     at(s.x, s.y, 1, 1, Math.atan2(s.vy, s.vx), () => {
       const w = 2 * sin(tick * 0.4)
       glow(0, 0, 24, color, 0.75)
@@ -577,6 +617,7 @@ const arena = (() => {
   }
   function flames(m) {
     at(m.x, m.y, 1, 1, 0, () => {
+      if (m.water) return whirl(m)
       if (m.t > 0) {
         const w = 21 * max(0, 1 - m.t / 36)
         c.fillStyle = fade(0, -55, 0, 0, '#ff401000', '#ff352599')
@@ -595,6 +636,24 @@ const arena = (() => {
         ink2(new Path2D(`M${x - 4} 0Q${x - 6} ${-h * 0.3} ${x + s * 0.6} ${-h * 0.66}Q${x + 6} ${-h * 0.25} ${x + 4} 0Z`), i ? '#ffa43f' : '#fff0b8')
       }
     })
+  }
+  function whirl(m) {
+    if (m.t > 0) {
+      const w = (21 * m.t) / 35
+      c.fillStyle = fade(0, -55, 0, 0, '#09cfff00', '#55faff88')
+      c.fillRect(-21, -55, 42, 55)
+      disc(0, -1, 21, 4, '#1b7fc4aa', '#c9fffa', 1)
+      disc(0, -1, w, w * 0.18, null, ivory, 1.4)
+      star(0, -20, 11)
+      return
+    }
+    glow(0, -26, 54, '#28e4d7', 0.75)
+    for (let i = 0; i < 6; i++) {
+      const y = -i * 10,
+        w = 9 + i * 2.6,
+        s = sin(frame * 0.4 + i) * 4
+      ink2(new Path2D(`M${s - w} ${y}Q${s} ${y + 9} ${s + w} ${y - 2}Q${s + 4} ${y - 12} ${s - w} ${y}Z`), i % 2 ? '#e2fffb' : '#38cfe2', ink, 1.3)
+    }
   }
   function bolt(m) {
     if (m.t > 0) {
@@ -624,7 +683,8 @@ const arena = (() => {
       warn = t >= -85 && t < 0,
       high = t >= 0 && t < 52,
       y = high ? 188 : warn ? 233 - (18 * (85 + t)) / 85 : 233
-    if (warn) {
+    if (t < -85 && route) return
+    if (warn && !hero.nacre) {
       c.fillStyle = fade(0, 188, 0, 232, '#ff53534a', '#ff875511')
       c.fillRect(-8, 188, 500, 44)
       for (let i = 0; i < 34; i++) line(-8 + i * 15, 188, 1 + i * 15, 188, '#ffbc77', 1.4)
@@ -684,8 +744,8 @@ const arena = (() => {
   }
   function rocks(s, t) {
     const rise = max(0, min(1, (t - 13) / 8, (65 - t) / 19))
-    glow(s.target, 210, 90, '#ff7d20', 0.6)
-    at(s.target, 224, 1, 1, 0, () => {
+    glow(s.target, s.base - 13, 90, '#ff7d20', 0.6)
+    at(s.target, s.base + 1, 1, 1, 0, () => {
       for (const j of [-3, 3, -2, 2, -1, 1, 0]) {
         const h = (105 - abs(j) * 21 + sin(j * 8) * 7) * rise
         if (h < 1) continue
@@ -707,7 +767,7 @@ const arena = (() => {
       if (id === 0 && t < 65) rocks(s, t)
       if (id === 1) {
         c.fillStyle = '#16093888'
-        c.fillRect(-10, -60, 500, 340)
+        c.fillRect((route?.camera || 0) - 10, -60, 500, 340)
         clock(s.foe.x, s.foe.y - 48, min(56, 8 + t * 4), t)
         for (let j = 0; j < 22; j++) star(s.foe.x + sin(j * 3) * 76, s.foe.y - ((j * 29 + t * 0.46) % 134), 3, '#d9b8ff')
       }
@@ -737,5 +797,6 @@ const arena = (() => {
     }
     c.restore()
   }
-  return { active, sky, platform, foreground, fighter, strike, shot, lunge, flames, bolt, tide, clock, phoenix, magic, realms }
+  const kit = { U, ink, ivory, gold, FACE, seed, art, ink2, at, disc, line, fade, glow, star, halo, foliage, bloom, sheet, pose, legs, cape, bob, eye, fist }
+  return { kit, realms, realm, zone, within, loaded, cover, backdrop, motes, sky, platform, foreground, fighter, strike, shot, lunge, flames, bolt, tide, clock, phoenix, magic }
 })()

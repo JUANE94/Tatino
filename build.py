@@ -1,6 +1,9 @@
-"""Reúne el juego, los fondos y la tipografía en un único HTML que funciona sin conexión."""
+"""Reúne los dos juegos, los fondos y la tipografía en un único HTML que funciona sin conexión."""
 from base64 import b64encode
 from pathlib import Path
+from subprocess import run
+from tempfile import TemporaryDirectory
+import json
 import sys
 
 base = Path(__file__).parent
@@ -15,11 +18,24 @@ def swap(text, old, new):
     return text.replace(old, new)
 
 
-art = (base / 'arena.js').read_text(encoding='utf-8')
-images = '{' + ','.join(f"{n}:'{url(n + '.webp', 'image/webp')}'" for n in ('ares', 'poseidon', 'zeus')) + '}'
-art = swap(art, "'arte/' + r.file + '.webp'", images + '[r.file]')
+def lete():
+    """Ecos del Lete completo, guardado como texto hasta que se elige en el menú."""
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / 'ecos.html'
+        run([sys.executable, base / 'lete/build.py', path], check=True)
+        text = json.dumps(path.read_text(encoding='utf-8'), ensure_ascii=False)
+    return '<script type="application/json" id="ecos-datos">' + text.replace('<', '\\u003c') + '</script>'
+
+
 html = (base / 'index.html').read_text(encoding='utf-8')
 html = swap(html, 'arte/cinzel.ttf', url('cinzel.ttf', 'font/ttf'))
-html = swap(html, '<script src="arena.js"></script>', '<script>\n' + art + '\n</script>')
+for name in ('mandos.js', 'arena.js', 'reino.js', 'pantallas.js'):
+    code = (base / name).read_text(encoding='utf-8')
+    if name == 'arena.js':
+        files = sorted(p for p in (base / 'arte').glob('*.webp'))
+        images = '{' + ','.join(f"{p.stem}:'{url(p.name, 'image/webp')}'" for p in files) + '}'
+        code = swap(code, "'arte/' + file + '.webp'", images + '[file]')
+    tag = f'<script src="{name}"></script>'
+    html = swap(html, tag, '<script>\n' + code + '\n</script>' + (lete() if name == 'pantallas.js' else ''))
 html = swap(html, '</html>', '<!--\n' + (base / 'arte/OFL.txt').read_text(encoding='utf-8') + '-->\n</html>')
 Path(sys.argv[1] if len(sys.argv) > 1 else 'Titanomaquia.html').write_text(html, encoding='utf-8')

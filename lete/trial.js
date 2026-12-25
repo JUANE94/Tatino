@@ -203,7 +203,7 @@ function beginTrial(index, retry = false) {
   keys = {}
   outfit()
   document.body.classList.add('trial')
-  document.querySelector('[data-k=e]').textContent = 'Gancho'
+  document.querySelector('[data-k=e] span').textContent = 'Gancho'
   chime()
 }
 function quitTrial() {
@@ -217,7 +217,7 @@ function quitTrial() {
   pressed = {}
   scene = 'title'
   document.body.classList.remove('trial')
-  document.querySelector('[data-k=e]').textContent = 'Usar'
+  document.querySelector('[data-k=e] span').textContent = 'Usar'
   for (const el of Object.values(trialControls)) el.classList.remove('cool')
 }
 function trialKey(k, ok) {
@@ -1162,10 +1162,10 @@ function updateTouch() {
   for (const [k, dim] of [
     ['k', p.dashWait || p.used],
     ['e', !nearHook() && !p.rope && p.x < zone().w - 246],
-    ['l', p.energy < 100],
     ['f', trial.divine.cool],
   ]) {
     const b = (trialControls[k] ||= document.querySelector('[data-k=' + k + ']'))
     b.classList.toggle('cool', !!dim)
   }
+  mandos.charge('l', p.energy / 100, '#ffdb8d')
 }

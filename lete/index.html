@@ -9,33 +9,18 @@
 body{margin:0;background:#030914;color:#fff4d5;display:grid;place-items:center;height:100dvh;overflow:hidden}
 main{width:min(100vw,177.7778dvh);aspect-ratio:16/9;position:relative}
 canvas{display:block;width:100%;height:100%}
-nav{display:none;pointer-events:none;position:absolute;inset:auto 2% 4%;align-items:center;gap:1.6vw}
-button{color:#fff3ce;font:600 clamp(13px,1.65vw,24px) Georgia;border:1px solid #e8deaea0;background:#071929a8;border-radius:50%;width:min(8vw,15vh);aspect-ratio:1;pointer-events:auto}
-button.on{background:#75c8caba}
-button[data-k=a],button[data-k=d]{font-size:0}
-button[data-k=a]::before,button[data-k=d]::before{content:'';display:block;width:24%;aspect-ratio:1;border:solid #fff1ca;border-width:3px 3px 0 0;transform:rotate(45deg);margin:0 auto}
-button[data-k=a]::before{transform:rotate(-135deg)}button[data-k=e]{margin-left:auto}
-.touch nav{display:flex}
 #turn{display:none}
-@media (orientation:portrait){#turn{display:block;position:absolute;top:-42%;text-align:center;width:100%;font:16px Georgia}nav{bottom:-40%}button{width:14vw}}
-
-.extra{display:none}
-.trial .extra{display:block}
-.trial nav{gap:1.2vw;bottom:2%}
-.trial button{width:min(8.7vw,15vh);font-size:clamp(11px,1.8vw,22px);background:#051322e0}
-.trial button.on{background:#75c8caba}
-.trial [data-k=l]{border-color:#ffdb8d;color:#ffdf91}
-.trial button.cool{opacity:.55}
-@media (orientation:portrait){.trial nav{bottom:-36%}.trial button{width:12.5vw}}
-[data-k=s]{display:none}.vertical [data-k=s]{display:block}
-[data-k=f]{display:none}
-.trial.blessed [data-k=f]{display:block;border-color:#7fe8fb;color:#b9f4ff}
-@media (orientation:portrait){.trial.blessed button{width:9.5vw}}
+@media (orientation:portrait){body{place-items:start center;padding-top:14dvh}#turn{display:block;position:absolute;top:-3em;text-align:center;width:100%;font:16px Georgia}}
+.mandos .extra,.mandos [data-k=s],.mandos [data-k=f]{display:none}
+.trial .mandos .extra,.vertical .mandos [data-k=s],.trial.blessed .mandos [data-k=f]{display:grid}
+.mandos [data-k=l]{color:#ffdf91}
+.mandos [data-k=f]{border-color:#7fe8fb;color:#b9f4ff}
 </style>
 <main><canvas width="1280" height="720" aria-label="Ecos del Lete. Pulsa Intro para jugar."></canvas>
 <div id="turn">Gira el dispositivo para jugar en horizontal</div>
-<nav><button aria-label="Izquierda" data-k="a">◀</button><button aria-label="Derecha" data-k="d">▶</button><button data-k="s">Bajar</button><button data-k="e">Usar</button><button data-k="f">Don</button><button data-k="k">Velo</button><button class="extra" data-k="l">Alba</button><button data-k="j">Corte</button><button data-k="w">Salto</button></nav>
+<nav><button data-k="s">Bajar</button><button data-k="e">Usar</button><button data-k="f">Don</button><button data-k="k">Velo</button><button class="extra" data-k="l">Alba</button><button data-k="j">Corte</button><button data-k="w">Salto</button></nav>
 </main>
+<script src="../mandos.js"></script>
 <script src="trial-art.js"></script>
 <script src="trial.js"></script>
 <script src="depths.js"></script>

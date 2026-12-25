@@ -66,22 +66,24 @@ En cada ruta hay tres ecos opcionales que recargan el Filo y recuperan vida. Lle
 
 ## Campaña
 
-Descomprime el ZIP y abre `Ecos-del-Lete.html` en un navegador moderno. El archivo contiene todos los gráficos y el sonido funciona sin conexión. Si tienes el repositorio completo puedes abrir `lete/index.html`. La campaña de Titanomaquia V8 sigue en la raíz.
+Descomprime el ZIP y abre `Ecos-del-Lete.html` en un navegador moderno. El archivo contiene todos los gráficos y el sonido funciona sin conexión. Si tienes el repositorio completo puedes abrir `lete/index.html`. También puedes elegirlo en la portada de Titanomaquia, en la raíz del repositorio. Conserva `mandos.js` en la carpeta superior.
 
 Pulsa **Intro** para jugar a la campaña. Esta aventura independiente tiene tres escenarios, tres recuerdos opcionales y dos finales. Las campanas y los recuerdos se conservan al morir. Cerrar la página o volver al título termina la partida.
 
 | Acción | Teclado | Pantalla táctil horizontal |
 | --- | --- | --- |
 | Empezar o avanzar en el relato | Intro o E | Tocar la pantalla |
-| Caminar y elegir | A y D o flechas | Flechas o tocar la elección |
+| Caminar y elegir | A y D o flechas | Palanca o tocar la elección |
 | Saltar | Espacio o W | Salto |
-| Descender | S o flecha abajo | Bajar |
+| Descender | S o flecha abajo | Palanca hacia abajo o Bajar |
 | Abrir el mapa | Tab | Tocar el minimapa |
 | Atacar | J, se puede mantener | Corte |
 | Escuchar o abrir una puerta | E | Usar |
 | Impulso en el aire tras la primera campana | K o Mayús | Velo |
 | Pausa | Esc o P | Icono superior derecho |
 | Activar o silenciar el sonido | M | Volumen del dispositivo |
+
+Con un mando, A salta y confirma, X corta, B usa el Velo, Y usa o engancha, RB lanza Alba, RT el don, LB lo cambia, Ver abre el mapa y Menú pausa.
 
 Ve al jardín del este. Cuando oigas la primera campana, vuelve al oeste. Para llegar a la otra orilla, corre hasta el borde, mantén el salto y usa el Velo en el punto más alto. Las gotas luminosas de las plataformas guardan recuerdos. Cada una te da un punto más de vida y te cura. La primera también te concede el doble salto. Puedes encadenar tres cortes y destruir proyectiles con un corte a tiempo.
 

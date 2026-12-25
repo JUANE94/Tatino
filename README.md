@@ -12,19 +12,30 @@ Descomprime el ZIP, abre `index.html` en un navegador moderno y pulsa 1, 2 o 3 p
 
 El portal y las victorias no te curan automáticamente. Las franjas rojas anticipan los rayos de Zeus. Salta para alcanzarlo cuando se eleve.
 
-Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni conexión. Conserva `arena.js` y la carpeta `arte` junto a `index.html`, o ejecuta `python3 build.py` para reunirlo todo en un único `Titanomaquia.html`.
+Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni conexión. Conserva los archivos `.js` y las carpetas `arte` y `lete` junto a `index.html`, o ejecuta `python3 build.py` para reunir los dos juegos en un único `Titanomaquia.html`.
+
+## V10 · Dos juegos en uno
+
+![El menú permite elegir entre El asalto al Olimpo y Ecos del Lete](portada.png)
+
+- **Selector de juego.** La portada abre El asalto al Olimpo o [Ecos del Lete](lete/README.md). Desde el título de Ecos, «Elegir juego» o Esc te devuelven a la portada.
+- **Todo ilustrado.** Los recorridos, los guardianes, las nereidas, las criaturas, los minijefes, los mercaderes, los cofres, el marcador y todos los menús comparten el estilo de los duelos. Cada zona tiene su fondo.
+- **Pantalla completa.** Pulsa F, el botón de la esquina o la opción del menú. Safari en iPhone no la ofrece para páginas web: usa Compartir y «Añadir a pantalla de inicio».
+- **Controles nuevos.** Palanca flotante y botones con recarga visible en el móvil, mando con vibración, teclas configurables y pulsaciones recordadas durante unos fotogramas.
+
+Las rutas, el daño, los tiempos de ataque y las semillas no cambian.
 
 ## V9 · Duelos ilustrados
 
 ![Atlas ante Ares bajo el eclipse](ares.png)
 
-Los duelos contra Ares, Poseidón y Zeus adoptan el estilo de Ecos del Lete. Cada arena tiene un fondo ilustrado, y los tres titanes y los tres dioses se han redibujado con contorno de tinta, silueta propia y arma. También cambian los poderes, los proyectiles, las erupciones, los rayos y la marea de los duelos. El daño, los tiempos, los alcances y las semillas son los mismos de la V8. Los recorridos conservan su escenario.
+Los duelos contra Ares, Poseidón y Zeus adoptan el estilo de Ecos del Lete. Cada arena tiene un fondo ilustrado, y los tres titanes y los tres dioses se han redibujado con contorno de tinta, silueta propia y arma. También cambian los poderes, los proyectiles, las erupciones, los rayos y la marea de los duelos. El daño, los tiempos, los alcances y las semillas son los mismos de la V8.
 
 El juego se dibuja a 1920 × 1080 y reduce la resolución si el dispositivo no mantiene el ritmo.
 
 ## V8 · Nivel II · El reino de las mareas
 
-![Prometeo llega al Rompeolas](rompeolas.png)
+![Cronos ante Doris en el Rompeolas](rompeolas.png)
 
 **Pulsa T o toca «Practicar nivel II» antes de elegir titán** para ir directamente al mar con la vida completa y sin reliquias. La práctica termina al derrotar a Poseidón. Usa R para repetir la semilla o vuelve al menú para jugar la campaña.
 
@@ -61,7 +72,7 @@ Dos encrucijadas te esperan antes de Ares. Al aterrizar junto a una señal, elig
 
 En **la Cisterna**, la Hidra retrocede y dispara tres proyectiles. Cuando los ojos se iluminen, prepárate para esquivar. En **el Crisol**, Talos levanta los brazos antes de golpear el suelo. Salta para evitar la onda y vigila dónde aparecen las erupciones. Ambos entran en furia al perder la mitad de la vida.
 
-![Prometeo invoca al fénix en la Cisterna](hidra.png)
+![Atlas contra la Hidra en la Cisterna](hidra.png)
 
 Vencer te devuelve al lugar donde entraste con la vida que te quede y el poder listo. Cada victoria ofrece dos objetos distintos. Puedes llevarte uno con su maldición o renunciar a ambos por 10 óbolos extra. Las maldiciones se acumulan y aparecen en la pausa.
 
@@ -100,19 +111,26 @@ Al llegar a la mitad de su vida, Ares carga y deja una erupción, Poseidón lanz
 
 ## Controles
 
-- A y D o flechas para moverte.
-- Espacio para saltar dos veces o tres con las Alas de Ícaro.
-- Mantén J para atacar. K permite esquivar en la dirección en que miras.
-- L o el botón Poder para activar la habilidad de tu titán. También puedes pulsar su indicador en la esquina inferior izquierda.
-- Pulsa 1, 2 o 3 para elegir una carta, o tócala. También puedes usar las flechas y Enter.
-- P para pausar y consultar las reliquias y la semilla. Al terminar, Enter vuelve al menú para una nueva ruta. R o el botón de repetición reinician la misma semilla con el mismo titán y sin mejoras. Si abres los mismos cofres y eliges las mismas cartas, las ofertas se repiten.
-- En móvil usa los botones en horizontal y toca la barra superior para pausar.
+![Pantalla de controles](controles.png)
 
-La partida se reinicia al perder o recargar. En móvil, gira el dispositivo en horizontal para ver el recorrido completo.
+| Acción | Teclado | Mando | Móvil |
+| --- | --- | --- | --- |
+| Moverse | A y D o flechas | Palanca o cruceta | Arrastra el pulgar izquierdo |
+| Saltar, dos veces en el aire | Espacio, W o ↑ | A | Salto |
+| Golpear, se puede mantener | J o X | X | Golpe |
+| Esquivar | K o Mayús | B o RB | Esquiva |
+| Poder | L o C | Y o RT | Poder |
+| Pausa | P o Esc | Menú | Toca el rombo superior |
+| Pantalla completa | F | | Botón de la portada o la pausa |
+| Sonido | M | | Menú o pausa |
+
+En los menús usa las flechas e Intro, la cruceta y A, o toca la opción. También puedes elegir carta con 1, 2 o 3. En «Controles» puedes cambiar la tecla principal de cada acción; el navegador la recuerda.
+
+La pausa muestra las reliquias y la semilla. «Repetir intento», o R al terminar, reinicia la misma semilla con el mismo titán y sin mejoras: si abres los mismos cofres y eliges las mismas cartas, las ofertas se repiten. La partida se reinicia al perder o recargar. En el móvil, gira el dispositivo en horizontal.
 
 ## Nivel 1 · Las puertas del Tártaro
 
-![Prometeo invoca al fénix ante el primer guardián](tartaro.png)
+![Atlas ante el primer guardián](tartaro.png)
 
 Recorre el Tártaro, las Catacumbas y la Forja de Ares. **Derrota a los tres guardianes con rombo dorado** para conseguir sus sellos. El indicador inferior derecho marca tu posición, los guardianes pendientes y el portal. Si te dejas alguno atrás, puedes volver a buscarlo. Las sombras atacan de cerca y los espíritus alados disparan a distancia. Cuando veas el signo de exclamación, prepárate para esquivar.
 
@@ -139,11 +157,11 @@ El recorrido y cada duelo empiezan con el poder listo. Cuando termina el efecto 
 
 El brazo del rival se ilumina justo antes de atacar. Salta o esquiva cuando veas el destello. La barra fina bajo tu vida se rellena cuando vuelve a estar disponible la esquiva. Al encadenar impactos cambian la postura y el arco del ataque. El tercer golpe tiene una pausa de impacto más larga. Recibir daño o pasar demasiado tiempo sin acertar reinicia el contador.
 
-El dibujo en Canvas 2D usa capas de fondo precalculadas y figuras articuladas. La simulación avanza a 60 pasos por segundo. El zoom sigue la separación de los luchadores. `arena.js` contiene el arte de los duelos y de los personajes, y no modifica la simulación. La tipografía Cinzel se distribuye con su [licencia OFL](arte/OFL.txt).
+El dibujo en Canvas 2D usa capas de fondo precalculadas y figuras articuladas. La simulación avanza a 60 pasos por segundo. El zoom sigue la separación de los luchadores. `arena.js` dibuja los personajes y las arenas, `reino.js` los recorridos y las criaturas, y `pantallas.js` el marcador y los menús. Ninguno modifica la simulación. `mandos.js` reúne la palanca táctil, el mando y la pantalla completa de los dos juegos. La tipografía Cinzel se distribuye con su [licencia OFL](arte/OFL.txt).
 
 
 ![El trono de Zeus](olimpo.png)
 
 ## Pruebas opcionales
 
-Con Python, Playwright y Chromium instalados, ejecuta `python tests/check.py`. Se dibujan los nueve duelos posibles y se verifica que el arte no altera el combate. Se comprueban en Chromium los cruces de ambos niveles con la velocidad de Atlas, las semillas, los controles táctiles, los desvíos, las compras, las maldiciones, las mareas y las transiciones de campaña y práctica. La prueba de conectividad evalúa saltos sin enemigos.
+Con Python, Playwright y Chromium instalados, ejecuta `python tests/check.py` y `python tests/controles.py`. La segunda recorre los menús con teclado, dedo y un mando simulado, y entra y sale de Ecos del Lete. Se dibujan los nueve duelos posibles y se verifica que el arte no altera el combate. Se comprueban en Chromium los cruces de ambos niveles con la velocidad de Atlas, las semillas, los controles táctiles, los desvíos, las compras, las maldiciones, las mareas y las transiciones de campaña y práctica. La prueba de conectividad evalúa saltos sin enemigos.
