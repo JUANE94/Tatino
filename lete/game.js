@@ -1,6 +1,6 @@
 'use strict'
 const canvas = document.querySelector('canvas'),
-  c = canvas.getContext('2d')
+  c = canvas.getContext('2d', { alpha: false })
 const { PI, sin, cos, abs, min, max, floor, hypot } = Math,
   tau = 2 * PI
 const clamp = (v, a, b) => min(b, max(a, v)),
@@ -1587,23 +1587,80 @@ for (const button of document.querySelectorAll('nav button')) {
 }
 let last = 0,
   delta = 0
+// The game advances 60 times per second; the picture is drawn between two steps.
+const was = new Map()
+let view = null
+function remember() {
+  was.clear()
+  if (scene !== 'play') return (view = null)
+  for (const o of [p, boss, ...(foes || []), ...(shots || []), ...(dust || [])]) if (o) was.set(o, [o.x, o.y])
+  view = [cam, viewY, area]
+}
+function between(k, paint) {
+  const back = [],
+    old = [cam, viewY, time]
+  if (scene === 'play' && view && view[2] === area) {
+    for (const [o, [x, y]] of was) {
+      const far = abs(o.x - x) + abs(o.y - y)
+      if (!far || !(far < 90)) continue
+      back.push([o, o.x, o.y])
+      o.x = x + (o.x - x) * k
+      o.y = y + (o.y - y) * k
+    }
+    if (abs(cam - view[0]) + abs(viewY - view[1]) < 160) {
+      cam = view[0] + (cam - view[0]) * k
+      viewY = view[1] + (viewY - view[1]) * k
+    }
+    time += k - 1
+  }
+  try {
+    paint()
+  } finally {
+    for (const [o, x, y] of back) {
+      o.x = x
+      o.y = y
+    }
+    ;[cam, viewY, time] = old
+  }
+}
+// Sharp on large screens, and back to 1280 pixels if the device cannot keep the pace.
+let slow = 0,
+  sharp = !matchMedia('(pointer:coarse)').matches
+function resize() {
+  const shown = canvas.clientWidth * (devicePixelRatio || 1),
+    width = sharp ? clamp(Math.round(shown / 32) * 32, 1280, 1920) : 1280
+  if (width === canvas.width) return
+  canvas.width = width
+  canvas.height = (width * 9) / 16
+  c.setTransform(width / 1280, 0, 0, width / 1280, 0, 0)
+}
+window.addEventListener('resize', resize)
 function frame(t) {
+  if (sharp && scene === 'play' && t - last < 250) {
+    slow = max(0, slow + (t - last > 22 ? 1 : -0.4))
+    if (slow > 40) {
+      sharp = false
+      resize()
+    }
+  }
   delta += min(83, t - last)
   last = t
   while (delta >= 1000 / 60) {
+    remember()
     update()
     pressed = {}
     delta -= 1000 / 60
   }
   touch = mandos.device === 'tactil'
   if (touch && trial) updateTouch()
-  draw()
+  between(delta / (1000 / 60), draw)
   music()
   requestAnimationFrame(frame)
 }
 Promise.all([...bg.map((i) => i.decode()), document.fonts.load('600 23px Templo').catch(() => {})])
   .then(() => {
     scene = 'title'
+    resize()
     if (
       location.hash === '#prueba' ||
       location.pathname.endsWith('/prueba/') ||

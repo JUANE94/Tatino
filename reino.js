@@ -34,7 +34,7 @@ const reino = (() => {
       at(x, length, 0.4, 0.4, 0, () => art('M0 -4V10Q0 26 -13 22Q-20 17 -14 10', null, r.stone[1], 5))
   }
   function middle(r) {
-    r.middle ||= sheet(720, 240, 2, () => {
+    r.middle ||= sheet(720, 240, canvas.width / 480, () => {
       const { kind } = r
       for (let i = 0; i < 6; i++) {
         const x = 60 + i * 120,
@@ -99,7 +99,7 @@ const reino = (() => {
       c.globalAlpha = mix[i]
       arena.backdrop(r, -90 * clamp((eye - start) / 900))
       const x = -((cam * 0.42) % 720)
-      for (const u of [x, x + 720]) if (u < 486) c.drawImage(middle(r), u, 0, 720, 240)
+      for (const u of [x, x + 720]) if (u < 486) c.drawImage(middle(r), arena.snap(u), 0, 720, 240)
       c.fillStyle = fade(0, 128, 0, 270, r.veil + '00', r.veil + 'd0')
       c.fillRect(-8, 128, 496, 150)
       c.restore()
@@ -592,5 +592,5 @@ const reino = (() => {
     halo(x, y, 24 * scale, color + '99', 12)
     at(x, y, 0.42 * scale, 0.42 * scale, 0, () => (emblems[shape] || emblems.echo)(color))
   }
-  return { journey, river, gate, shrine, items, enemies, creature, champion, chamberSky, merchant, coin, emblem }
+  return { middle, journey, river, gate, shrine, items, enemies, creature, champion, chamberSky, merchant, coin, emblem }
 })()

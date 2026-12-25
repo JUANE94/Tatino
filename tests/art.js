@@ -23,7 +23,8 @@
     }
     if (!boss.rage) throw Error('Missing god in rage ' + i)
     const matrix = c.getTransform()
-    if (matrix.a !== canvas.width / 480 || matrix.d !== canvas.height / 270 || matrix.e || matrix.f)
+    const off = Math.abs(matrix.a - canvas.width / 480) + Math.abs(matrix.d - canvas.height / 270)
+    if (off > 1e-6 || matrix.e || matrix.f)
       throw Error('Rendering changed canvas coordinates')
   }
   return true

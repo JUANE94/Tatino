@@ -63,12 +63,14 @@
   <script src="arena.js"></script>
   <script src="reino.js"></script>
   <script src="pantallas.js"></script>
+  <script src="musica.js"></script>
+  <script src="efectos.js"></script>
   <script>
     const canvas = document.querySelector('canvas'),
       gold = '#ffdc8d',
       white = '#fff4d6',
       rand = Math.random
-    let c = canvas.getContext('2d')
+    let c = canvas.getContext('2d', { alpha: false })
     c.scale(canvas.width / 480, canvas.width / 480)
     const cast = [
       ['ATLAS', '#fb9951', 'Golpe pesado', 145, 24, 34, 2, 49],
@@ -101,7 +103,8 @@
       combo = 0,
       comboTime = 0
     let audio,
-      muted = false
+      muted = false,
+      tunes = true
     function sound(f, length, volume, type = 'triangle', to = f) {
       if (!audio || muted) return
       let o = audio.createOscillator(),
@@ -111,7 +114,7 @@
       o.frequency.value = f
       o.frequency.exponentialRampToValueAtTime(to, now + length)
       o.connect(g)
-      g.connect(audio.destination)
+      g.connect(musica.node())
       g.gain.setValueAtTime(0.0001, now)
       g.gain.linearRampToValueAtTime(volume, now + 0.009)
       g.gain.exponentialRampToValueAtTime(0.0001, now + length)
@@ -1271,7 +1274,13 @@
       l: ['l', 'c'],
       p: ['p', 'escape'],
     }
-    const keysSlot = 'titanomaquia-teclas'
+    const keysSlot = 'titanomaquia-teclas',
+      soundSlot = 'titanomaquia-sonido'
+    try {
+      const saved = localStorage.getItem(soundSlot)
+      muted = saved === 'no'
+      tunes = saved !== 'efectos' && !muted
+    } catch {}
     let bindings = structuredClone(usual),
       listening = null,
       returnTo = 'title',
@@ -1373,7 +1382,13 @@
       beep(440)
     }
     function toggleSound() {
-      muted = !muted
+      // Everything, effects only, nothing
+      if (muted) [muted, tunes] = [false, true]
+      else if (tunes) tunes = false
+      else muted = true
+      try {
+        localStorage.setItem(soundSlot, muted ? 'no' : tunes ? 'todo' : 'efectos')
+      } catch {}
       beep(440)
     }
     function openControls() {
@@ -1399,6 +1414,7 @@
       ecos.onload = () => ecos?.contentWindow.focus()
       held.clear()
       mandos.sleep(true)
+      musica.rest()
       audio?.suspend()
       document.body.append(ecos)
     }
@@ -1409,6 +1425,7 @@
       mandos.sleep(false)
       show('title', 1)
       window.focus()
+      audio?.resume()
     }
     window.addEventListener('message', (e) => {
       if (!ecos || e.source !== ecos.contentWindow) return
@@ -1707,6 +1724,7 @@
       }
       if (h.wind && !--h.wind) {
         h.slash = 11
+        musica.swing(h.style)
         beep(195 + h.style * 80)
         if (route) breakSeal()
         if (foe && Math.abs(dx) < h.reach && Math.abs(h.y - foe.y) < 44) {
@@ -1800,7 +1818,7 @@
           c.translate(0, endTime - 44)
         }
         if (chamber && o === b) reino.champion(chamber.champion, o.x, o.y, o.dir, o)
-        else arena.fighter(n, o, r)
+        else efectos.fighter(n, o, r)
         c.restore()
       }
       if (spell) arena.magic(true)
@@ -1819,9 +1837,11 @@
       }
       for (const p of dust)
         if (p.y < 224) line(p.x, p.y, p.x - p.vx * 1.6, p.y - p.vy * 1.5, p.color, Math.min(1.35, p.t / 6))
+      efectos.world()
       c.restore()
       c.restore()
       arena.foreground(route ? arena.zone(route.camera + 240) : undefined)
+      efectos.screen()
       pantallas.hud()
       if (route?.transition) {
         c.fillStyle = 'rgba(4,6,15,' + (1 - route.transition / 45) + ')'
@@ -1831,34 +1851,65 @@
     }
     let last = 0,
       elapsed = 0
-    // Slow devices keep the pace by drawing fewer pixels. The game units never change.
-    let slow = 0
+    // The canvas has as many pixels as the screen shows, up to 1920. A phone needs fewer.
+    // Devices that still cannot keep the pace draw a smaller picture. Game units never change.
+    let slow = 0,
+      quality = 1,
+      journey = null
+    const touchScreen = matchMedia('(pointer: coarse)').matches
+    function resize() {
+      const shown = canvas.clientWidth * (window.devicePixelRatio || 1) || 1920,
+        width = Math.max(640, Math.round((Math.min(shown, touchScreen ? 1440 : 1920) * quality) / 32) * 32)
+      if (width === canvas.width) return
+      canvas.width = width
+      canvas.height = (width * 9) / 16
+      c.setTransform(width / 480, 0, 0, width / 480, 0, 0)
+      arena.measure()
+      if (mode === 'play') arena.prepare()
+    }
+    addEventListener('resize', resize)
     function watchPace(gap) {
-      if (mode !== 'play' || gap > 250 || canvas.width <= 960) return
-      slow = Math.max(0, slow + (gap > 24 ? 1 : -0.5))
-      if (slow < 45) return
+      if (mode !== 'play' || gap > 250 || quality < 0.5) return
+      slow = Math.max(0, slow + (gap > 22 ? 1 : -0.4))
+      if (slow < 40) return
       slow = 0
-      canvas.width = canvas.width > 1280 ? 1280 : 960
-      canvas.height = (canvas.width * 9) / 16
-      c.scale(canvas.width / 480, canvas.width / 480)
+      quality *= 0.8
+      resize()
+    }
+    const step = 1000 / 60
+    function advance() {
+      efectos.before()
+      if (mode !== 'pause') tick++
+      if (mode === 'play') update()
+      efectos.after()
     }
     function loop(now) {
-      watchPace(now - last)
-      elapsed += Math.min(90, now - last)
+      requestAnimationFrame(loop)
+      const gap = now - last
       last = now
       if (ecos) {
         elapsed = 0
-        requestAnimationFrame(loop)
         return
       }
-      while (elapsed >= 1000 / 60) {
-        if (mode !== 'pause') tick++
-        if (mode === 'play') update()
-        elapsed -= 1000 / 60
+      watchPace(gap)
+      elapsed += Math.min(90, gap) * efectos.pace()
+      while (elapsed >= step) {
+        advance()
+        elapsed -= step
       }
-      draw()
-      requestAnimationFrame(loop)
+      if (run && mode === 'play' && journey !== platforms) {
+        journey = platforms
+        arena.prepare()
+        last = performance.now()
+      }
+      efectos.screens()
+      efectos.between(elapsed / step, draw)
+      efectos.curtain(gap)
+      musica.update()
     }
-    arena.loaded().then(() => requestAnimationFrame(loop))
+    arena.loaded().then(() => {
+      resize()
+      requestAnimationFrame(loop)
+    })
   </script>
 </html>

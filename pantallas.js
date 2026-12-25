@@ -93,7 +93,7 @@ const pantallas = (() => {
     return list.map(([name, act], i) => ({ name, act, x: left + i * (w + 8), y, w, h }))
   }
   const full = () => mandos.canFill && [mandos.filled() ? 'Salir de completa' : 'Pantalla completa', () => mandos.fill()]
-  const sound = () => [muted ? 'Sonido: no' : 'Sonido: sí', toggleSound]
+  const sound = () => [muted ? 'Sonido: no' : tunes ? 'Sonido: todo' : 'Sin música', toggleSound]
   const cards = (y, h, act) => [0, 1, 2].map((i) => ({ x: 36 + i * 140, y, w: 128, h, act: () => act(i) }))
   function regions() {
     if (mode === 'title')
@@ -134,6 +134,25 @@ const pantallas = (() => {
     c.fillStyle = fade(0, 0, 0, 270, v + top, v + '80', v + bottom)
     c.fillRect(0, 0, 480, 270)
   }
+  const small = new Map()
+  function shrunk(image, w, h) {
+    const key = image.src.slice(-60) + w + canvas.width
+    if (!small.has(key))
+      small.set(
+        key,
+        sheet(w, h, canvas.width / 480, () => {
+          c.imageSmoothingQuality = 'high'
+          c.drawImage(image, 0, 0, w, h)
+        }),
+      )
+    return small.get(key)
+  }
+  // Cards rise and settle instead of jumping when the choice changes.
+  const lifts = []
+  function lift(i, on) {
+    lifts[i] = (lifts[i] || 0) + ((on ? 1 : 0) - (lifts[i] || 0)) * 0.22
+    return lifts[i]
+  }
   function titleScreen() {
     arena.sky()
     veil('d0')
@@ -144,10 +163,10 @@ const pantallas = (() => {
       const on = focus === i
       if (on) glow(r.x + r.w / 2, r.y + r.h / 2, 165, i ? '#7de9ee' : '#ff9168', 0.6)
       clipped(r, () => {
-        if (i) arena.cover.naturalWidth && c.drawImage(arena.cover, r.x, r.y, r.w, r.h)
+        if (i) arena.cover.naturalWidth && c.drawImage(shrunk(arena.cover, r.w, r.h), r.x, r.y, r.w, r.h)
         else {
           const { image } = arena.realms[0]
-          if (image.naturalWidth) c.drawImage(image, r.x - 30, r.y - 4, 288, 162)
+          if (image.naturalWidth) c.drawImage(shrunk(image, 288, 162), r.x - 30, r.y - 4, 288, 162)
           glow(r.x + 105, r.y + 100, 110, '#ff8a3d', 0.4)
           for (const [n, x, y, dir, s] of [[0, 42, 126, 1, 1.4], [2, 180, 126, -1, 1.4], [1, 98, 128, 1, 1.55]])
             arena.fighter(n, { x: r.x + x, y: r.y + y, dir, step: 0 }, s)
@@ -183,7 +202,7 @@ const pantallas = (() => {
         if (i === 1) arena.clock(x, 142, 34, tick)
         if (i === 2) arena.phoenix(x - 14, 112, 1, tick, 0.75)
         disc(x, 186, 36, 3, '#05030dbb')
-        arena.fighter(i, { x: x + (i === 1 ? 3 : 0), y: 186, dir: 1, step: 0 }, on ? 1.72 : 1.6)
+        arena.fighter(i, { x: x + (i === 1 ? 3 : 0), y: 186, dir: 1, step: 0 }, 1.6 + 0.14 * lift(i, on))
       })
       text(cast[i][0], x, 203, 14, ivory, { track: 0.6 })
       say(powers[i].name, x, 216, 9.6, a, 118)
@@ -246,9 +265,9 @@ const pantallas = (() => {
         on = focus === i,
         x = r.x + r.w / 2,
         a = colors[i],
-        lift = on ? -2 : 0
+        up = lift(i, on)
       c.save()
-      c.translate(0, lift)
+      c.translate(0, -3 * up)
       panel(r.x, r.y, r.w, r.h, on, a)
       if (card.icon === 'merchant') reino.merchant(junction.merchant, x, 159, 0.92)
       else if (card.icon === 'champion') reino.champion(junction.champion, x + 3, 161, 1, {}, 0.86)

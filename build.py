@@ -29,12 +29,19 @@ def lete():
 
 html = (base / 'index.html').read_text(encoding='utf-8')
 html = swap(html, 'arte/cinzel.ttf', url('cinzel.ttf', 'font/ttf'))
-for name in ('mandos.js', 'arena.js', 'reino.js', 'pantallas.js'):
+for name in ('mandos.js', 'arena.js', 'reino.js', 'pantallas.js', 'musica.js', 'efectos.js'):
     code = (base / name).read_text(encoding='utf-8')
     if name == 'arena.js':
         files = sorted(p for p in (base / 'arte').glob('*.webp'))
         images = '{' + ','.join(f"{p.stem}:'{url(p.name, 'image/webp')}'" for p in files) + '}'
         code = swap(code, "'arte/' + file + '.webp'", images + '[file]')
+    if name == 'musica.js':
+        song = b64encode((base / 'musica/una-sola-vida.mp3').read_bytes()).decode()
+        code = swap(code, 'musica/una-sola-vida.mp3', 'data:audio/mpeg;base64,' + song)
+        # The other pieces already travel inside Ecos del Lete, in this order.
+        code = swap(code, '  const loud', '''  const packed = document.querySelector('#ecos-datos').textContent.match(/data:audio\\/mpeg;base64,[\\w+/=]+/g)
+  ;[files.mar, files.sombra, files.marcha] = packed
+  const loud''')
     tag = f'<script src="{name}"></script>'
     html = swap(html, tag, '<script>\n' + code + '\n</script>' + (lete() if name == 'pantallas.js' else ''))
 html = swap(html, '</html>', '<!--\n' + (base / 'arte/OFL.txt').read_text(encoding='utf-8') + '-->\n</html>')

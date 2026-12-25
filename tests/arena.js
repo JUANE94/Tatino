@@ -34,8 +34,10 @@ async () => {
       states.push(god + '-' + titan)
     }
   mode = 'play'
+  const sharp = canvas.width
   for (let i = 0; i < 200; i++) watchPace(40)
-  if (canvas.width !== 960 || c.getTransform().a !== 2) throw Error('Slow devices keep the full resolution')
+  if (canvas.width >= sharp || Math.abs(c.getTransform().a - canvas.width / 480) > 1e-5) throw Error('Slow devices keep the full resolution')
+  if (canvas.width * 9 !== canvas.height * 16) throw Error('The picture lost its proportions')
   // The routes, their creatures and the chambers are drawn without touching the run either.
   const state = () => JSON.stringify([hero, boss, route, shots, marks, platforms, run, frame, tick])
   const check = (name) => {
@@ -82,5 +84,34 @@ async () => {
       if (i % 9 === 0) check('chamber')
     }
   }
+  // Playing through the real step, with every effect, must give exactly the same run.
+  const play = (full) => {
+    practice = false
+    mode = 'menu'
+    held.clear()
+    select(0, 91)
+    level = 1
+    resetFight()
+    tick = 0
+    for (let i = 0; i < 500 && mode === 'play'; i++) {
+      if (i % 40 === 0) press('j')
+      if (i % 70 === 0) press(' ')
+      held.clear()
+      held.add(i % 160 < 80 ? 'd' : 'a')
+      if (full) {
+        advance()
+        const old = state()
+        efectos.screens()
+        efectos.between(0.4, draw)
+        efectos.curtain(16)
+        if (old !== state()) throw Error('An effect changed the run')
+      } else {
+        tick++
+        update()
+      }
+    }
+    return JSON.stringify([hero.x, hero.y, hero.hp, boss.x, boss.hp, frame, mode])
+  }
+  if (play(true) !== play(false)) throw Error('The effects changed the outcome')
   return states.length
 }

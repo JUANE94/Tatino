@@ -2,7 +2,7 @@
 
 **Tres dioses. Una sola vida.** Elige a Atlas, Cronos o Prometeo y enfréntate a Ares, Poseidón y Zeus. Cada intento cambia el recorrido. ¿Aceptarías una maldición para golpear más fuerte?
 
-**[Descargar la V10 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v10.zip)** · Incluye Ecos del Lete
+**[Descargar la V11 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v11.zip)** · Incluye Ecos del Lete
 
 Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en la portada. Puedes jugar sin conexión.
 
@@ -12,7 +12,17 @@ Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en l
 
 El portal y las victorias no te curan automáticamente. Las franjas rojas anticipan los rayos de Zeus. Salta para alcanzarlo cuando se eleve.
 
-Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni conexión. Conserva los archivos `.js` y las carpetas `arte` y `lete` junto a `index.html`, o ejecuta `python3 build.py` para reunir los dos juegos en un único `Titanomaquia.html`.
+Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni conexión. Conserva los archivos `.js` y las carpetas `arte`, `musica` y `lete` junto a `index.html`, o ejecuta `python3 build.py` para reunir los dos juegos en un único `Titanomaquia.html`.
+
+## V11 · Más fluido
+
+- **Movimiento continuo.** La imagen se calcula entre dos pasos de la simulación, así que aprovecha las pantallas de 90, 120 y 144 Hz en los dos juegos.
+- **Dibujo más ligero.** Las capas se pintan a la resolución exacta de la pantalla y se preparan antes de cada recorrido.
+- **Impacto.** Cifras de daño, ondas de choque, personajes que se estiran al saltar y aterrizar, aviso rojo con poca vida y cámara lenta en el golpe final de cada duelo.
+- **Presentación.** La cámara se adelanta a tu avance, cada zona y cada rival tienen su rótulo y las pantallas cambian con una cortina de tinta.
+- **Música.** Cada escenario tiene su pieza y se apaga en la pausa. La opción de sonido (M) alterna entre todo, solo efectos y silencio.
+
+Los efectos solo observan la partida: el daño, los tiempos y las semillas no cambian.
 
 ## V10 · Dos juegos en uno
 
@@ -157,7 +167,7 @@ El recorrido y cada duelo empiezan con el poder listo. Cuando termina el efecto 
 
 El brazo del rival se ilumina justo antes de atacar. Salta o esquiva cuando veas el destello. La barra fina bajo tu vida se rellena cuando vuelve a estar disponible la esquiva. Al encadenar impactos cambian la postura y el arco del ataque. El tercer golpe tiene una pausa de impacto más larga. Recibir daño o pasar demasiado tiempo sin acertar reinicia el contador.
 
-El dibujo en Canvas 2D usa capas de fondo precalculadas y figuras articuladas. La simulación avanza a 60 pasos por segundo. El zoom sigue la separación de los luchadores. `arena.js` dibuja los personajes y las arenas, `reino.js` los recorridos y las criaturas, y `pantallas.js` el marcador y los menús. Ninguno modifica la simulación. `mandos.js` reúne la palanca táctil, el mando y la pantalla completa de los dos juegos. La tipografía Cinzel se distribuye con su [licencia OFL](arte/OFL.txt).
+El dibujo en Canvas 2D usa capas de fondo precalculadas y figuras articuladas. La simulación avanza a 60 pasos por segundo. El zoom sigue la separación de los luchadores. `arena.js` dibuja los personajes y las arenas, `reino.js` los recorridos y las criaturas, `pantallas.js` el marcador y los menús, y `efectos.js` los impactos y las transiciones. `musica.js` reproduce la música y los golpes. Ninguno modifica la simulación. `mandos.js` reúne la palanca táctil, el mando y la pantalla completa de los dos juegos. La tipografía Cinzel se distribuye con su [licencia OFL](arte/OFL.txt).
 
 
 ![El trono de Zeus](olimpo.png)

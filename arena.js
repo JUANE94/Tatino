@@ -144,7 +144,16 @@ const arena = (() => {
     })
   }
   // Each platform is painted once at screen resolution. Its flowers keep moving.
-  const slabs = new Map()
+  // Layers are painted at the exact resolution of the screen and placed on whole pixels.
+  let slabs = new Map(),
+    dot = 4
+  const snap = (x) => round(x * dot) / dot
+  function measure() {
+    if (dot === canvas.width / 480) return
+    dot = canvas.width / 480
+    slabs = new Map()
+    for (const r of realms) r.backdrop = r.middle = r.frame = null
+  }
   function sheet(width, height, scale, fn) {
     const page = document.createElement('canvas'),
       screen = c
@@ -159,7 +168,7 @@ const arena = (() => {
   function slab(w, ground) {
     const key = realms.indexOf(realm()) + '-' + w + '-' + ground
     if (slabs.has(key)) return slabs.get(key)
-    slabs.set(key, sheet(w + 64, 245, 1.5, () => carve(w, ground)))
+    slabs.set(key, sheet(w + 64, 245, dot * U, () => carve(w, ground)))
     return slabs.get(key)
   }
   function carve(w, ground) {
@@ -205,8 +214,9 @@ const arena = (() => {
   function platform(x, y, w) {
     const ground = y === 223,
       size = round(w / U)
+    const page = slab(size, ground)
+    c.drawImage(page, x - 32 * U, y - 42 * U, page.width / dot, page.height / dot)
     at(x, y, U, U, 0, () => {
-      c.drawImage(slab(size, ground), -32, -42, size + 64, 245)
       for (let i = 0; i < size / 95; i++) {
         const u = seed(i * 13 + 2 + (ground ? 0 : round(x))) * (size - 40) + 10
         foliage(u, 0, 0.5, ink, realm().leaf, i)
@@ -220,12 +230,19 @@ const arena = (() => {
       c.fillRect(-20, -20, 520, 310)
       return
     }
-    r.backdrop ||= sheet(570, 321, r.kind ? 3 : 4, () => {
+    r.backdrop ||= sheet(570, 321, dot, () => {
+      c.imageSmoothingQuality = 'high'
       c.drawImage(r.image, 0, 0, 570, 321)
       c.fillStyle = fade(0, 6, 0, 276, r.veil + '70', r.veil + '10', r.veil + '20', r.veil + 'b0')
       c.fillRect(0, 0, 570, 321)
+      // The corners darken with the picture, so no full-screen layer is needed on top.
+      const shade = c.createRadialGradient(285, 131, 118, 285, 131, 300)
+      shade.addColorStop(0, r.deep + '00')
+      shade.addColorStop(1, r.deep + 'b0')
+      c.fillStyle = shade
+      c.fillRect(0, 0, 570, 321)
     })
-    c.drawImage(r.backdrop, x, -6, 570, 321)
+    c.drawImage(r.backdrop, snap(x), snap(-6), r.backdrop.width / dot, r.backdrop.height / dot)
   }
   function motes(r, scroll = 0) {
     const calm = r.kind ? !['ruin', 'forge'].includes(r.kind) : level > 0
@@ -243,6 +260,17 @@ const arena = (() => {
       c.globalAlpha = 1
     })
   }
+  // Paint every layer of a journey before it starts, so entering a new zone never stalls.
+  function prepare() {
+    measure()
+    const list = route ? realms.slice(route.sea ? 6 : 3, route.sea ? 9 : 6) : [realm()]
+    for (const r of list) {
+      foreground(r)
+      backdrop(r, 0)
+      if (route) reino.middle(r)
+    }
+    for (const [x, y, w] of platforms) within(route ? zone(x + w / 2) : realm(), () => slab(round(w / U), y === 223))
+  }
   function sky() {
     const r = realm()
     backdrop(r, -45 + (hero ? (240 - hero.x) * 0.16 : 0))
@@ -255,7 +283,9 @@ const arena = (() => {
   }
   function foreground(r = realm()) {
     const { deep, leaf } = r
-    r.frame ||= sheet(1280, 720, 1, () => {
+    r.frame ||= sheet(480, 82, dot, () => {
+      c.translate(0, -188)
+      c.scale(U, U)
       c.fillStyle = fade(0, 585, 0, 720, deep + '00', deep)
       c.fillRect(0, 585, 1280, 135)
       for (let i = 0; i < 26; i++) {
@@ -263,13 +293,8 @@ const arena = (() => {
         if (x > 350 && x < 930) continue
         foliage(x, 752, 1 + seed(i) * 0.8, deep, leaf + '55', i)
       }
-      const shade = c.createRadialGradient(640, 334, 315, 640, 334, 752)
-      shade.addColorStop(0, deep + '00')
-      shade.addColorStop(1, deep + 'b0')
-      c.fillStyle = shade
-      c.fillRect(0, 0, 1280, 720)
     })
-    c.drawImage(r.frame, 0, 0, 480, 270)
+    c.drawImage(r.frame, 0, 188, 480, 82)
   }
 
   // The six fighters stand on (0, 0), face right and measure about 110 px before scaling.
@@ -798,5 +823,5 @@ const arena = (() => {
     c.restore()
   }
   const kit = { U, ink, ivory, gold, FACE, seed, art, ink2, at, disc, line, fade, glow, star, halo, foliage, bloom, sheet, pose, legs, cape, bob, eye, fist }
-  return { kit, realms, realm, zone, within, loaded, cover, backdrop, motes, sky, platform, foreground, fighter, strike, shot, lunge, flames, bolt, tide, clock, phoenix, magic }
+  return { measure, prepare, snap, kit, realms, realm, zone, within, loaded, cover, backdrop, motes, sky, platform, foreground, fighter, strike, shot, lunge, flames, bolt, tide, clock, phoenix, magic }
 })()
