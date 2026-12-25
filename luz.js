@@ -18,8 +18,8 @@ const luz = (() => {
       // Only what the picture shows is worth painting.
       ox = max(-8, floor(X - reach * s)),
       oy = max(-8, floor(Y - rise * s)),
-      w = min(canvas.width + 8, ceil(X + reach * s)) - ox,
-      h = min(canvas.height + 8, ceil(Y + rise * 0.36 * s)) - oy,
+      w = min(c.canvas.width + 8, ceil(X + reach * s)) - ox,
+      h = min(c.canvas.height + 8, ceil(Y + rise * 0.36 * s)) - oy,
       foot = Y - oy,
       screen = c,
       [page, edge] = pages

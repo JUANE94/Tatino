@@ -81,6 +81,20 @@ def keyboard(page):
     page.evaluate('resetKeys()')
 
 
+def share(page):
+    # Daily challenge from the cover, and the picture window with the keyboard and a gamepad's keys.
+    page.evaluate('enterDaily();select(1);hero.hp=1;hero.inv=0;hurt()')
+    page.wait_for_function("mode==='lost'")
+    page.evaluate('focus=1')
+    page.keyboard.press('Enter')
+    page.wait_for_selector('#compartir button')
+    page.wait_for_function("document.querySelector('#compartir p').textContent")
+    page.keyboard.press('ArrowDown')
+    assert page.evaluate("document.activeElement.closest('#compartir') && mode==='lost'")
+    page.evaluate("dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))")
+    assert page.evaluate("!diario.open && mode==='lost'")
+
+
 def gamepad(page):
     def button(i, wait=160):
         page.evaluate('i=>{padState.buttons[i].pressed=true}', i)
@@ -145,6 +159,7 @@ def touch(page):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which('chromium'))
     keyboard(open_page(browser, viewport={'width': 1280, 'height': 720}))
+    share(open_page(browser, viewport={'width': 1280, 'height': 720}))
     gamepad(open_page(browser, viewport={'width': 1280, 'height': 720}))
     touch(open_page(browser, viewport={'width': 844, 'height': 390}, has_touch=True, is_mobile=True))
     browser.close()

@@ -2,7 +2,7 @@
 
 **Tres dioses. Una sola vida.** Elige a Atlas, Cronos o Prometeo y enfréntate a Ares, Poseidón y Zeus. Cada intento cambia el recorrido. ¿Aceptarías una maldición para golpear más fuerte?
 
-**[Descargar la V14 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v14.zip)** · Incluye Ecos del Lete
+**[Descargar la V15 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v15.zip)** · Incluye Ecos del Lete
 
 Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en la portada. Puedes jugar sin conexión.
 
@@ -13,6 +13,14 @@ Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en l
 El portal y las victorias no te curan automáticamente. Las franjas rojas anticipan los rayos de Zeus. Salta para alcanzarlo cuando se eleve.
 
 Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni conexión. Conserva los archivos `.js` y las carpetas `arte`, `musica` y `lete` junto a `index.html`, o ejecuta `python3 build.py` para reunir los dos juegos en un único `Titanomaquia.html`.
+
+## V15 · Desafío del día
+
+- **La misma ruta para todos.** Cada fecha tiene la suya. Elige «Desafío del día» en la portada y el titán que quieras. El juego guarda en tu navegador tu mejor intento, cuántos llevas y los días seguidos.
+- **Imagen para compartir.** Al terminar cualquier partida, «Compartir» crea una imagen con tu titán, tu tiempo, tu mayor combo y tus reliquias.
+- **Ataques a distancia más justos.** Los disparos vuelan un 26 % más despacio, avisan antes y tienen que acertarte de lleno. Los fuegos y los rayos también tardan más en estallar.
+- **Corta los disparos.** Un golpe a tiempo rompe el proyectil que tengas delante y llena un poco la forma divina.
+- Las rutas de cada semilla no cambian.
 
 ## V14 · Forma divina y Tifón
 

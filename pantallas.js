@@ -100,12 +100,13 @@ const pantallas = (() => {
       return [
         { x: 24, y: 58, w: 210, h: 162, act: enterTitans },
         { x: 246, y: 58, w: 210, h: 162, act: openEcos },
-        ...row(230, 20, [['Controles', openControls], full(), sound()]),
+        ...row(230, 20, [['Desafío del día', enterDaily], ['Controles', openControls], full(), sound()]),
       ]
     if (mode === 'menu')
       return [
         ...cards(88, 138, select),
         { name: 'Elegir juego', x: 36, y: 243, w: 104, h: 19, act: leaveMenu },
+        { name: daily ? 'Salir del desafío' : 'Desafío del día', x: 148, y: 243, w: 152, h: 19, act: toggleDaily },
         { name: practice ? 'Volver a la campaña' : 'Practicar nivel II', x: 308, y: 243, w: 136, h: 19, act: togglePractice },
       ]
     if (mode === 'gift') return cards(92, 142, select)
@@ -114,7 +115,7 @@ const pantallas = (() => {
         ...row(205, 19, [['Continuar', resume], ['Repetir intento', replay], ['Salir al menú', abandon]]),
         ...row(230, 19, [['Controles', openControls], full(), sound()]),
       ]
-    if (mode === 'lost' || mode === 'win') return row(206, 26, [['Repetir esta semilla', replay], ['Volver al menú', abandon]])
+    if (mode === 'lost' || mode === 'win') return row(206, 26, [[run.daily ? 'Intentarlo otra vez' : 'Repetir esta semilla', replay], !run.practice && ['Compartir', diario.show], ['Volver al menú', abandon]])
     if (mode === 'controls')
       return [
         ...actions.map(([k], i) => ({ x: 62, y: 59 + i * 20, w: 356, h: 17.5, act: () => listenFor(k) })),
@@ -189,7 +190,8 @@ const pantallas = (() => {
     veil()
     headline('EL ASALTO AL OLIMPO', 38, 25)
     rule(240, 49, 110)
-    say(practice ? 'Práctica del nivel II  ·  Elige tu titán' : 'Elige tu titán  ·  Una sola vida', 240, 66, 11, practice ? '#a9fff4' : ivory)
+    const seed = sharedSeed() === undefined ? '' : '  ·  Semilla ' + location.hash.slice(1).toUpperCase()
+    say(practice ? 'Práctica del nivel II  ·  Elige tu titán' : daily ? diario.headline() : 'Elige tu titán  ·  Una sola vida' + seed, 240, 66, 11, practice ? '#a9fff4' : daily ? gold : ivory, 430)
     regions().forEach((r, i) => {
       if (i > 2) return pill(r, i)
       const on = focus === i,
@@ -209,8 +211,6 @@ const pantallas = (() => {
     })
     const i = min(2, focus)
     say(powers[i].hint, 240, 237, 9.2, pale, 300)
-    const seed = sharedSeed() === undefined ? 'Ruta nueva' : 'Semilla ' + location.hash.slice(1).toUpperCase()
-    say(seed, 224, 256, 8.4, gold, 140)
   }
 
   function giftScreen() {
@@ -287,18 +287,20 @@ const pantallas = (() => {
     const paused = mode === 'pause'
     c.fillStyle = '#060a1ae8'
     c.fillRect(0, 0, 480, 270)
-    say(`${run.practice ? 'Práctica   ·   ' : ''}Semilla ${run.code}   ·   ${cast[id][0]}`, 240, 22, 9, gold)
+    say(`${run.practice ? 'Práctica   ·   ' : run.daily ? 'Desafío del ' + diario.dateOf(run.daily) + '   ·   ' : ''}Semilla ${run.code}   ·   ${cast[id][0]}`, 240, 22, 9, gold)
     headline(paused ? 'PAUSA' : mode === 'win' ? (run.practice ? 'PRÁCTICA SUPERADA' : level === 3 ? 'TIFÓN HA CAÍDO' : 'OLIMPO CAÍDO') : 'HAS CAÍDO', 56, 30)
     rule(240, 67, 120)
     const stats = [
+      [diario.clock(run.time), 'Tiempo'],
+      ['×' + run.best, 'Mayor combo'],
       [level ? run.pearls + ' / 3' : run.seals + ' / 3', level ? 'Perlas' : 'Sellos'],
       [run.kills, 'Derrotados'],
       [run.chests + (run.practice ? ' / 2' : level ? ' / 7' : ' / 5'), 'Cofres'],
       [run.coins, 'Óbolos'],
-      ...(run.practice ? [] : [[run.minis + ' / 2', 'Minijefes'], [run.forms, 'Formas divinas']]),
+      ...(run.practice ? [] : [[run.minis + ' / 2', 'Minijefes'], [run.forms, 'Formas']]),
     ]
     stats.forEach(([n, s], i) => {
-      const x = 240 + (i - (stats.length - 1) / 2) * 76
+      const x = 240 + (i - (stats.length - 1) / 2) * min(76, 448 / stats.length)
       text(String(n), x, 90, 14, ivory)
       say(s, x, 101, 8.2, gold)
     })
@@ -320,6 +322,7 @@ const pantallas = (() => {
         gold,
         430,
       )
+    if (!paused && run.daily) say(diario.record(), 240, 197, 9.6, '#a9fff4', 430)
     if (paused) {
       say(
         chamber
@@ -327,9 +330,9 @@ const pantallas = (() => {
           : typhonFight()
             ? 'Golpea el puño cuando se clave y la cabeza cuando baje a descansar.'
           : route?.sea
-            ? 'Vence a las nereidas. Busca altura con la marea alta.'
+            ? 'Vence a las nereidas. Busca altura con la marea alta. Tus golpes cortan los disparos.'
             : route
-              ? 'Consigue los tres sellos para abrir el portal.'
+              ? 'Consigue los tres sellos para abrir el portal. Tus golpes cortan los disparos.'
               : 'Al perder la mitad de la vida, el dios entra en furia.',
         240,
         173,
