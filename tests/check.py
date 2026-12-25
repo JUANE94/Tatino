@@ -44,6 +44,7 @@ with sync_playwright() as pw:
     assert page.evaluate("mode==='play' && level===1 && route.sea && run.practice")
     assert page.evaluate((folder / 'art.js').read_text(encoding='utf-8'))
     assert page.evaluate((folder / 'arena.js').read_text(encoding='utf-8')) == 9
+    print('Daño en forma divina', page.evaluate((folder / 'divine.js').read_text(encoding='utf-8')))
     assert not errors, errors
     browser.close()
     print('Pruebas superadas')

@@ -20,6 +20,8 @@ const arena = (() => {
     { file: 'poseidon', light: '#b6f6ff', mist: '#2f86b4', hue: '#9fe4f2', stone: ['#70929f', '#283c54', '#10182a'], leaf: '#44748b', deep: '#030914', veil: '#03081d', kind: 'coast' },
     { file: 'hundida', light: '#a9fff2', mist: '#14699c', hue: '#8ff5ee', stone: ['#6fa5a8', '#234a63', '#0b1930'], leaf: '#b8517f', deep: '#020a1c', veil: '#031029', kind: 'reef' },
     { file: 'palacio', light: '#eec8ff', mist: '#43359c', hue: '#e3b1ff', stone: ['#b9a0d0', '#4a3672', '#171031'], leaf: '#8b52b8', deep: '#0b0422', veil: '#12062e', kind: 'reef' },
+    // Olympus broken by Typhon
+    { file: 'zeus', light: '#ffae78', mist: '#a8322c', hue: '#ff9a55', stone: ['#a3606a', '#43233a', '#170a18'], leaf: '#7d3440', deep: '#150410', veil: '#33051a' },
   ]
   const pictures = {}
   function picture(file) {
@@ -40,7 +42,7 @@ const arena = (() => {
     if (borrowed) return borrowed
     if (['title', 'menu', 'controls'].includes(mode) && !route) return realms[practice && mode === 'menu' ? 7 : 3]
     if (chamber) return realms[chamber.champion === champions[0] ? 4 : 5]
-    return route ? zone(hero.x) : realms[level]
+    return route ? zone(hero.x) : realms[level === 3 ? 9 : level]
   }
   // Draw something with the stone and light of another realm.
   function within(r, fn) {
@@ -664,7 +666,7 @@ const arena = (() => {
     })
   }
   function shot(s) {
-    const cold = chamber ? chamber.champion === champions[0] : level,
+    const cold = chamber ? chamber.champion === champions[0] : level && level < 3,
       color = cold ? '#53daff' : '#ff5a3c',
       pale = cold ? '#dcfdff' : '#ffe3a8'
     at(s.x, s.y, 1, 1, Math.atan2(s.vy, s.vx), () => {

@@ -1,7 +1,7 @@
 // Luz del escenario: ilumina los cuerpos, añade bruma y el resplandor final.
 // Solo trabaja con la imagen. Nunca cambia la simulación.
 const luz = (() => {
-  const { ceil, floor, abs, max, sin, cos, PI } = Math
+  const { ceil, floor, abs, max, min, sin, cos, PI } = Math
   // Two spare pages: the body as drawn, and the light that catches its edge.
   const pages = [0, 1].map(() => document.createElement('canvas').getContext('2d'))
   let busy = false
@@ -15,13 +15,15 @@ const luz = (() => {
       s = max(abs(m.a), abs(m.d)),
       X = m.a * x + m.c * y + m.e,
       Y = m.b * x + m.d * y + m.f,
-      ox = floor(X - reach * s),
-      oy = floor(Y - rise * s),
-      w = ceil(2 * reach * s),
-      h = ceil(rise * 1.36 * s),
+      // Only what the picture shows is worth painting.
+      ox = max(-8, floor(X - reach * s)),
+      oy = max(-8, floor(Y - rise * s)),
+      w = min(canvas.width + 8, ceil(X + reach * s)) - ox,
+      h = min(canvas.height + 8, ceil(Y + rise * 0.36 * s)) - oy,
+      foot = Y - oy,
       screen = c,
       [page, edge] = pages
-    if (ox > canvas.width || ox + w < 0 || oy > canvas.height || oy + h < 0) return
+    if (w <= 0 || h <= 0) return
     for (const p of pages) {
       p.setTransform(1, 0, 0, 1, 0, 0)
       p.globalCompositeOperation = 'source-over'
@@ -54,7 +56,7 @@ const luz = (() => {
     }
     page.globalCompositeOperation = 'source-atop'
     c = page
-    page.fillStyle = fade(0, (rise - 44) * s, 0, rise * s, r.light + '20', r.deep + '00', r.deep + '8c')
+    page.fillStyle = fade(0, foot - 44 * s, 0, foot, r.light + '20', r.deep + '00', r.deep + '8c')
     c = screen
     page.fillRect(0, 0, w, h)
     if (rich) {

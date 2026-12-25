@@ -54,7 +54,7 @@ const pantallas = (() => {
   }
 
   // Button prompts follow the device in use.
-  const padNames = { ' ': 'A', j: 'X', k: 'B', l: 'Y', p: '☰', Enter: 'A', Escape: 'B', t: 'Y' },
+  const padNames = { ' ': 'A', j: 'X', k: 'B', l: 'Y', u: 'LB', p: '☰', Enter: 'A', Escape: 'B', t: 'Y' },
     padColors = { A: '#7fe39a', B: '#ff8a80', X: '#7cc4ff', Y: '#ffd66e' }
   function keycap(k, x, y, size = 11) {
     if (mandos.device === 'mando') {
@@ -117,7 +117,7 @@ const pantallas = (() => {
     if (mode === 'lost' || mode === 'win') return row(206, 26, [['Repetir esta semilla', replay], ['Volver al menú', abandon]])
     if (mode === 'controls')
       return [
-        ...actions.map(([k], i) => ({ x: 62, y: 62 + i * 22, w: 356, h: 19, act: () => listenFor(k) })),
+        ...actions.map(([k], i) => ({ x: 62, y: 59 + i * 20, w: 356, h: 17.5, act: () => listenFor(k) })),
         ...row(232, 20, [['Restablecer', resetKeys], ['Volver', closeControls]]),
       ]
     return [{ x: 214, y: 0, w: 52, h: 40, act: pause }]
@@ -223,7 +223,7 @@ const pantallas = (() => {
     let list, header, hint
     if (!junction) {
       header = { shrine: 'Altar de Anfitrite', boss: 'Don del Olimpo', secret: 'Cámara secreta' }[decision] || 'Elige tu don'
-      hint = 'Solo puedes elegir uno. Los otros se pierden.'
+      hint = decision === 'boss' && level === 2 ? 'El suelo tiembla. Algo enorme sube desde el abismo…' : 'Solo puedes elegir uno. Los otros se pierden.'
       list = choices.map(([name, a, b, cost, , icon]) => ({ name, line: a, note: b, tag: cost || 'Reliquia', icon, risk: false }))
     } else {
       const { merchant: m, champion: b } = junction
@@ -288,14 +288,14 @@ const pantallas = (() => {
     c.fillStyle = '#060a1ae8'
     c.fillRect(0, 0, 480, 270)
     say(`${run.practice ? 'Práctica   ·   ' : ''}Semilla ${run.code}   ·   ${cast[id][0]}`, 240, 22, 9, gold)
-    headline(paused ? 'PAUSA' : mode === 'win' ? (run.practice ? 'PRÁCTICA SUPERADA' : 'OLIMPO CAÍDO') : 'HAS CAÍDO', 56, 30)
+    headline(paused ? 'PAUSA' : mode === 'win' ? (run.practice ? 'PRÁCTICA SUPERADA' : level === 3 ? 'TIFÓN HA CAÍDO' : 'OLIMPO CAÍDO') : 'HAS CAÍDO', 56, 30)
     rule(240, 67, 120)
     const stats = [
       [level ? run.pearls + ' / 3' : run.seals + ' / 3', level ? 'Perlas' : 'Sellos'],
       [run.kills, 'Derrotados'],
       [run.chests + (run.practice ? ' / 2' : level ? ' / 7' : ' / 5'), 'Cofres'],
       [run.coins, 'Óbolos'],
-      ...(run.practice ? [] : [[run.minis + ' / 2', 'Minijefes']]),
+      ...(run.practice ? [] : [[run.minis + ' / 2', 'Minijefes'], [run.forms, 'Formas divinas']]),
     ]
     stats.forEach(([n, s], i) => {
       const x = 240 + (i - (stats.length - 1) / 2) * 76
@@ -311,10 +311,21 @@ const pantallas = (() => {
     })
     const curses = run.treasures.filter((t) => afflicted(t.key)).map((t) => t.curse)
     if (curses.length) say((curses.length === 1 ? 'Maldición' : 'Maldiciones') + '  ·  ' + curses.join('  /  '), 240, 154, 9, rose, 420)
+    if (mode === 'win' && !run.practice)
+      say(
+        level === 3 ? 'Ni los dioses ni el padre de los monstruos pudieron contigo.' : 'Algo duerme bajo el Olimpo. Solo despierta si caen sus dos hijos, la Hidra y Talos.',
+        240,
+        182,
+        10,
+        gold,
+        430,
+      )
     if (paused) {
       say(
         chamber
           ? chamber.champion.hint
+          : typhonFight()
+            ? 'Golpea el puño cuando se clave y la cabeza cuando baje a descansar.'
           : route?.sea
             ? 'Vence a las nereidas. Busca altura con la marea alta.'
             : route
@@ -326,7 +337,8 @@ const pantallas = (() => {
         ivory,
         420,
       )
-      say(powers[id].name + '  ·  ' + powers[id].hint + (route ? '. Se recarga con tres golpes.' : ''), 240, 189, 9.2, cast[id][1], 430)
+      say(powers[id].name + '  ·  ' + powers[id].hint + (route ? '. Se recarga con tres golpes.' : ''), 240, 186, 9.2, cast[id][1], 430)
+      say(forms[id].name + '  ·  ' + forms[id].hint, 240, 198, 8.8, gold, 440)
     }
     regions().forEach(pill)
     if (paused) prompts(264, [['p', 'Continuar'], ['Enter', 'Elegir']])
@@ -336,8 +348,8 @@ const pantallas = (() => {
     arena.sky()
     veil('e0', 'f4')
     headline('CONTROLES', 32, 22)
-    text('Teclado', 268, 54, 9, gold)
-    text('Mando', 372, 54, 9, gold)
+    text('Teclado', 268, 52, 9, gold)
+    text('Mando', 372, 52, 9, gold)
     const all = regions()
     actions.forEach(([k, name], i) => {
       const r = all[i],
@@ -389,7 +401,8 @@ const pantallas = (() => {
           c.save()
           c.clip(new Path2D('M17 1.5a15.5 15.5 0 1 0 .01 0Z'))
           glow(17, 17, 18, cast[n][1], 0.7)
-          arena.fighter(n, { x: n > 2 ? 14 : 16, y: n > 2 ? 57 : 52, dir: 1, step: 0 }, n > 2 ? 1.05 : 1.2)
+          if (n === 6) divino.face()
+          else arena.fighter(n, { x: n > 2 ? 14 : 16, y: n > 2 ? 57 : 52, dir: 1, step: 0 }, n > 2 ? 1.05 : 1.2)
           c.restore()
         }),
       )
@@ -434,11 +447,17 @@ const pantallas = (() => {
     c.fillRect(42, 29, 62, 3.2)
     c.fillStyle = dash === 1 ? '#a9fff4' : '#6c7a99'
     c.fillRect(42.6, 29.6, 60.8 * dash, 2)
+    // Glory: filled by combos, it opens the divine form
+    const glory = divine ? 1 - divine.t / divineTime : run.glory / 100
+    c.fillStyle = ink
+    c.fillRect(42, 33, 62, 4)
+    c.fillStyle = divine || glory === 1 ? (tick % 20 < 10 ? ivory : gold) : '#d99a3c'
+    c.fillRect(42.6, 33.6, 60.8 * glory, 2.8)
     at(240, 20, U, U, 0, () => {
       art('M0 -44L38 0L0 44L-38 0Z', '#141b34', ink, 8)
       art('M0 -44L38 0L0 44L-38 0Z', null, gold, 3)
     })
-    text(['I', 'II', 'III'][level], 240, 23.6, 10.5, gold)
+    text(['I', 'II', 'III', 'IV'][level], 240, 23.6, 10.5, gold)
     c.fillStyle = gold
     for (const x of [258, 262]) c.fillRect(x, 16, 2, 8)
     if (combo > 1 && comboTime) {
@@ -453,14 +472,19 @@ const pantallas = (() => {
       text(String(run.coins), 124, 34, 8.6, gold, { align: 'left' })
     }
     if (run.curses.length) text('Maldición ×' + run.curses.length, 150, 34, 7.2, rose, { align: 'left' })
-    if (hero.aegis) for (let k = 0; k < 3; k++) star(48 + 9 * k, 40, 5, k <= run.blocks % 3 ? '#7ceaff' : '#5b4a55')
-    if (hero.chaos) for (let k = 0; k < 4; k++) star(84 + 9 * k, 40, 5, k <= run.hitCount % 4 ? gold : '#5b4a55')
+    if (hero.aegis) for (let k = 0; k < 3; k++) star(48 + 9 * k, 43, 5, k <= run.blocks % 3 ? '#7ceaff' : '#5b4a55')
+    if (hero.chaos) for (let k = 0; k < 4; k++) star(84 + 9 * k, 43, 5, k <= run.hitCount % 4 ? gold : '#5b4a55')
+    if (typhonFight() && boss.hp) {
+      if (boss.open) tag(boss.act === 'fist' ? '¡Ahora!  Golpea el puño' : '¡Ahora!  Golpea la cabeza', 240, 42, gold)
+      else if (boss.act === 'breath' && boss.t < 100) tag('Sube a una plataforma', 240, 42, '#ffb08a')
+    }
     if (chamber && boss.wind) tag(chamber.champion.hint, 240, 42)
     if (!route && boss.rage) text('FURIA', 440, 37, 9, '#ff9d6a', { track: 1 })
     power()
+    divineReady()
     if (route) journeyHud()
     else {
-      const place = chamber ? chamber.champion.place : ['EL ATRIO DE ARES', 'LA CORTE ABISAL', 'EL TRONO DEL RAYO'][level]
+      const place = chamber ? chamber.champion.place : ['EL ATRIO DE ARES', 'LA CORTE ABISAL', 'EL TRONO DEL RAYO', 'EL OLIMPO ROTO'][level]
       if (tideHud()) return
       text(place, 240, 258, 9, gold, { track: 1 })
     }
@@ -471,6 +495,7 @@ const pantallas = (() => {
       ready = !cooldown && !hero.chargeHits
     const ratio = live ? 1 - spell.age / powerDuration() : hero.chargeHits ? min(1 - cooldown / powerTime(), 1 - hero.chargeHits / 3) : 1 - cooldown / powerTime()
     mandos.charge('l', ready ? 1 : max(0, ratio), a)
+    mandos.charge('u', divine ? 1 - divine.t / divineTime : run.glory / 100, gold)
     mandos.charge('k', 1 - hero.rest / dashTime(), '#a9fff4')
     if (mandos.device === 'tactil') return
     const x = 25,
@@ -485,6 +510,19 @@ const pantallas = (() => {
     text(powers[id].name, 44, 246, 8.8, ready || live ? ivory : '#b9adbd', { align: 'left' })
     const status = live ? 'Activo' : ready ? 'Listo' : hero.chargeHits ? `Acierta ${hero.chargeHits} golpes` : Math.ceil(cooldown / 60) + ' s'
     text(status, 44, 256, 7.8, ready || live ? a : gold, { align: 'left', face: 'Georgia' })
+  }
+  function divineReady() {
+    if (mandos.device === 'tactil' || (!divine && run.glory < 100)) return
+    const x = 150,
+      y = 246
+    glow(x, y, 25 + 3 * sin(tick * 0.12), gold, 0.75)
+    disc(x, y, 11, 11, '#0d1428e8', ink, 3)
+    const ring = new Path2D()
+    ring.arc(x, y, 10.4, -PI / 2, -PI / 2 + PI * 2 * (divine ? max(0.001, 1 - divine.t / divineTime) : 0.9999))
+    ink2(ring, null, gold, 2)
+    if (divine) star(x, y, 9, cast[id][1])
+    else keycap('u', x, y, 11)
+    text(divine ? Math.ceil((divineTime - divine.t) / 60) + ' s' : 'Divina', 164, 249, 7.8, gold, { align: 'left' })
   }
   function tideHud() {
     const t = tideClock()

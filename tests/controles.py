@@ -70,6 +70,15 @@ def keyboard(page):
     # Buffered jump: pressed in the air with no jumps left, done on landing.
     page.evaluate("mode='menu';select(0);hero.y=218;hero.vy=1;hero.jumps=0;press(' ');held.clear()")
     page.wait_for_function('hero.vy<-3')
+    page.evaluate('run.glory=100')
+    key('v')
+    page.wait_for_function('divine && !run.glory')
+    # Keys saved by an older version gain the new action without clashing.
+    page.evaluate("localStorage.setItem(keysSlot, JSON.stringify({a:'a',d:'d',' ':' ',j:'u',k:'k',l:'l',p:'p'}))")
+    page.reload()
+    page.wait_for_function("mode==='title'")
+    assert page.evaluate("bindings.j[0]==='u' && bindings.u[0]==='v'")
+    page.evaluate('resetKeys()')
 
 
 def gamepad(page):
@@ -121,6 +130,9 @@ def touch(page):
     finger('touchStart', (160, 312), (box['x'] + 20, box['y'] + 20))
     page.wait_for_function("hero.vy<0 && held.has('d')")
     finger('touchEnd')
+    page.evaluate('run.glory=100')
+    page.locator('nav [data-k="u"]').tap()
+    page.wait_for_function('divine && run.forms===1')
     page.wait_for_function('!held.size')
     page.evaluate('abandon();leaveMenu()')
     page.touchscreen.tap(600, 200)

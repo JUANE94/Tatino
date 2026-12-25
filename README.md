@@ -2,7 +2,7 @@
 
 **Tres dioses. Una sola vida.** Elige a Atlas, Cronos o Prometeo y enfréntate a Ares, Poseidón y Zeus. Cada intento cambia el recorrido. ¿Aceptarías una maldición para golpear más fuerte?
 
-**[Descargar la V13 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v13.zip)** · Incluye Ecos del Lete
+**[Descargar la V14 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v14.zip)** · Incluye Ecos del Lete
 
 Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en la portada. Puedes jugar sin conexión.
 
@@ -13,6 +13,15 @@ Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en l
 El portal y las victorias no te curan automáticamente. Las franjas rojas anticipan los rayos de Zeus. Salta para alcanzarlo cuando se eleve.
 
 Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni conexión. Conserva los archivos `.js` y las carpetas `arte`, `musica` y `lete` junto a `index.html`, o ejecuta `python3 build.py` para reunir los dos juegos en un único `Titanomaquia.html`.
+
+## V14 · Forma divina y Tifón
+
+- **Forma divina.** Los golpes seguidos llenan la barra dorada; recibir daño la vacía un poco hasta que se completa. Con U (LB en el mando, «Divina» en el móvil) tu titán se transforma seis segundos y recibe la mitad de daño:
+  - Atlas es un gigante con más alcance y más daño, y en los recorridos golpea a todos los que alcanza.
+  - Cronos lucha con dos copias que repiten cada golpe.
+  - Prometeo corre más y quema a quien se acerque.
+- **Tifón, el jefe secreto.** Vence a la Hidra y a Talos en las dos encrucijadas del Tártaro y derrota a Zeus en la misma partida. Tiene tres fases, y el escenario se rompe en cada cambio. Golpea el puño cuando se clave en el suelo y la cabeza cuando baje a descansar.
+- Las rutas y las semillas no cambian. Las teclas que ya tenías guardadas se conservan.
 
 ## V13 · Personajes ilustrados
 

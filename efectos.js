@@ -68,7 +68,7 @@ const efectos = (() => {
   const names = {
     sea: ['Rompeolas', 'Ciudad Hundida', 'El Palacio'],
     land: ['El Tártaro', 'Las Catacumbas', 'La Forja de Ares'],
-    duel: ['El atrio de Ares', 'La corte abisal', 'El trono del rayo'],
+    duel: ['El atrio de Ares', 'La corte abisal', 'El trono del rayo', 'El Olimpo roto'],
   }
   function watchPlace() {
     const zone = hero.x < 810 ? 0 : hero.x < 1610 ? 1 : 2,
@@ -102,6 +102,9 @@ const efectos = (() => {
       lead = 0
     }
     watchPlace()
+    divino.track()
+    if (divine && divine.t < 3 && card?.divine !== run.forms)
+      card = { t: 0, over: 'Forma divina', name: forms[id].name, color: cast[id][1], long: false, divine: run.forms }
     const goal = hero.run > 0 ? 34 : hero.run < 0 ? -52 : lead * 0.985
     lead += (goal - lead) * 0.035
     const now = new Map()

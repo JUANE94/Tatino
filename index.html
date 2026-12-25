@@ -56,7 +56,7 @@
   </style>
   <canvas width="1920" height="1080" aria-label="Titanomaquia. Elige entre El asalto al Olimpo y Ecos del Lete."></canvas>
   <nav>
-    <button data-k="l">Poder</button><button data-k="k">Esquiva</button><button data-k=" ">Salto</button
+    <button data-k="u">Divina</button><button data-k="l">Poder</button><button data-k="k">Esquiva</button><button data-k=" ">Salto</button
     ><button data-k="j">Golpe</button>
   </nav>
   <script src="mandos.js"></script>
@@ -66,6 +66,7 @@
   <script src="reino.js"></script>
   <script src="pantallas.js"></script>
   <script src="musica.js"></script>
+  <script src="divino.js"></script>
   <script src="efectos.js"></script>
   <script>
     const canvas = document.querySelector('canvas'),
@@ -81,6 +82,7 @@
       ['ARES', '#ff6255'],
       ['POSEIDÓN', '#53daff'],
       ['ZEUS', '#ffe270'],
+      ['TIFÓN', '#ff8a4a'],
     ]
     let mode = 'title',
       tick = 0,
@@ -137,6 +139,159 @@
     const recharge = 480
     let spell = null,
       cooldown = 0
+    // The divine form: a bar filled by combos that transforms the titan for six seconds.
+    const forms = [
+      { name: 'Coloso de la tierra', hint: 'Gigante: más alcance, más daño y golpeas a todos los que alcances' },
+      { name: 'Tres instantes', hint: 'Dos copias tuyas repiten cada golpe' },
+      { name: 'Llama viva', hint: 'Más rápido, y tu fuego quema a quien se acerque' },
+    ]
+    const divineTime = 360
+    let divine = null,
+      twins = []
+    function gainGlory(n) {
+      if (divine) return
+      const old = run.glory
+      run.glory = Math.max(0, Math.min(100, old + n))
+      if (old < 100 && run.glory === 100) sound(523, 0.9, 0.14, 'sine', 1568)
+    }
+    function ascend() {
+      if (divine || run.glory < 100 || endTime || mode !== 'play') return
+      divine = { t: 0 }
+      twins = []
+      run.glory = 0
+      run.forms++
+      hero.inv = Math.max(hero.inv, 45)
+      freeze = 12
+      shake = 7
+      burst(hero.x, hero.y - 22, cast[id][1], 46)
+      burst(hero.x, hero.y - 22, gold, 24)
+      sound(130, 1.3, 0.32, 'triangle', 520)
+      sound(784, 1.4, 0.12, 'sine', 1568)
+      mandos.buzz(60, 1)
+    }
+    const reachNow = () => hero.reach + (divine && id === 0 ? 22 : 0)
+    function advanceDivine() {
+      for (const w of twins) if (!--w.t && w.foe.hp && !endTime) damageEnemy(w.foe, 5, false, true)
+      twins = twins.filter((w) => w.t > 0)
+      if (!divine) return
+      if (++divine.t >= divineTime) {
+        divine = null
+        return
+      }
+      if (id === 2 && divine.t % 20 === 0) {
+        const near = (route ? route.enemies : [boss]).filter(
+          (e) => e.hp && Math.abs(e.x - hero.x) < 48 && Math.abs(e.y - hero.y) < 46 && (e.open ?? true),
+        )
+        for (const e of near) if (!endTime) damageEnemy(e, 3, false, true)
+      }
+    }
+    // What the form adds to each blow that lands.
+    function divineBlow(foe) {
+      if (!divine) return
+      if (id === 1) twins.push({ t: 8, foe }, { t: 16, foe })
+      if (id === 0 && route)
+        for (const e of route.enemies)
+          if (e !== foe && e.hp && Math.abs(e.x - hero.x) < reachNow() && Math.abs(e.y - hero.y) < 44) damageEnemy(e, 15, false, true)
+    }
+
+    // Typhon wakes only when both side-room champions, his children, have fallen before Zeus.
+    const secretOpen = () => run.minis === 2 && !run.practice
+    const typhonFight = () => level === 3 && !route && !chamber
+    function wakeTyphon() {
+      Object.assign(boss, { x: 400, y: 170, max: 640, hp: 640, phase: 1, act: 'roar', t: 0, open: false, safe: 65, fallen: [] })
+      platforms = [
+        [0, 223, 480],
+        [42, 160, 92],
+        [170, 116, 92],
+        [268, 160, 84],
+      ]
+    }
+    function crumble(phase) {
+      const old = platforms
+      platforms =
+        phase === 2
+          ? old.filter((p) => p[1] !== 116)
+          : [[0, 223, 168], [228, 223, 252], ...old.filter((p) => p[1] === 160)]
+      boss.fallen = phase === 2 ? old.filter((p) => p[1] === 116) : [[168, 223, 60]]
+      for (const [x, y, w] of boss.fallen) for (let i = 0; i < 4; i++) burst(x + (w * (i + 0.5)) / 4, y - 2, '#c98a72', 12)
+    }
+    function nextAct(b, act) {
+      b.act = act
+      b.t = 0
+      b.open = false
+    }
+    function updateTyphon(h, b) {
+      const phase = b.hp > (b.max * 2) / 3 ? 1 : b.hp > b.max / 3 ? 2 : 3
+      if (phase > b.phase) {
+        b.phase = phase
+        b.rage = phase === 3
+        b.second = false
+        shots = []
+        marks = []
+        nextAct(b, 'roar')
+        crumble(phase)
+        h.inv = Math.max(h.inv, 40)
+      }
+      if (h.y > 262) {
+        h.hp = Math.max(0, h.hp - 14)
+        Object.assign(h, { x: b.safe, y: 223, inv: 80, dash: 0, vy: 0, jumps: maxJumps() })
+        echoes = []
+        shake = 3
+        beep(70)
+        if (!h.hp) {
+          endTime = 40
+          return
+        }
+      }
+      if (h.y === 223 && !h.vy && platforms.some(([x, y, w]) => y === 223 && h.x >= x + 14 && h.x <= x + w - 14)) b.safe = h.x
+      const t = ++b.t,
+        aim = [0, 52, 45, 38][b.phase],
+        rest = 100 - b.phase * 8
+      if (b.act === 'roar') {
+        b.x = 400
+        b.y = 170
+        if (t === 1) sound(95, 1.5, 0.4, 'sawtooth', 30)
+        if (t < 60) shake = Math.max(shake, 4)
+        if (t > 85) nextAct(b, 'fist')
+      } else if (b.act === 'fist') {
+        const down = aim + 7
+        b.y = 223
+        if (t === 1) b.x = Math.min(340, h.x)
+        if (t < aim - 10) b.x += (h.x - b.x) * 0.16
+        b.x = Math.max(28, Math.min(340, b.x))
+        if (b.phase === 3 && b.x > 138 && b.x < 258) b.x = b.x < 198 ? 138 : 258
+        // From the second phase the ground bites too.
+        if (t === 8 && b.phase > 1) for (const d of [-66, 66]) marks.push({ x: h.x + d, y: 223, t: 44, flame: true, snake: true })
+        if (t === aim) sound(300, 0.2, 0.12, 'sawtooth', 60)
+        if (t === down) {
+          b.open = true
+          shake = 8
+          freeze = 3
+          sound(105, 0.7, 0.42, 'triangle', 22)
+          burst(b.x, 221, '#ffb27a', 30)
+          for (const d of [-1, 1]) shots.push({ x: b.x + 26 * d, y: 211, vx: (3 + b.phase * 0.35) * d, vy: 0 })
+          if (Math.abs(h.x - b.x) < 31 && h.y > 120) hurt(26)
+          if (endTime) return
+        }
+        const short = b.phase === 3 && !b.second
+        if (t === down + (short ? 24 : rest)) b.open = false
+        if (t > down + (short ? 24 : rest) + 22) {
+          b.second = short
+          nextAct(b, short ? 'fist' : 'breath')
+        }
+      } else {
+        b.y = 223
+        b.x = 318
+        if (t === 1) sound(140, 0.9, 0.2, 'sawtooth', 420)
+        if (t === 16 && b.phase === 3) for (const d of [-72, 0, 72]) marks.push({ x: Math.max(12, h.x + d), t: 46, rock: true })
+        const i = (t - 34) / 7
+        if (i >= 0 && i < 9 && i % 1 === 0) eruption(340 - i * 38, 223, 40 - b.phase * 3)
+        if (t === 70 && b.phase > 1) fireAt(b, 0, 3)
+        if (t === 112) b.open = true
+        if (t === 112 + rest) b.open = false
+        if (t > 134 + rest) nextAct(b, 'fist')
+      }
+    }
     // Both routes share the duels' input, physics and combat clock.
     let route = null
     const gateX = 2390,
@@ -404,7 +559,8 @@
       if (/^[0-9a-f]{8}$/i.test(code)) return parseInt(code, 16)
     }
     function newRun(seed) {
-      chamber = junction = null
+      chamber = junction = divine = null
+      twins = []
       const code = seed ?? sharedSeed() ?? crypto.getRandomValues(new Uint32Array(1))[0]
       let state = code >>> 0
       rolls = () => {
@@ -420,6 +576,8 @@
         treasures: [],
         curses: [],
         minis: 0,
+        glory: 0,
+        forms: 0,
         blocks: 0,
         hitCount: 0,
         kills: 0,
@@ -1087,9 +1245,10 @@
       sound(tone * 1.5, 1.2, 0.11, 'sine', tone * 3)
       if (id === 1) boss.run = false
     }
-    function damageEnemy(b, amount, melee = false) {
+    function damageEnemy(b, amount, melee = false, soft = false) {
       if (!b.hp) return
       if (melee) {
+        if (divine && id === 0) amount += 6
         if (hero.crown) amount += 8
         if (hero.moon) amount += 2
         if (hero.echo && combo % 3 === 2) amount += 12
@@ -1103,20 +1262,27 @@
           burst(b.x, b.y - 22, gold, 36)
           sound(1220, 0.38, 0.15, 'sine', 300)
         }
-      } else if (hero.eclipse) amount += 24
+      } else if (hero.eclipse && !soft) amount += 24
       b.hp = Math.max(0, b.hp - amount)
-      b.inv = 8
-      burst(b.x, b.y - 23, cast[id][1])
-      sound(175, 0.25, 0.24, 'triangle', 38)
-      sound(1680, 0.19, 0.038, 'sine', 700)
+      if (!soft) b.inv = 8
+      burst(b.x, b.y - 23, cast[id][1], soft ? 7 : 21)
+      if (soft) sound(1240, 0.12, 0.04, 'sine', 620)
+      else {
+        sound(175, 0.25, 0.24, 'triangle', 38)
+        sound(1680, 0.19, 0.038, 'sine', 700)
+      }
       if (melee) {
         hero.chargeHits = Math.max(0, hero.chargeHits - 1)
         combo++
         comboTime = 74
         cooldown = Math.max(0, cooldown - (hero.ether ? 84 : 42))
+        // Heavy titans land fewer blows, so each one counts for more.
+        gainGlory(((2.4 + Math.min(combo, 10) * 0.6) * hero.power) / 16)
+      } else if (!soft) gainGlory(6)
+      if (!soft) {
+        shake = melee && hero.style !== 2 ? 3 : 5
+        freeze = melee && hero.style !== 2 ? 2 : 4
       }
-      shake = melee && hero.style !== 2 ? 3 : 5
-      freeze = melee && hero.style !== 2 ? 2 : 4
       if (!b.hp) {
         run.kills++
         if (route) run.coins += route.guards.includes(b) ? 7 : 3
@@ -1144,7 +1310,7 @@
           sound(510, 0.7, 0.15, 'sine', 1020)
         }
       } else if (!b.hp) {
-        endTime = 44
+        endTime = typhonFight() ? 110 : 44
         freeze = 6
         shake = 7
         burst(b.x, b.y - 24, gold, 48)
@@ -1244,6 +1410,7 @@
       freeze = shake = endTime = combo = comboTime = 0
       echoes = []
       wish.jump = wish.dash = wish.hit = 0
+      twins = []
       frame = 0
       shots = []
       marks = []
@@ -1254,6 +1421,7 @@
         [304 + rolls() * 50, 165, 84],
         [195, 115, 90],
       ]
+      if (!arena && level === 3) wakeTyphon()
       mode = 'play'
       beep(400)
     }
@@ -1265,6 +1433,7 @@
       ['j', 'Golpear'],
       ['k', 'Esquivar'],
       ['l', 'Poder'],
+      ['u', 'Forma divina'],
       ['p', 'Pausa'],
     ]
     const usual = {
@@ -1274,6 +1443,7 @@
       j: ['j', 'x'],
       k: ['k', 'shift'],
       l: ['l', 'c'],
+      u: ['u', 'v'],
       p: ['p', 'escape'],
     }
     const keysSlot = 'titanomaquia-teclas',
@@ -1289,6 +1459,8 @@
       opened = 0
     try {
       const saved = JSON.parse(localStorage.getItem(keysSlot))
+      // Keys saved before the divine form existed keep working.
+      saved.u ??= ['u', 'v', 'g', 'h', 'i', 'o', 'b', 'n'].find((k) => !Object.values(saved).includes(k))
       if (actions.every(([k]) => typeof saved[k] === 'string'))
         for (const [k] of actions) bindings[k][0] = saved[k]
       tidyKeys()
@@ -1475,6 +1647,7 @@
         held.add(k)
         if (endTime || route?.transition) return
         if (k === 'l') invoke()
+        if (k === 'u') ascend()
         if (k === ' ') hero.jumps ? jump() : (wish.jump = 8)
         if (k === 'k') hero.rest ? (wish.dash = 10) : dash()
         if (k === 'j') wish.hit = 10
@@ -1557,8 +1730,8 @@
       pantallas.regions()[i].act()
     }
     mandos.setup({
-      layout: { j: [0.45, 0.4, 1.15], ' ': [1.75, 0.35, 1], k: [0.5, 1.75, 0.92], l: [1.65, 1.5, 0.92] },
-      pad: { 0: ' ', 1: 'k', 2: 'j', 3: 'l', 5: 'k', 7: 'l', 9: 'p' },
+      layout: { j: [0.45, 0.4, 1.15], ' ': [1.75, 0.35, 1], k: [0.5, 1.75, 0.92], l: [1.65, 1.5, 0.92], u: [2.85, 0.95, 0.86] },
+      pad: { 0: ' ', 1: 'k', 2: 'j', 3: 'l', 4: 'u', 6: 'u', 5: 'k', 7: 'l', 9: 'p' },
       menu: { 0: 'Enter', 1: 'Escape', 3: 't', 8: 'r', 9: 'p' },
       playing: () => mode === 'play' && !ecos,
       pause,
@@ -1585,6 +1758,8 @@
         beep(680)
         return
       }
+      if (divine) amount = Math.ceil(amount / 2)
+      else if (run.glory < 100) gainGlory(-8) // a full bar is never lost
       shake = 5
       freeze = 3
       hero.hurt = 12
@@ -1608,8 +1783,9 @@
       }
       if (!route) {
         let near = Math.max(0, Math.min(1, (220 - Math.abs(boss.x - hero.x)) / 134))
-        zoom += (1 + near * 0.27 + (endTime ? 0.1 : 0) - zoom) * 0.07
-        center += ((hero.x + boss.x) * 0.5 - center) * 0.073
+        if (typhonFight()) near = 0
+        zoom += (1 + near * 0.27 + (endTime && !typhonFight() ? 0.1 : 0) - zoom) * 0.07
+        center += ((typhonFight() ? 240 : (hero.x + boss.x) * 0.5) - center) * 0.073
       }
       if (freeze) {
         freeze--
@@ -1630,13 +1806,15 @@
         if (!--endTime) {
           if (!hero.hp) mode = 'lost'
           else if (chamber) branchMenu('legend')
-          else if (level === 2 || (run.practice && level === 1)) mode = 'win'
+          else if ((level === 2 && !secretOpen()) || level === 3 || (run.practice && level === 1)) mode = 'win'
           else offer('boss')
           if (hero.hp) beep(680)
         }
         return
       }
       advancePower()
+      if (endTime) return
+      advanceDivine()
       if (endTime) return
       const stopped = spell && id === 1
       if (!stopped) frame++
@@ -1653,7 +1831,7 @@
       for (const k in wish) if (wish[k]) wish[k]--
       if (wish.dash && !h.rest) dash()
       if (h.dash) echoes.push({ ...h, t: 10 })
-      h.x = Math.max(11, Math.min(route ? worldWidth - 11 : 469, h.x + (h.dash ? 8 * h.dir : move * h.speed)))
+      h.x = Math.max(11, Math.min(route ? worldWidth - 11 : typhonFight() ? 366 : 469, h.x + (h.dash ? 8 * h.dir : move * (h.speed + (divine && id === 2 ? 0.9 : 0)))))
       h.vy += 0.32
       for (let [x, y, w] of platforms)
         if (h.x >= x && h.x <= x + w && h.y <= y && h.y + h.vy >= y) {
@@ -1670,7 +1848,9 @@
       }
       let dx = h.x - b.x
       if (chamber && !stopped) updateChampion(h, b)
-      else if (!route && !stopped) {
+      else if (typhonFight()) {
+        if (!stopped) updateTyphon(h, b)
+      } else if (!route && !stopped) {
         b.dir = Math.sign(dx) || 1
         const period = 85 - level * 10
         b.charge = (frame + period - 46) % period
@@ -1715,23 +1895,25 @@
         if (level === 2) b.y = 195 + 28 * Math.cos(frame / 36)
       }
       if (endTime) return
-      const foe = route ? nearest(h.reach + 12, 44) : b
+      const reach = reachNow(),
+        foe = route ? nearest(reach + 12, 44) : typhonFight() && !b.open ? null : b
       dx = foe ? h.x - foe.x : Infinity
       if ((held.has('j') || wish.hit) && !h.cd && !h.dash) {
         wish.hit = 0
         h.cd = h.delay
         h.wind = Math.min(4, Math.floor(h.delay / 4))
         h.style = combo % 3
-        if (Math.abs(dx) < h.reach + 12) h.dir = -Math.sign(dx) || h.dir
+        if (Math.abs(dx) < reach + 12) h.dir = -Math.sign(dx) || h.dir
       }
       if (h.wind && !--h.wind) {
         h.slash = 11
         musica.swing(h.style)
         beep(195 + h.style * 80)
         if (route) breakSeal()
-        if (foe && Math.abs(dx) < h.reach && Math.abs(h.y - foe.y) < 44) {
+        if (foe && Math.abs(dx) < reach && Math.abs(h.y - foe.y) < 44) {
           h.dir = -Math.sign(dx) || h.dir
           damageEnemy(foe, h.power, true)
+          if (!endTime) divineBlow(foe)
         }
       }
       if (route) {
@@ -1750,7 +1932,7 @@
       for (let s of shots) {
         s.x += s.vx
         s.y += s.vy
-        if (Math.abs(s.x - h.x) < 14 && Math.abs(s.y - h.y + 16) < 19) hurt()
+        if (Math.abs(s.x - h.x) < 14 && Math.abs(s.y - h.y + 16) < 19) hurt(typhonFight() ? 20 : undefined)
       }
       shots = shots.filter((s) => s.x > 0 && s.x < 480 && s.y > 0)
       tickMarks()
@@ -1788,6 +1970,8 @@
         reino.river()
         reino.gate()
       }
+      const typhon = typhonFight()
+      if (typhon) divino.behind(b)
       for (const [x, y, w] of platforms)
         if (x + w >= left - 20 && x < left + 500) {
           if (route) arena.within(arena.zone(x + w / 2), () => arena.platform(x, y, w))
@@ -1800,7 +1984,8 @@
       if (!route && b.lunge) arena.lunge(b)
       if (spell) arena.magic(false)
       if (route) reino.enemies()
-      for (const m of marks) m.flame ? arena.flames(m) : arena.bolt(m)
+      if (typhon) divino.front(b)
+      for (const m of marks) m.snake ? divino.serpent(m) : m.rock ? divino.rock(m) : m.flame ? arena.flames(m) : arena.bolt(m)
       for (const s of shots) arena.shot(s)
       for (const e of echoes) {
         c.globalAlpha = e.t * 0.042
@@ -1811,7 +1996,7 @@
         [level + 3, b, 1.19, f],
         [id, h, 1, a],
       ]) {
-        if (route && o === b) continue
+        if ((route || typhon) && o === b) continue
         disc(o.x, route ? o.y : 223, 17, 2, '#0907149a')
         glow(o.x, o.y - 23, 36, color, 0.33)
         c.save()
@@ -1820,12 +2005,16 @@
           c.translate(0, endTime - 44)
         }
         if (chamber && o === b) reino.champion(chamber.champion, o.x, o.y, o.dir, o)
-        else efectos.fighter(n, o, r)
+        else {
+          if (o === h) divino.aura(h, false)
+          efectos.fighter(n, o, o === h ? divino.size() : r)
+          if (o === h) divino.aura(h, true)
+        }
         c.restore()
       }
       if (spell) arena.magic(true)
-      if (!route && !chamber && b.cast && !endTime) arena.strike(b, f, 38, 12 - b.charge, 0)
-      if (h.slash && (!endTime || endTime > 35)) arena.strike(h, a, h.reach, h.slash, h.style)
+      if (!route && !chamber && !typhon && b.cast && !endTime) arena.strike(b, f, 38, 12 - b.charge, 0)
+      if (h.slash && (!endTime || endTime > 35)) arena.strike(h, a, reachNow(), h.slash, h.style)
       if (level === 1) {
         c.save()
         if (route) c.translate(route.camera, 0)

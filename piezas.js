@@ -4,6 +4,15 @@ const piezas = (() => {
   const { sin, cos, max, abs, atan2, PI } = Math
   // x, y, width, height on the sheet; the joint inside the piece; units per pixel
   const rigs = {
+    tifon: {
+      head: [572, 627, 518, 333, 202, 223, 0.25],
+      open: [274, 0, 517, 462, 202, 223, 0.25],
+      neck: [0, 1579, 541, 131, 2, 66, 0.2857],
+      coil: [0, 1338, 755, 237, 377, 228, 0.3636],
+      torso: [0, 627, 568, 390, 284, 196, 0.3158],
+      arm: [0, 0, 270, 623, 135, 611, 0.2632],
+      wing: [0, 1021, 452, 313, 414, 74, 0.5],
+    },
     cronos: {
       head: [0, 0, 308, 270, 204, 177, 0.31],
       torso: [0, 274, 207, 207, 110, 12, 0.27],
@@ -386,6 +395,25 @@ const piezas = (() => {
     })
   }
 
+  // Scales laid along a curve of four points, from the body to the head.
+  function neck(image, [nx, ny, nw, nh], X, Y, thick, thin, belly = 1) {
+    const along = (P, q) => (1 - q) ** 3 * P[0] + 3 * q * (1 - q) ** 2 * P[1] + 3 * q * q * (1 - q) * P[2] + q ** 3 * P[3],
+      margin = nw * 0.036,
+      n = 18,
+      slice = (nw - 2 * margin) / n
+    for (let i = 0; i < n; i++) {
+      const x = along(X, i / n),
+        y = along(Y, i / n),
+        x2 = along(X, (i + 1) / n),
+        y2 = along(Y, (i + 1) / n),
+        long = Math.hypot(x2 - x, y2 - y),
+        lap = long * 0.12,
+        w = thick + ((thin - thick) * i) / n
+      arena.kit.at(x, y, 1, belly, atan2(y2 - y, x2 - x), () =>
+        c.drawImage(image, nx + margin + i * slice, ny, slice, nh, -lap, -w / 2, long + 2 * lap, w),
+      )
+    }
+  }
   function hidra(o, image) {
     const { glow, at, star, ink } = arena.kit,
       rig = rigs.hidra,
@@ -393,25 +421,12 @@ const piezas = (() => {
       open = o.cast ? 1 : 0
     glow(0, -72, 150, '#38ffd9', 0.45)
     part(image, rig.body, 0, 0, 0)
-    const [nx, ny, nw, nh] = rig.neck,
-      margin = 14
     for (const j of [-1, 1, 0]) {
       const u = j * 56 + open * 26 + sin(t * 0.067 + j) * 9,
         v = -146 + abs(j) * 42 + 9 * sin(t * 0.086 + j) - (o.wind ? 12 : 0),
         X = [9 + j * 13, 9 + j * 58 - 34, u - 46, u - 8],
-        Y = [-14, -50, v * 0.6, v + 5],
-        along = (P, q) => (1 - q) ** 3 * P[0] + 3 * q * (1 - q) ** 2 * P[1] + 3 * q * q * (1 - q) * P[2] + q ** 3 * P[3],
-        n = 18,
-        slice = (nw - 2 * margin) / n
-      for (let i = 0; i < n; i++) {
-        const x = along(X, i / n),
-          y = along(Y, i / n),
-          x2 = along(X, (i + 1) / n),
-          y2 = along(Y, (i + 1) / n),
-          length = Math.hypot(x2 - x, y2 - y) + 2.2,
-          thick = 31 - (5 * i) / n
-        at(x, y, 1, 1, atan2(y2 - y, x2 - x), () => c.drawImage(image, nx + margin + i * slice, ny, slice, nh, -1.1, -thick / 2, length, thick))
-      }
+        Y = [-14, -50, v * 0.6, v + 5]
+      neck(image, rig.neck, X, Y, 31, 26)
       at(u, v, 1, 1, o.wind ? -0.22 : open * 0.1, () => {
         if (o.wind) glow(40, 16, 40, '#63ffd9', 0.9)
         part(image, o.wind || open ? rig.open : rig.head, 0, 0, 0)
@@ -501,6 +516,8 @@ const piezas = (() => {
     paint(e, sheets[file])
     return true
   }
-  return { load, fighter, beast }
+  // Sheet and measures of a figure that another file moves, or nothing while it loads.
+  const figure = (file) => (usable(sheets[file]) ? [sheets[file], rigs[file]] : null)
+  return { load, fighter, beast, figure, part, neck }
 })()
 piezas.load(arena.picture)
