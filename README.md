@@ -2,9 +2,9 @@
 
 **Tres dioses. Una sola vida.** Elige a Atlas, Cronos o Prometeo y enfréntate a Ares, Poseidón y Zeus. Cada intento cambia el recorrido. ¿Aceptarías una maldición para golpear más fuerte?
 
-**[Descargar la demo V8 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v8.zip)**
+**[Descargar la V10 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v10.zip)** · Incluye Ecos del Lete
 
-Descomprime el ZIP, abre `index.html` en un navegador moderno y pulsa 1, 2 o 3 para elegir a tu titán. Puedes jugar sin conexión.
+Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en la portada. Puedes jugar sin conexión.
 
 [Tráiler horizontal](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/trailer-horizontal.mp4) · [Tráiler vertical](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/trailer-vertical.mp4) · [Escucha «Una sola vida», la música del tráiler](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-Una-sola-vida.mp3)
 

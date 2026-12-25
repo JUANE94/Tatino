@@ -1601,7 +1601,7 @@ function frame(t) {
   music()
   requestAnimationFrame(frame)
 }
-Promise.all([...bg.map((i) => i.decode()), document.fonts.load('600 23px Templo')])
+Promise.all([...bg.map((i) => i.decode()), document.fonts.load('600 23px Templo').catch(() => {})])
   .then(() => {
     scene = 'title'
     if (

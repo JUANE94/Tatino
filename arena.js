@@ -32,7 +32,7 @@ const arena = (() => {
   for (const r of realms) r.image = picture(r.file)
   const cover = picture('ecos')
   const loaded = () =>
-    Promise.all([...Object.values(pictures).map((i) => i.decode().catch(() => {})), document.fonts.load('600 20px Templo')])
+    Promise.all([...Object.values(pictures).map((i) => i.decode().catch(() => {})), document.fonts.load('600 20px Templo').catch(() => {})])
   const ready = (r) => r.image.complete && r.image.naturalWidth > 0
   const zone = (x) => realms[(route.sea ? 6 : 3) + (x < 810 ? 0 : x < 1610 ? 1 : 2)]
   let borrowed = null

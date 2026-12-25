@@ -1390,6 +1390,7 @@
       if (ecos) return
       ecos = document.createElement('iframe')
       ecos.id = 'ecos'
+      ecos.name = 'titanomaquia-ecos' + (mandos.canFill ? '' : '-fija')
       ecos.title = 'Ecos del Lete'
       ecos.allow = 'gamepad *; autoplay *'
       const packed = document.querySelector('#ecos-datos')

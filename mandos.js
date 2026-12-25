@@ -2,7 +2,8 @@
 // gamepad y pantalla completa. Todo llega a los juegos como pulsaciones de teclado.
 const mandos = (() => {
   const nav = document.querySelector('nav'),
-    embedded = window.parent !== window,
+    // Only the selector names the frame like this. Any other frame is just the host of the page.
+    embedded = window.name.startsWith('titanomaquia-ecos'),
     icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
   const icons = {
     j: 'M20 3l-1 5L9 18l-3-3L16 5zM5 14l5 5M7 17l-4 4',
@@ -203,7 +204,9 @@ const mandos = (() => {
 
   // Full screen always belongs to the outer page, so changing game never leaves it.
   const root = document.documentElement,
-    canFill = !!(root.requestFullscreen || root.webkitRequestFullscreen) || embedded
+    canFill = embedded
+      ? !window.name.endsWith('-fija')
+      : !!(root.requestFullscreen || root.webkitRequestFullscreen) && (document.fullscreenEnabled ?? document.webkitFullscreenEnabled) !== false
   const filled = () => !!(document.fullscreenElement || document.webkitFullscreenElement)
   async function fill(want = !filled()) {
     if (embedded) return window.parent.postMessage('titanomaquia:pantalla', '*')
