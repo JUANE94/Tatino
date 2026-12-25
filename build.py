@@ -29,7 +29,7 @@ def lete():
 
 html = (base / 'index.html').read_text(encoding='utf-8')
 html = swap(html, 'arte/cinzel.ttf', url('cinzel.ttf', 'font/ttf'))
-for name in ('mandos.js', 'arena.js', 'luz.js', 'reino.js', 'pantallas.js', 'musica.js', 'efectos.js'):
+for name in ('mandos.js', 'arena.js', 'luz.js', 'piezas.js', 'reino.js', 'pantallas.js', 'musica.js', 'efectos.js'):
     code = (base / name).read_text(encoding='utf-8')
     if name == 'arena.js':
         files = sorted(p for p in (base / 'arte').glob('*.webp'))

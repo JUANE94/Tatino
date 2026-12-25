@@ -18,7 +18,7 @@ const luz = (() => {
       ox = floor(X - reach * s),
       oy = floor(Y - rise * s),
       w = ceil(2 * reach * s),
-      h = ceil((rise + 16) * s),
+      h = ceil(rise * 1.36 * s),
       screen = c,
       [page, edge] = pages
     if (ox > canvas.width || ox + w < 0 || oy > canvas.height || oy + h < 0) return
