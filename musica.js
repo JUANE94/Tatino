@@ -35,19 +35,21 @@ const musica = (() => {
   function load(name) {
     if (!ready.has(name)) {
       const url = files[name]
-      // Pages opened straight from the disk cannot fetch their files, but can play them.
-      if (location.protocol === 'file:' && !url.startsWith('data:')) {
+      // Pages opened from the disk or inside a strict frame cannot fetch files, but can play them.
+      const direct = () => {
         const media = new Audio(url)
         media.loop = true
-        ready.set(name, Promise.resolve({ media }))
-      } else
+        return { media }
+      }
+      if (location.protocol === 'file:' && !url.startsWith('data:')) ready.set(name, Promise.resolve(direct()))
+      else
         ready.set(
           name,
           fetch(url)
             .then((r) => r.arrayBuffer())
             .then((data) => audio.decodeAudioData(data))
             .then((buffer) => ({ buffer }))
-            .catch(() => null),
+            .catch(direct),
         )
     }
     return ready.get(name)
