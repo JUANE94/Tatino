@@ -113,7 +113,9 @@ const efectos = (() => {
       const d = o.hp - old,
         mine = o === hero,
         y = o.y - (mine ? 46 : 52)
-      numbers.push({ x: o.x + ((numbers.length * 7) % 15) - 7, y, t: 0, n: d, mine, big: abs(d) >= 30 })
+      // Later numbers push the previous ones up, so they never cover each other.
+      for (const n of numbers) if (abs(n.x - o.x) < 26 && n.t < 24) n.y -= 13
+      numbers.push({ x: o.x + ((numbers.length * 7) % 9) - 4, y, t: 0, n: d, mine, big: abs(d) >= 30 })
       if (d > 0) continue
       if (mine) {
         pain = 26
@@ -153,12 +155,9 @@ const efectos = (() => {
     for (const r of rings) {
       const t = r.t / r.end,
         e = 1 - (1 - t) ** 3
-      c.globalAlpha = 1 - t
-      disc(r.x, r.y, r.r * e, r.r * e, null, r.color, 3.6 * (1 - t) + 0.4)
-      for (let i = 0; i < 8; i++) {
-        const a = (i * PI) / 4 + r.x
-        line(r.x + cos(a) * r.r * e * 0.7, r.y + sin(a) * r.r * e * 0.7, r.x + cos(a) * r.r * e * 1.25, r.y + sin(a) * r.r * e * 1.25, ivory, 1.6 * (1 - t))
-      }
+      luz.impact(r.x, r.y, r.r * 1.15, t, r.color)
+      c.globalAlpha = (1 - t) * 0.8
+      disc(r.x, r.y, r.r * e, r.r * e * 0.86, null, r.color, 2 * (1 - t) + 0.2)
     }
     for (const n of numbers) {
       const t = n.t / 46,
@@ -177,7 +176,7 @@ const efectos = (() => {
   // Drawn over the scene and below the counters.
   function screen() {
     const low = hero.hp > 0 && hero.hp < hero.max * 0.28 ? 0.16 + 0.1 * sin(tick * 0.09) : 0,
-      a = max(low, (pain / 26) * 0.5)
+      a = max(low, (pain / 26) * 0.34)
     if (a > 0.01) {
       c.globalAlpha = a
       for (const d of [0, 1]) {

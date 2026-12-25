@@ -13,8 +13,12 @@ const reino = (() => {
       const body = new Path2D(
         broken ? `M${-w / 2} ${h}V6L${-w / 4} 0L${-w / 9} 9L${w / 6} 3L${w / 2} 13V${h}Z` : `M${-w / 2} ${h}V0H${w / 2}V${h}Z`,
       )
-      ink2(body, fade(0, 0, 0, h, r.stone[2], r.deep), ink, 1.4)
-      for (let i = 1; i < 5; i++) line(-w / 2 + (w * i) / 5, 14, -w / 2 + (w * i) / 5, h, r.stone[1] + '66', 0.7)
+      ink2(body, fade(-w / 2, 0, w / 2, 0, r.stone[2], r.stone[1], r.stone[2], r.deep), ink, 1.4)
+      for (let i = 1; i < 5; i++) {
+        const u = w * 0.5 * sin((i - 2.5) * 0.55)
+        line(u, 12, u, h, r.deep + 'b0', 1.1)
+        line(u + 0.9, 12, u + 0.9, h, r.stone[0] + '40', 0.6)
+      }
       line(-w / 2 + 0.7, broken ? 6 : 0, -w / 2 + 0.7, h, r.hue + '66', 0.8)
       if (!broken) {
         ink2(new Path2D(`M${-w * 0.8} -7H${w * 0.8}L${w * 0.55} 0H${-w * 0.55}Z`), r.stone[2], ink, 1.2)
@@ -82,6 +86,11 @@ const reino = (() => {
         }
         for (let k = 0; k < 3; k++) foliage(x + k * 26 - 30, 236, 0.32, r.deep, r.leaf + '77', k + i)
       }
+      // Distance: the air of the realm covers these ruins, more towards the ground.
+      c.globalCompositeOperation = 'source-atop'
+      c.fillStyle = fade(0, 0, 0, 240, r.mist + '26', r.mist + '40', r.mist + '9c')
+      c.fillRect(0, 0, 720, 240)
+      c.globalCompositeOperation = 'source-over'
     })
     return r.middle
   }
@@ -100,8 +109,9 @@ const reino = (() => {
       arena.backdrop(r, -90 * clamp((eye - start) / 900))
       const x = -((cam * 0.42) % 720)
       for (const u of [x, x + 720]) if (u < 486) c.drawImage(middle(r), arena.snap(u), 0, 720, 240)
-      c.fillStyle = fade(0, 128, 0, 270, r.veil + '00', r.veil + 'd0')
-      c.fillRect(-8, 128, 496, 150)
+      luz.fog(r, cam)
+      c.fillStyle = fade(0, 150, 0, 270, r.veil + '00', r.veil + 'b0')
+      c.fillRect(-8, 150, 496, 128)
       c.restore()
     }
     arena.motes(arena.zone(eye), cam)
@@ -400,11 +410,12 @@ const reino = (() => {
     heights = { shade: 52, wing: 50, guard: 60, crab: 44, jelly: 46, nereid: 62 }
   function creature(e) {
     disc(e.x, e.y, 15, 2.2, '#05030daa')
-    at(e.x, e.y, (e.dir || 1) * U, U, 0, () => {
-      if (e.inv > 4) c.rotate(-0.14)
-      kinds[e.kind](e)
-      if (e.inv > 4) glow(0, -52, 80, ivory, 0.8)
-    })
+    const paint = () =>
+      at(e.x, e.y, (e.dir || 1) * U, U, 0, () => {
+        if (e.inv > 4) c.rotate(-0.14)
+        kinds[e.kind](e)
+      })
+    luz.body(e.x, e.y, 46, 62, paint, e.inv > 7 ? 0.62 : e.inv > 4 ? 0.25 : 0)
   }
   function enemies() {
     for (const e of route.enemies) {
@@ -509,11 +520,12 @@ const reino = (() => {
     star(x, y, 13)
   }
   function champion(type, x, y, dir, o = {}, scale = 1) {
-    at(x, y, dir * U * scale, U * scale, 0, () => {
-      if (o.inv > 4) c.rotate(-0.06)
-      ;(type === champions[0] ? hydra : talos)(o)
-      if (o.inv > 4) glow(0, -80, 110, ivory, 0.7)
-    })
+    const paint = () =>
+      at(x, y, dir * U * scale, U * scale, 0, () => {
+        if (o.inv > 4) c.rotate(-0.06)
+        ;(type === champions[0] ? hydra : talos)(o)
+      })
+    luz.body(x, y, 86 * scale, 104 * scale, paint, o.inv > 6 ? 0.7 : o.inv > 4 ? 0.3 : 0)
   }
   function chamberSky() {
     arena.sky()

@@ -2,7 +2,7 @@
 // reino.js dibuja con ellas los recorridos y las criaturas; pantallas.js, los menús.
 // Solo dibuja: lee el estado de index.html y nunca cambia la simulación.
 const arena = (() => {
-  const { sin, cos, abs, min, max, round, PI } = Math,
+  const { sin, cos, abs, min, max, round, floor, PI } = Math,
     tau = PI * 2,
     ink = '#080c1d',
     ivory = '#fff3d2',
@@ -10,16 +10,16 @@ const arena = (() => {
     U = 0.375 // The scenery is drawn on a 1280 px wide sheet; the game uses 480 units.
   const seed = (n) => sin(n * 935.38) * 0.5 + 0.5
   const realms = [
-    { file: 'ares', hue: '#ff9a55', stone: ['#b8655a', '#54263a', '#1d0d1c'], leaf: '#7d3440', deep: '#160510', veil: '#20040d' },
-    { file: 'poseidon', hue: '#7de9ee', stone: ['#70929f', '#283c54', '#10182a'], leaf: '#44748b', deep: '#030914', veil: '#03081d' },
-    { file: 'zeus', hue: '#ffe08a', stone: ['#c8b0b9', '#4d4068', '#1a1530'], leaf: '#8a6f79', deep: '#0b0719', veil: '#0d0722' },
+    { file: 'ares', light: '#ffb27a', mist: '#8f2f28', hue: '#ff9a55', stone: ['#b8655a', '#54263a', '#1d0d1c'], leaf: '#7d3440', deep: '#160510', veil: '#20040d' },
+    { file: 'poseidon', light: '#b6f6ff', mist: '#2f86b4', hue: '#7de9ee', stone: ['#70929f', '#283c54', '#10182a'], leaf: '#44748b', deep: '#030914', veil: '#03081d' },
+    { file: 'zeus', light: '#ffe6a0', mist: '#6b4a80', hue: '#ffe08a', stone: ['#c8b0b9', '#4d4068', '#1a1530'], leaf: '#8a6f79', deep: '#0b0719', veil: '#0d0722' },
     // The three stretches of each journey. The side rooms borrow the caves and the forge.
-    { file: 'tartaro', hue: '#ff9168', stone: ['#ad655f', '#4c2338', '#190b1a'], leaf: '#7d3440', deep: '#14040f', veil: '#1c0410', kind: 'ruin' },
-    { file: 'catacumbas', hue: '#6df0d4', stone: ['#7d9a9b', '#2c4150', '#101a26'], leaf: '#2f7d76', deep: '#030c14', veil: '#04121b', kind: 'cave' },
-    { file: 'forja', hue: '#ffb04d', stone: ['#b5714a', '#4a2a2c', '#170d12'], leaf: '#8a4a2c', deep: '#120507', veil: '#1b0806', kind: 'forge' },
-    { file: 'poseidon', hue: '#9fe4f2', stone: ['#70929f', '#283c54', '#10182a'], leaf: '#44748b', deep: '#030914', veil: '#03081d', kind: 'coast' },
-    { file: 'hundida', hue: '#8ff5ee', stone: ['#6fa5a8', '#234a63', '#0b1930'], leaf: '#b8517f', deep: '#020a1c', veil: '#031029', kind: 'reef' },
-    { file: 'palacio', hue: '#e3b1ff', stone: ['#b9a0d0', '#4a3672', '#171031'], leaf: '#8b52b8', deep: '#0b0422', veil: '#12062e', kind: 'reef' },
+    { file: 'tartaro', light: '#ffa08a', mist: '#84323c', hue: '#ff9168', stone: ['#ad655f', '#4c2338', '#190b1a'], leaf: '#7d3440', deep: '#14040f', veil: '#1c0410', kind: 'ruin' },
+    { file: 'catacumbas', light: '#9dffe9', mist: '#1d6a70', hue: '#6df0d4', stone: ['#7d9a9b', '#2c4150', '#101a26'], leaf: '#2f7d76', deep: '#030c14', veil: '#04121b', kind: 'cave' },
+    { file: 'forja', light: '#ffc46b', mist: '#93351f', hue: '#ffb04d', stone: ['#b5714a', '#4a2a2c', '#170d12'], leaf: '#8a4a2c', deep: '#120507', veil: '#1b0806', kind: 'forge' },
+    { file: 'poseidon', light: '#b6f6ff', mist: '#2f86b4', hue: '#9fe4f2', stone: ['#70929f', '#283c54', '#10182a'], leaf: '#44748b', deep: '#030914', veil: '#03081d', kind: 'coast' },
+    { file: 'hundida', light: '#a9fff2', mist: '#14699c', hue: '#8ff5ee', stone: ['#6fa5a8', '#234a63', '#0b1930'], leaf: '#b8517f', deep: '#020a1c', veil: '#031029', kind: 'reef' },
+    { file: 'palacio', light: '#eec8ff', mist: '#43359c', hue: '#e3b1ff', stone: ['#b9a0d0', '#4a3672', '#171031'], leaf: '#8b52b8', deep: '#0b0422', veil: '#12062e', kind: 'reef' },
   ]
   const pictures = {}
   function picture(file) {
@@ -172,7 +172,7 @@ const arena = (() => {
     return slabs.get(key)
   }
   function carve(w, ground) {
-    const { stone, hue } = realm()
+    const { stone, hue, leaf } = realm()
     c.translate(32, 42)
     c.fillStyle = fade(0, 0, 0, 96, stone[1], ink)
     c.fillRect(6, 5, w - 12, ground ? 114 : 36)
@@ -189,7 +189,29 @@ const arena = (() => {
         block.rect(l, y, size, 35)
         face.rect(l + 1.5, y + 1, size - 3.5, 30)
         ink2(block, ink)
-        ink2(face, j ? stone[2] : stone[1])
+        const lit = seed(i * 5 + j * 3 + w)
+        ink2(face, j ? stone[2] : fade(0, y, 0, y + 31, stone[0], stone[1], stone[2]))
+        c.fillStyle = (lit > 0.5 ? stone[0] : ink) + (j ? '1c' : '2e')
+        c.fill(face)
+        c.save()
+        c.clip(face)
+        // Chips and pores, denser towards the bottom of each block
+        for (let k = 0; k < 26; k++) {
+          const u = l + seed(k * 3 + i * 17 + j) * size,
+            v = y + 4 + 27 * seed(k * 11 + i + j * 5) ** 0.7,
+            z = 0.8 + seed(k + i * 9) * 2.6
+          disc(u, v, z * 1.5, z * 0.7, (k % 3 ? ink : stone[0]) + '38')
+        }
+        c.restore()
+        if (!j) {
+          // Greek key along the front of the stone
+          const q = size / 6
+          for (let k = 0; k < 6; k++) {
+            const u = l + k * q + 1.5
+            ink2(new Path2D(`M${u} 23V13H${u + q * 0.78}V20H${u + q * 0.36}V17`), null, ink + 'aa', 2.6)
+            ink2(new Path2D(`M${u} 22.4V12.4H${u + q * 0.78}V19.4H${u + q * 0.36}V16.4`), null, hue + '66', 1.1)
+          }
+        }
         ink2(new Path2D(`M${l + 2} ${y + 2}h${size - 5}l-6 5 -19 1 -3 4 -14 -4 -10 3Z`), stone[0] + (j ? '22' : '92'))
         ink2(new Path2D(`M${l + 11 + h} ${y + 3}l5 8 -4 5 9 11`), null, ink, 1.6)
       }
@@ -201,14 +223,17 @@ const arena = (() => {
     for (let i = 0; i < w / 3; i++) {
       const x = seed(i + 8) * w,
         b = seed(i + 45)
-      ink2(new Path2D(`M${x} 0q1 -6 ${b * 12 - 6} ${-b * 18}q7 12 4 ${b * 18}`), stone[1])
+      ink2(new Path2D(`M${x} 1q1 -6 ${b * 12 - 6} ${-b * 18}q5 9 3 ${b * 18}`), fade(0, -16, 0, 1, i % 5 ? leaf : hue, stone[2]))
     }
     for (let i = 0; !ground && i < w / 21; i++) {
       const x = seed(i + 160) * w,
         h = 13 + seed(i + 28) * 50
       ink2(new Path2D(`M${x} 17Q${x + 12} 30 ${x} ${30 + h}`), null, ink, 2)
       for (let j = 0; j < h / 7; j++)
-        at(x + 5 + (j % 2 ? 3 : -3), 23 + j * 7, 1, 1, j % 2 ? 1 : -1, () => disc(0, 0, 4, 8, j % 3 ? stone[2] : ink))
+        at(x + 5 + (j % 2 ? 3 : -3), 23 + j * 7, 1, 1, j % 2 ? 1 : -1, () => {
+          ink2(new Path2D('M0 -9Q7 -3 4 4L0 11L-4 4Q-7 -3 0 -9Z'), j % 3 ? leaf : stone[2], ink, 1)
+          ink2(new Path2D('M0 -8Q6 -2 0 10Z'), hue + '26')
+        })
     }
   }
   function platform(x, y, w) {
@@ -233,12 +258,12 @@ const arena = (() => {
     r.backdrop ||= sheet(570, 321, dot, () => {
       c.imageSmoothingQuality = 'high'
       c.drawImage(r.image, 0, 0, 570, 321)
-      c.fillStyle = fade(0, 6, 0, 276, r.veil + '70', r.veil + '10', r.veil + '20', r.veil + 'b0')
+      c.fillStyle = fade(0, 6, 0, 276, r.veil + '40', r.veil + '00', r.veil + '18', r.veil + '9c')
       c.fillRect(0, 0, 570, 321)
       // The corners darken with the picture, so no full-screen layer is needed on top.
       const shade = c.createRadialGradient(285, 131, 118, 285, 131, 300)
       shade.addColorStop(0, r.deep + '00')
-      shade.addColorStop(1, r.deep + 'b0')
+      shade.addColorStop(1, r.deep + '8a')
       c.fillStyle = shade
       c.fillRect(0, 0, 570, 321)
     })
@@ -279,6 +304,7 @@ const arena = (() => {
       c.fillStyle = '#fff2c2' + (tick % 4 < 2 ? '26' : '10')
       c.fillRect(-8, -8, 496, 286)
     }
+    luz.fog(r, hero ? hero.x * 0.3 : 0)
     motes(r)
   }
   function foreground(r = realm()) {
@@ -577,7 +603,7 @@ const arena = (() => {
       })
     },
   ]
-  function fighter(n, o, scale = 1) {
+  function figure(n, o, scale) {
     const god = n > 2,
       p = pose(o, god),
       hit = god ? o.inv : o.hurt
@@ -587,8 +613,11 @@ const arena = (() => {
       else if (p.strike) c.rotate(0.07)
       c.translate(0, n === 5 ? 6 * sin(tick * 0.05) : bob(p))
       draw[n](p)
-      if (hit > 4) glow(0, -62, 92, ivory, 0.8)
     })
+  }
+  function fighter(n, o, scale = 1) {
+    const hit = n > 2 ? o.inv : o.hurt
+    luz.body(o.x, o.y, 62 * scale, 74 * scale, () => figure(n, o, scale), hit > 7 ? 0.62 : hit > 4 ? 0.25 : 0)
   }
 
   // Attacks. Every shape stays within the reach that the simulation uses.
@@ -608,11 +637,30 @@ const arena = (() => {
       return p
     }
     at(o.x, o.y - 21, o.dir, style === 1 ? -1 : 1, style === 2 ? -0.25 : 0, () => {
-      c.globalAlpha *= min(1, phase / 5)
-      ink2(blade(radius, 21), color + '88')
-      ink2(blade(radius, 13), ivory)
-      ink2(blade(radius, 5), color)
-      star(cos(b) * radius * 0.96, sin(b) * radius * 0.69, 8)
+      const old = c.globalAlpha,
+        tail = (tone, k) => {
+          // The edge burns at the weapon and dies behind it.
+          const g = c.createLinearGradient(cos(a) * radius, sin(a) * radius * 0.72, cos(b) * radius, sin(b) * radius * 0.72)
+          g.addColorStop(0, tone + '00')
+          g.addColorStop(k, tone + 'aa')
+          g.addColorStop(1, tone)
+          return g
+        }
+      c.globalAlpha = old * min(1, phase / 5)
+      ink2(blade(radius + 2, 25), tail(ink, 0.75))
+      ink2(blade(radius, 21), tail(color, 0.5))
+      c.globalCompositeOperation = 'lighter'
+      ink2(blade(radius, 12), tail('#fff3d2', 0.62))
+      for (let i = 0; i < 4; i++) {
+        const r = radius * (0.62 + i * 0.09),
+          p = new Path2D()
+        p.ellipse(0, 0, r, r * 0.72, 0, a + (b - a) * (0.25 + i * 0.1), b - 0.08 * i)
+        ink2(p, null, color + '99', 0.9)
+      }
+      glow(cos(b) * radius * 0.92, sin(b) * radius * 0.66, 20, color, 0.9)
+      star(cos(b) * radius * 0.96, sin(b) * radius * 0.69, 9)
+      c.globalCompositeOperation = 'source-over'
+      c.globalAlpha = old
     })
   }
   function shot(s) {
@@ -688,19 +736,37 @@ const arena = (() => {
       star(m.x, 208 - m.t * 0.5, 13, gold)
       return
     }
-    const p = new Path2D()
-    for (let side of [1, -1])
-      for (let k = 0; k <= 11; k++) {
-        const i = side > 0 ? k : 11 - k,
-          x = m.x + sin(frame * 0.77 + i * i * 41 + m.x) * 7 * (i < 11) + side * (1.4 + i * 0.32)
-        p[side > 0 && !k ? 'moveTo' : 'lineTo'](x, -40 + i * 24)
+    const beat = floor(frame / 3),
+      spine = [],
+      fork = (x, y, u, v, w, n) => {
+        const p = new Path2D()
+        p.moveTo(x, y)
+        for (let i = 1; i <= n; i++) {
+          const k = i / n,
+            off = i < n ? (seed(i * 7 + beat * 13 + m.x + n) - 0.5) * 17 : 0,
+            a = x + (u - x) * k + off,
+            b = y + (v - y) * k
+          p.lineTo(a, b)
+          if (w > 1) spine.push([a, b])
+        }
+        ink2(p, null, '#ff8a1e2e', w * 6)
+        ink2(p, null, '#ffb52e99', w * 2.4)
+        ink2(p, null, '#fff3c4', w)
       }
-    p.closePath()
-    glow(m.x, 200, 60, '#ffd45a', 0.9)
-    ink2(p, null, '#ffc25299', 13)
-    ink2(p, ivory, '#ffb937', 2.5)
-    at(m.x, 223, 1, 0.45, 0, () => star(0, 0, 30))
-    star(m.x, 214, 20)
+    c.save()
+    c.globalCompositeOperation = 'lighter'
+    c.fillStyle = fade(m.x - 34, 0, m.x + 34, 0, '#ffb93700', '#ffb93722', '#ffb93700')
+    c.fillRect(m.x - 34, -40, 68, 263)
+    fork(m.x, -40, m.x, 222, 2.1, 11)
+    for (const i of [2, 5, 7]) {
+      const [x, y] = spine[i],
+        d = i % 2 ? 1 : -1
+      fork(x, y, x + d * (20 + seed(i + beat) * 18), y + 34, 0.7, 4)
+    }
+    at(m.x, 222, 1, 0.32, 0, () => glow(0, 0, 58, '#ffb84a', 0.6))
+    glow(m.x, 212, 30, '#ffb84a', 0.45)
+    star(m.x, 216, 17)
+    c.restore()
   }
   // The crest is the damage line, so its height still comes from the simulation.
   function tide() {

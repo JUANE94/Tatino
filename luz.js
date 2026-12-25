@@ -1,0 +1,150 @@
+// Luz del escenario: ilumina los cuerpos, añade bruma y el resplandor final.
+// Solo trabaja con la imagen. Nunca cambia la simulación.
+const luz = (() => {
+  const { ceil, floor, abs, max, sin, cos, PI } = Math
+  // Two spare pages: the body as drawn, and the light that catches its edge.
+  const pages = [0, 1].map(() => document.createElement('canvas').getContext('2d'))
+  let busy = false
+  // Draws fn() on its own page, shades it and lights the edge that faces the sky.
+  // reach and rise: half width and height above (x, y), in units of the current drawing.
+  function body(x, y, reach, rise, fn, flash = 0) {
+    if (busy) return fn()
+    const { fade } = arena.kit,
+      r = arena.realm(),
+      m = c.getTransform(),
+      s = max(abs(m.a), abs(m.d)),
+      X = m.a * x + m.c * y + m.e,
+      Y = m.b * x + m.d * y + m.f,
+      ox = floor(X - reach * s),
+      oy = floor(Y - rise * s),
+      w = ceil(2 * reach * s),
+      h = ceil((rise + 16) * s),
+      screen = c,
+      [page, edge] = pages
+    if (ox > canvas.width || ox + w < 0 || oy > canvas.height || oy + h < 0) return
+    for (const p of pages) {
+      p.setTransform(1, 0, 0, 1, 0, 0)
+      p.globalCompositeOperation = 'source-over'
+      p.globalAlpha = 1
+      if (p.canvas.width < w || p.canvas.height < h) {
+        p.canvas.width = max(p.canvas.width, w)
+        p.canvas.height = max(p.canvas.height, h)
+      } else p.clearRect(0, 0, w, h)
+    }
+    page.setTransform(m.a, m.b, m.c, m.d, m.e - ox, m.f - oy)
+    c = page
+    busy = true
+    try {
+      fn()
+    } finally {
+      busy = false
+      c = screen
+    }
+    page.setTransform(1, 0, 0, 1, 0, 0)
+    page.globalAlpha = 1
+    page.globalCompositeOperation = 'source-over'
+    const move = 1.25 * s
+    if (rich) {
+      edge.drawImage(page.canvas, 0, 0, w, h, 0, 0, w, h)
+      edge.globalCompositeOperation = 'destination-out'
+      edge.drawImage(page.canvas, 0, 0, w, h, -move * 0.75, move, w, h)
+      edge.globalCompositeOperation = 'source-in'
+      edge.fillStyle = r.light
+      edge.fillRect(0, 0, w, h)
+    }
+    page.globalCompositeOperation = 'source-atop'
+    c = page
+    page.fillStyle = fade(0, (rise - 44) * s, 0, rise * s, r.light + '20', r.deep + '00', r.deep + '8c')
+    c = screen
+    page.fillRect(0, 0, w, h)
+    if (rich) {
+      page.globalCompositeOperation = 'lighter'
+      page.drawImage(edge.canvas, 0, 0, w, h, 0, 0, w, h)
+    }
+    if (flash > 0) {
+      page.globalCompositeOperation = 'source-atop'
+      page.globalAlpha = flash
+      page.fillStyle = '#fff6e2'
+      page.fillRect(0, 0, w, h)
+    }
+    c.save()
+    c.setTransform(1, 0, 0, 1, 0, 0)
+    c.drawImage(page.canvas, 0, 0, w, h, ox, oy, w, h)
+    c.restore()
+  }
+
+  // Mist drifts between the picture and the ground. Each realm keeps one seamless strip.
+  function mist(r) {
+    return (r.fog ||= arena.kit.sheet(480, 100, 1, () => {
+      const { glow, seed } = arena.kit
+      for (let i = 0; i < 46; i++) {
+        const x = seed(i * 3 + 1) * 480,
+          y = 46 + seed(i * 7 + 4) * 40,
+          size = 22 + seed(i + 60) * 42
+        for (const d of [-480, 0, 480])
+          arena.kit.at(x + d, y, 1.7, 0.6, 0, () => glow(0, 0, size, r.mist, 0.34))
+      }
+    }))
+  }
+  function fog(r, scroll = 0) {
+    const page = mist(r),
+      old = c.globalAlpha
+    for (const [y, h, speed, a, k] of [[146, 88, -0.18, 0.75, 0.4]]) {
+      const x = -((((tick * speed + scroll * k) % 480) + 480) % 480)
+      c.globalAlpha = old * a
+      for (const u of [x - 10, x + 470]) if (u < 490) c.drawImage(page, u, y, 480.5, h)
+    }
+    c.globalAlpha = old
+  }
+
+  // Bright areas spill over their surroundings. Slow devices skip this pass.
+  const small = document.createElement('canvas').getContext('2d')
+  let turn = false
+  function bloom() {
+    if (!rich) return
+    const W = 160,
+      H = 90
+    if (small.canvas.width !== W) {
+      small.canvas.width = W
+      small.canvas.height = H
+    }
+    // Every other frame is enough for something this soft.
+    if ((turn = !turn)) {
+      small.globalCompositeOperation = 'copy'
+      small.drawImage(canvas, 0, 0, W, H)
+      // Multiplying the picture by itself keeps only its lights.
+      small.globalCompositeOperation = 'multiply'
+      small.drawImage(small.canvas, 0, 0)
+      small.drawImage(small.canvas, 0, 0)
+    }
+    c.save()
+    c.globalCompositeOperation = 'lighter'
+    c.globalAlpha = 0.36
+    c.drawImage(small.canvas, 0, 0, 480, 270)
+    c.restore()
+  }
+  // A blow opens a short flash with uneven rays, never over the whole body.
+  function impact(x, y, r, t, color) {
+    const { glow, at, ivory } = arena.kit,
+      k = 1 - t,
+      old = c.globalCompositeOperation
+    c.globalCompositeOperation = 'lighter'
+    glow(x, y, r, color, 0.36 * k)
+    at(x, y, 1, 1, x * 0.7, () => {
+      for (let i = 0; i < 9; i++) {
+        const a = (i * PI * 2) / 9 + sin(i * 91 + x) * 0.3,
+          far = r * (0.55 + 0.6 * abs(sin(i * 37 + x))) * (0.5 + 0.7 * t),
+          near = far * (0.35 + t * 0.5),
+          w = 1.9 * k
+        c.fillStyle = i % 3 ? color : ivory
+        c.beginPath()
+        c.moveTo(cos(a) * near - sin(a) * w, sin(a) * near + cos(a) * w)
+        c.lineTo(cos(a) * far, sin(a) * far)
+        c.lineTo(cos(a) * near + sin(a) * w, sin(a) * near - cos(a) * w)
+        c.fill()
+      }
+    })
+    c.globalCompositeOperation = old
+  }
+  return { body, fog, bloom, impact }
+})()

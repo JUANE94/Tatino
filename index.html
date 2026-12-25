@@ -61,6 +61,7 @@
   </nav>
   <script src="mandos.js"></script>
   <script src="arena.js"></script>
+  <script src="luz.js"></script>
   <script src="reino.js"></script>
   <script src="pantallas.js"></script>
   <script src="musica.js"></script>
@@ -1824,11 +1825,6 @@
       if (spell) arena.magic(true)
       if (!route && !chamber && b.cast && !endTime) arena.strike(b, f, 38, 12 - b.charge, 0)
       if (h.slash && (!endTime || endTime > 35)) arena.strike(h, a, h.reach, h.slash, h.style)
-      if ((b.inv >= 5 || h.hurt >= 9) && (!endTime || endTime > 35)) {
-        const o = b.inv >= 5 ? b : h
-        glow(o.x, o.y - 23, 26, '#ffdcc2', 0.85)
-        star(o.x, o.y - 23, 26, white)
-      }
       if (level === 1) {
         c.save()
         if (route) c.translate(route.camera, 0)
@@ -1841,6 +1837,7 @@
       c.restore()
       c.restore()
       arena.foreground(route ? arena.zone(route.camera + 240) : undefined)
+      luz.bloom()
       efectos.screen()
       pantallas.hud()
       if (route?.transition) {
@@ -1855,6 +1852,7 @@
     // Devices that still cannot keep the pace draw a smaller picture. Game units never change.
     let slow = 0,
       quality = 1,
+      rich = true, // light effects; the first thing a slow device gives up
       journey = null
     const touchScreen = matchMedia('(pointer: coarse)').matches
     function resize() {
@@ -1873,6 +1871,7 @@
       slow = Math.max(0, slow + (gap > 22 ? 1 : -0.4))
       if (slow < 40) return
       slow = 0
+      if (rich) return (rich = false)
       quality *= 0.8
       resize()
     }
