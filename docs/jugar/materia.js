@@ -232,12 +232,12 @@ const materia = (() => {
   function strike(x, y, damage, last, color, way) {
     const big = last ? 92 : min(62, 32 + damage)
     if (last || (damage > 5 && !bits.some((b) => b.kind === 'golpe' && b.t < 6))) add('golpe', x, y, 0, 0, last ? 22 : 14, big, color)
-    sparks(x, y, last ? 34 : 9 + min(12, damage * 0.4), color, last ? 0 : way, last ? 1.3 : 1)
+    sparks(x, y, last ? 26 : 9 + min(12, damage * 0.4), color, last ? 0 : way, last ? 1.3 : 1)
     if (last) puff(x, y + 12, 5, 0, 30)
   }
   // The spirit of the fallen returns to the hero.
   function souls(x, y, n, color) {
-    for (let i = 0; i < n; i++) add('alma', x + chance(-8, 8), y + chance(-8, 8), chance(-2.2, 2.2), chance(-3, -0.6), 64, chance(1.5, 2.6), color, { path: [] })
+    for (let i = 0; i < n; i++) add('alma', x + chance(-10, 10), y + chance(-12, 12), chance(-3.4, 3.4), chance(-3.8, 0.6), 96, chance(0.9, 1.7), color, { path: [], late: 12 + i * 2.6 })
   }
 
   let last = null,
@@ -317,7 +317,7 @@ const materia = (() => {
     for (const b of bits) {
       b.t++
       if (b.kind === 'alma') {
-        const k = max(0, b.t - 14) * 0.03,
+        const k = max(0, b.t - b.late) * 0.035,
           dx = h.x - b.x,
           dy = h.y - 22 - b.y,
           d = hypot(dx, dy) || 1
@@ -325,9 +325,9 @@ const materia = (() => {
         b.path.length = min(b.path.length, 9)
         b.vx = b.vx * 0.92 + (dx / d) * k
         b.vy = b.vy * 0.92 + (dy / d) * k
-        if (b.t > 18 && d < 9) {
+        if (b.t > b.late + 4 && d < 11) {
           b.t = b.life
-          add('foco', h.x, h.y - 22, 0, 0, 14, 1.4, b.color)
+          if (!bits.some((q) => q.kind === 'foco' && q.t < 5)) add('foco', h.x, h.y - 22, 0, 0, 12, 0.9, b.color)
         }
       }
       b.x += b.vx
@@ -389,7 +389,7 @@ const materia = (() => {
     c.globalAlpha = old
   }
   function lights() {
-    const { line, star } = arena.kit,
+    const { line } = arena.kit,
       old = c.globalAlpha,
       glow = halo
     c.save()
@@ -407,7 +407,7 @@ const materia = (() => {
         glow(b.x, b.y, b.size * 5, b.color, 0.5)
         glow(b.x, b.y, b.size * 1.3, '#fff3cf', 1)
       } else if (b.kind === 'golpe' && usable('humo')) {
-        c.globalAlpha = old * 0.5
+        c.globalAlpha = old * 0.36
         frame('golpe', t, b.x, b.y, b.size * 1.35, b.turn, '#000000', b.color)
         glow(b.x, b.y, b.size * 0.7, b.color, 0.28 * (1 - t))
       } else if (b.kind === 'foco') {
@@ -415,9 +415,9 @@ const materia = (() => {
         glow(b.x, b.y, 26 * b.size * (0.4 + t), b.color, 0.7)
       } else if (b.kind === 'alma') {
         c.globalAlpha = old
-        b.path.forEach(([x, y], i) => glow(x, y, b.size * (3 - i * 0.28), b.color, 0.42 - i * 0.04))
-        glow(b.x, b.y, b.size * 4.5, b.color, 0.7)
-        star(b.x, b.y, b.size * 2.6)
+        b.path.forEach(([x, y], i) => glow(x, y, b.size * (2.2 - i * 0.2), b.color, 0.3 - i * 0.03))
+        glow(b.x, b.y, b.size * 3.4, b.color, 0.5)
+        glow(b.x, b.y, b.size * 1.3, '#ffffff', 0.9)
       }
     }
     c.restore()
