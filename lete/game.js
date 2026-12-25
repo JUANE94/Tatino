@@ -1,6 +1,6 @@
 'use strict'
-const canvas = document.querySelector('canvas'),
-  c = canvas.getContext('2d', { alpha: false })
+const canvas = document.querySelector('canvas')
+let c = canvas.getContext('2d', { alpha: false })
 const { PI, sin, cos, abs, min, max, floor, hypot } = Math,
   tau = 2 * PI
 const clamp = (v, a, b) => min(b, max(a, v)),
@@ -275,11 +275,7 @@ function start() {
   })
 }
 function burst(x, y, col, n = 13, v = 6) {
-  for (let i = 0; i < n; i++) {
-    const a = rnd() * tau,
-      r = rnd() * v
-    dust.push({ x, y, col, vx: cos(a) * r, vy: sin(a) * r - 1, t: 18 + rnd() * 24, s: 1 + rnd() * 4 })
-  }
+  vida.sparks(x, y, n, col, 0, v / 9)
 }
 function damage(x, pit = false) {
   if (scene !== 'play') return
@@ -494,7 +490,7 @@ function heroStep() {
       e.hit = 9
       shake = 5
       freeze = 3
-      burst(e.x, e.y - (e === boss ? 80 : 34), gold)
+      vida.hit(e.x, e.y - (e === boss ? 80 : 34), p.chain === 3 ? 3 : 1, !e.hp, p.chain === 3 ? gold : ice, p.dir)
       note(190, 0.17, 0.24, 'triangle', 0, 59)
       if (e !== boss) e.x += p.dir * 14
       if (e.hp === 0) {
@@ -640,6 +636,7 @@ function update() {
   }
   dust = dust.filter((a) => a.t > 0)
   shades = shades.filter((a) => --a.t > 0)
+  vida.step()
   cam += (clamp(p.x - 640 + p.dir * (trial ? 134 : 80), 0, zone().w - 1280) - cam) * 0.083
 }
 // Ink, gilding and silhouettes
@@ -693,13 +690,7 @@ function grad(x, y, u, v, ...cols) {
   return g
 }
 function glow(x, y, r, col, a = 0.5) {
-  const g = c.createRadialGradient(x, y, 0, x, y, r)
-  g.addColorStop(0, col)
-  g.addColorStop(1, col + '00')
-  push()
-  c.globalAlpha *= a
-  rect(x - r, y - r, 2 * r, 2 * r, g)
-  pop()
+  vida.aura(x, y, r, col, a)
 }
 function star(x, y, r, col = ivory) {
   push(x, y, r, r)
@@ -707,7 +698,9 @@ function star(x, y, r, col = ivory) {
   pop()
 }
 function foliage(x, y, s, col, light, i) {
-  push(x, y, s, s, 0.4 * sin(i))
+  vida.leaves(x, y, s, col, light, i, () => leaf(col, light))
+}
+function leaf(col, light) {
   art('M0 0Q-1 -22 20 -43Q3 -20 0 0', col)
   for (let j = 0; j < 7; j++) {
     const d = j % 2 === 0 ? 1 : -1
@@ -716,7 +709,6 @@ function foliage(x, y, s, col, light, i) {
     if (light) art('M0 0Q6 -12 16 -18Q4 -9 0 0', light)
     pop()
   }
-  pop()
 }
 function plant(x, y, h, tint, i) {
   const wob = sin(time * 0.02 + i) * 3
@@ -733,7 +725,7 @@ const ledges = new Map()
 function ledge(x, y, w) {
   const k = area + '-' + w + '-' + (y === 590),
     tint = zone().hue
-  if (!ledges.has(k)) {
+  if (!vida.usable('piedra') && !ledges.has(k)) {
     const layer = document.createElement('canvas')
     layer.width = w + 64
     layer.height = 245
@@ -819,10 +811,10 @@ function ledge(x, y, w) {
     }
     ledges.set(k, layer)
   }
-  c.drawImage(ledges.get(k), x - 32, y - 42)
+  if (!vida.slab(x, y, w)) c.drawImage(ledges.get(k), x - 32, y - 42)
   for (let i = 0; i < w / 95; i++) {
     const a = x + seed(i * 13 + 2) * (w - 27)
-    foliage(a, y, 0.59, ink, '#44748b', i)
+    if (i % 3 === 0) foliage(a, y, 0.59, ink, '#44748b', i)
     if (i % 2 === 0) plant(a + 6, y, 22 + seed(i + 9) * 19, tint, i)
   }
 }
@@ -831,6 +823,7 @@ function atmosphere(menu = false) {
   c.drawImage(bg[area], (-cam / (zone().w - 1280 || 1)) * (w - 1280), 0, w, 720)
   rect(0, 0, 1280, 720, grad(0, 0, 0, 720, '#03081d68', '#0b183016', '#14204919', '#071428a5'))
   if (!menu) altitudeArt()
+  vida.depth(menu)
   for (let i = 0; i < 100; i++) {
     const x =
       ((i * 339.72 + time * (0.05 + (i % 4) * 0.12) + sin(time * 0.013 + i) * 21 - cam * 0.36 + 1400) %
@@ -854,10 +847,7 @@ function foreground() {
     foliage(x, 744, 1.2 + seed(i) * 0.83, '#030817', '#12172e', i)
     if (i % 5 === 1) plant(x, 737, 51 + seed(i) * 26, tint, i)
   }
-  const shade = c.createRadialGradient(640, 334, 315, 640, 334, 752)
-  shade.addColorStop(0, '#00031000')
-  shade.addColorStop(1, '#01051ab0')
-  rect(0, 0, 1280, 720, shade)
+  vida.vignette()
 }
 function halo(x, y, r, col, n) {
   push(x, y, r / 100, r / 100, time * 0.003)
@@ -939,18 +929,22 @@ function lia(x, y, d, s, q) {
     air = q && !q.ground,
     atk = q?.slash || 0
   const bob = run ? abs(sin(q.step)) * 4 : 2 * sin(time * 0.066)
-  push(x, y, d * s, s)
-  if (!air) oval(0, 0, 32, 5, '#03081bc0')
+  const pose = q === p && scene !== 'title' ? vida.pose : null
+  push(x, y, pose ? pose.turn * s * (2 - pose.tall) : d * s, pose ? s * pose.tall : s)
+  if (pose) c.rotate(pose.lean * d)
+  else if (!air) oval(0, 0, 32, 5, '#03081bc0')
   if (q?.inv && time % 6 < 3) c.globalAlpha *= 0.55
   for (const a of [-1, 1]) {
-    push(6 * a, -23, 1, 1, run ? a * 0.85 * sin(q.step) : air ? a * 0.62 : 0.15 * a)
+    const lift = run ? 7 * max(0, a * cos(q.step)) : 0,
+      reach = air ? (q.vy < 0 ? (a > 0 ? 0.95 : -0.35) : a > 0 ? -0.3 : 0.55) : 0.15 * a
+    push(6 * a, -23 - lift, 1, 1, run ? a * 0.95 * sin(q.step) : reach)
     art('M-6 -5L-5 19Q-2 24 11 22Q14 19 6 16L7 -7', ink, ink, 3)
     art('M-5 9L5 7M-5 12L5 10', null, '#9b7957', 2)
     pop()
   }
   push(0, -bob)
   if (q?.dash) c.rotate(0.22)
-  ribbon(run || air)
+  if (!pose) ribbon(run || air)
   art(
     'M-15 -54Q-20 -34 -36 -21Q-27 -17 -19 -20L-22 -13Q-5 -19 3 -13Q12 -19 20 -16L13 -47Z',
     '#152b46',
@@ -980,12 +974,12 @@ function lia(x, y, d, s, q) {
   )
   art('M-18 10L-15 -7L-7 -4L9 -11L26 -8M-5 -25Q8 -22 13 -11', null, '#a87949', 2)
   art('M2 -1Q12 -5 26 -2L21 6L20 16L12 20L14 10L11 12L9 4Z', '#e7ded0', ink, 1.5)
-  oval(5, 5, 3.8, 5.1, ice)
+  oval(5, 5, 3.8, time % 210 < 7 ? 0.8 : 5.1, ice)
   glow(6, 5, 12, ice, 0.65)
   oval(-17, -6, 6, 6, '#a66a42', ink)
   star(-17, -6, 5)
   pop()
-  push(14, -34, 1, 1, atk ? -0.93 + (2.42 * (17 - atk)) / 17 : 0.29 + 0.13 * sin(time * 0.05))
+  push(14, -34, 1, 1, atk ? -1.55 + 3.1 * out(((17 - atk) / 17) * 1.15) : 0.29 + 0.13 * sin(time * 0.05))
   art('M-6 -2L9 -6L42 -5Q66 -6 74 -23Q69 -2 48 2H8L-5 3Z', ivory, ink, 2.4)
   art('M10 -6L7 6M2 0L28 -1', null, gold, 3)
   oval(0, 0, 7, 7, '#435875', ink, 2.5)
@@ -1038,7 +1032,6 @@ function monster(e) {
     glow(0, -40, 70, rose, 0.62)
     star(0, -86, 16 + sin(clock * 0.25) * 5, rose)
   }
-  if (e.hit) glow(0, -35, 55, ivory, 0.95)
   pop()
 }
 function warden(b) {
@@ -1104,7 +1097,6 @@ function warden(b) {
   star(0, -127, 32)
   oval(0, 0, 15, 16, '#40334b', ink, 4)
   pop()
-  if (b.hit) glow(0, -27, 115, ivory, 0.9)
   pop()
   pop()
 }
@@ -1209,6 +1201,7 @@ function hud() {
 }
 function world() {
   push(shake * (rnd() - 0.5), shake * (rnd() - 0.5))
+  vida.lens()
   atmosphere()
   if (trial) trialBackdrop()
   push(-cam, -viewY)
@@ -1241,9 +1234,12 @@ function world() {
     }
   }
   depthDetails()
-  for (const e of foes) if (abs(e.y - viewY - 360) < 550) monster(e)
+  vida.matter()
+  for (const e of foes)
+    if (abs(e.y - viewY - 360) < 550 && abs(e.x - cam - 640) < 760)
+      vida.body(e.x - 90, e.y - 122, 180, 132, () => monster(e), e.hit / 14, 0.4)
   if (trial) trialActors()
-  else if (boss) warden(boss)
+  else if (boss) vida.body(boss.x - 190, boss.y - 330, 380, 340, () => warden(boss), boss.hit / 32)
   for (const a of shades) {
     push()
     c.globalAlpha = a.t * 0.031
@@ -1253,6 +1249,7 @@ function world() {
   if (trial) giftArt()
   drawCourier()
   for (const s of shots) {
+    if (vida.shot(s)) continue
     glow(s.x, s.y, 36, s.reflected ? ice : rose, 0.88)
     oval(s.x, s.y, 9, 9, s.reflected ? ice : rose, ivory)
     star(s.x, s.y, 17)
@@ -1263,8 +1260,10 @@ function world() {
     star(a.x, a.y, a.s * 2, a.col)
     pop()
   }
+  vida.lights()
   pop()
   foreground()
+  vida.shine()
   pop()
   if (scene === 'play') {
     trial ? trialHud() : hud()
@@ -1280,12 +1279,12 @@ function title() {
   ledge(654, 590, 785)
   for (let i = 0; i < 8; i++) foliage(998 + i * 33, 590, 1.1 + seed(i), ink, '#35647c', i)
   glow(854, 508, 155, ice, 0.31)
-  lia(854, 590, -1, 1.7)
+  vida.body(640, 390, 430, 215, () => lia(854, 590, -1, 1.7))
   pop()
   foreground()
   push(0, -62)
   text('TITANOMAQUIA', 388, 195, 23, gold, 'Templo', 8)
-  text('Ecos del Lete', 388, 284, 80, ivory, 'Templo', 1, 600)
+  text('Ecos del Olympo', 388, 284, 72, ivory, 'Templo', 1, 600)
   rule(388, 344, 260)
   text('Una voz aún recuerda tu nombre.', 388, 397, 25, '#d4f1f0', 'Georgia', 0.5, 400)
   pop()
@@ -1636,11 +1635,15 @@ function resize() {
 }
 window.addEventListener('resize', resize)
 function frame(t) {
-  if (sharp && scene === 'play' && t - last < 250) {
+  if ((sharp || rico) && scene === 'play' && t - last < 250) {
     slow = max(0, slow + (t - last > 22 ? 1 : -0.4))
     if (slow > 40) {
-      sharp = false
-      resize()
+      if (rico) rico = false
+      else {
+        sharp = false
+        resize()
+      }
+      slow = 0
     }
   }
   delta += min(83, t - last)
@@ -1657,7 +1660,7 @@ function frame(t) {
   music()
   requestAnimationFrame(frame)
 }
-Promise.all([...bg.map((i) => i.decode()), document.fonts.load('600 23px Templo').catch(() => {})])
+Promise.all([...bg.map((i) => i.decode()), ...Object.values(vida.images).map((i) => i.decode().catch(() => {})), document.fonts.load('600 23px Templo').catch(() => {})])
   .then(() => {
     scene = 'title'
     resize()
@@ -1672,5 +1675,5 @@ Promise.all([...bg.map((i) => i.decode()), document.fonts.load('600 23px Templo'
   })
   .catch(() => {
     document.querySelector('main').textContent =
-      'Faltan los archivos de arte. Abre la edición completa de Ecos del Lete.'
+      'Faltan los archivos de arte. Abre la edición completa de Ecos del Olympo.'
   })

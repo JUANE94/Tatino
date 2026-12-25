@@ -12,10 +12,14 @@ for name in ('mar','jardin','oro'):
     src = src.replace('assets/' + path, url(path, 'image/webp'))
 html=(base/'index.html').read_text().replace('assets/cinzel.ttf',url('cinzel.ttf','font/ttf'))
 html=html.replace('<script src="game.js"></script>', '<script>\n'+src+'\n</script>')
-for file in ('../mandos.js', 'trial-art.js', 'trial.js', 'depths.js', 'score.js', 'ascent.js'):
+for file in ('../mandos.js', 'trial-art.js', 'trial.js', 'depths.js', 'score.js', 'ascent.js', 'vida.js'):
     html = html.replace(f'<script src="{file}"></script>', '<script>\n'+(base/file).read_text()+'\n</script>')
 for path in ('ceto.mp3', 'morfeo.mp3', 'helios.mp3'):
     assert 'assets/' + path in html
     html = html.replace('assets/' + path, url(path, 'audio/mpeg'))
+for name in ('piedra', 'fuego', 'humo'):
+    path = '../arte/' + name + '.webp'
+    assert path in html
+    html = html.replace(path, 'data:image/webp;base64,' + b64encode((base / path).read_bytes()).decode())
 html=html.replace('</html>','<!--\n'+(base/'assets/OFL.txt').read_text()+'-->\n</html>')
-Path(sys.argv[1] if len(sys.argv)>1 else 'Ecos-del-Lete.html').write_text(html)
+Path(sys.argv[1] if len(sys.argv)>1 else 'Ecos-del-Olympo.html').write_text(html)

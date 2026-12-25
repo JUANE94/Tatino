@@ -69,8 +69,12 @@
   .controles h3 { font-size: 21px; margin: 0 0 4px }
   .controles h3:not(:first-child) { margin-top: 22px }
 
-  .ecos { background: linear-gradient(90deg, #04182cf2 20%, #04182c80 60%, #04182c20), url(jugar/lete/assets/mar.webp) center / cover }
-  .ecos p { max-width: 32em; margin-top: 14px }
+  .ecos { background: linear-gradient(#04182cd0, #04182cee), url(jugar/lete/assets/mar.webp) center / cover }
+  .ecos p { max-width: 34em; margin-top: 14px }
+  .ecos ul { list-style: none; margin: 34px 0 36px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px }
+  .ecos li img { display: block; width: 100%; height: auto; border-radius: 8px }
+  .ecos li h3 { color: #a8ecff; font-size: 23px; margin-top: 14px }
+  .ecos li p { margin-top: 4px }
 
   footer { text-align: center; background: var(--noche) }
   footer .jugar { margin: 26px 0 34px }
@@ -92,7 +96,7 @@
     .titanes img { grid-row: 1 / 3 }
     .titanes h2 { margin: 0; align-self: end }
     .titanes p { margin: 0; align-self: start }
-    .ruta .dentro, .controles .dentro { grid-template-columns: 1fr }
+    .ruta .dentro, .controles .dentro, .ecos ul { grid-template-columns: 1fr }
   }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
 </style>
@@ -102,7 +106,7 @@
     <h1>Titanomaquia</h1>
     <p class="lema">Tres dioses. Una sola vida.</p>
     <p>Elige a tu titán y asalta el Olimpo. Gratis y sin instalar nada, en el ordenador y en el móvil.</p>
-    <div class="acciones"><a class="jugar" href="jugar/">Jugar ahora</a><a href="#trailer">Ver el tráiler</a></div>
+    <div class="acciones"><a class="jugar" href="jugar/">Jugar ahora</a><a href="#trailer">Ver el tráiler</a><a href="#ecos">Ecos del Olympo</a></div>
   </div>
 </header>
 
@@ -110,7 +114,7 @@
   <section class="trailer banda" id="trailer">
     <div class="dentro">
       <h2>Ares, Poseidón y Zeus te esperan</h2>
-      <video controls playsinline preload="none" poster="img/trailer.jpg" src="video/trailer.mp4" aria-label="Tráiler de Titanomaquia, 24 segundos"></video>
+      <video controls playsinline preload="none" poster="img/trailer.jpg" src="video/trailer.mp4" aria-label="Tráiler de Titanomaquia y Ecos del Olympo, 32 segundos"></video>
     </div>
   </section>
 
@@ -130,6 +134,19 @@
     </div>
   </section>
 
+  <section class="ecos banda" id="ecos">
+    <div class="dentro">
+      <h2>Ecos del Olympo</h2>
+      <p>El segundo juego, gratis y en la misma página. Lía sigue la voz de su madre por el río del olvido, con un velo rojo, una espada y dos alas.</p>
+      <ul>
+        <li><img src="img/ceto.webp" width="960" height="540" loading="lazy" alt="Lía salta ante las fauces de Ceto, el monstruo del mar" /><h3>Ceto</h3><p>Salta por encima de su aliento.</p></li>
+        <li><img src="img/morfeo.webp" width="960" height="540" loading="lazy" alt="Lía vuela frente a Morfeo, una polilla gigante con ojos en las alas" /><h3>Morfeo</h3><p>Devuélvele sus disparos con la espada.</p></li>
+        <li><img src="img/helios.webp" width="960" height="540" loading="lazy" alt="Lía lanza un tajo de luz contra Helios, el sol caído" /><h3>Helios</h3><p>Esquiva su carga y responde con el Filo del Alba.</p></li>
+      </ul>
+      <a class="jugar" href="jugar/lete/">Jugar a Ecos del Olympo</a>
+    </div>
+  </section>
+
   <section class="controles banda">
     <div class="dentro">
       <h2>Cómo se juega</h2>
@@ -146,13 +163,6 @@
         <h3>En iPhone, a pantalla completa</h3><p>Abre el juego en Safari, toca Compartir y elige «Añadir a pantalla de inicio».</p>
         <h3>Con mando</h3><p>Conéctalo y pulsa un botón.</p>
       </div>
-    </div>
-  </section>
-
-  <section class="ecos banda">
-    <div class="dentro">
-      <h2>Y dentro hay otro juego</h2>
-      <p><strong>Ecos del Lete</strong> te lleva con Lía al río del olvido, en busca de sus recuerdos. Elígelo en la portada del juego.</p>
     </div>
   </section>
 </main>

@@ -54,6 +54,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         tap('escape');tap('q');draw()
         return dash&&safe&&fell&&retry&&scene==='title'&&!trial
     }''')
+    assert page.evaluate((here / 'vida.js').read_text())
     paths = page.evaluate((here / 'depths.js').read_text())
     assert len(paths) == 10, paths
     print('Exploración', paths)

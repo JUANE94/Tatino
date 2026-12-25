@@ -179,7 +179,7 @@ const pantallas = (() => {
       ink2(p, null, ink, 4.5)
       ink2(p, null, on ? ivory : gold + 'aa', on ? 2 : 1.1)
       const x = r.x + r.w / 2
-      text(i ? 'Ecos del Lete' : 'El asalto al Olimpo', x, r.y + 138, 15, ivory, { room: 190 })
+      text(i ? 'Ecos del Olympo' : 'El asalto al Olimpo', x, r.y + 138, 15, ivory, { room: 190 })
       say(i ? 'Aventura de Lía  ·  Ceto, Morfeo y Helios' : 'Tres titanes contra tres dioses  ·  Una vida', x, r.y + 152, 8.4, pale, 194)
     })
     rest.forEach((r, i) => pill(r, i + 2))

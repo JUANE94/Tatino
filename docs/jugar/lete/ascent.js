@@ -367,7 +367,7 @@ function ascentMenu() {
           ? 'El río te reclama'
           : pause
             ? 'Pausa'
-            : 'Ecos del Lete'
+            : 'Ecos del Olympo'
   text(tag, x, 76, 21, color, 'Templo', 4)
   const heading = confirm
     ? '¿Volver al inicio?'

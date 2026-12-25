@@ -1,4 +1,4 @@
-"""Recorre el menú con teclado, dedo y mando, abre Ecos del Lete y comprueba la pantalla completa.
+"""Recorre el menú con teclado, dedo y mando, abre Ecos del Olympo y comprueba la pantalla completa.
 
 Usa el juego del repositorio o el HTML que se indique, por ejemplo el que genera build.py."""
 from pathlib import Path

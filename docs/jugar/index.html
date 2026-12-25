@@ -57,7 +57,7 @@
       display: none !important;
     }
   </style>
-  <canvas width="1920" height="1080" aria-label="Titanomaquia. Elige entre El asalto al Olimpo y Ecos del Lete."></canvas>
+  <canvas width="1920" height="1080" aria-label="Titanomaquia. Elige entre El asalto al Olimpo y Ecos del Olympo."></canvas>
   <nav>
     <button data-k="u">Divina</button><button data-k="l">Poder</button><button data-k="k">Esquiva</button><button data-k=" ">Salto</button
     ><button data-k="j">Golpe</button>
@@ -1619,14 +1619,14 @@
       listening = null
       show(returnTo)
     }
-    // Ecos del Lete runs in its own frame over this page and returns with a message.
+    // Ecos del Olympo runs in its own frame over this page and returns with a message.
     let ecos = null
     function openEcos() {
       if (ecos) return
       ecos = document.createElement('iframe')
       ecos.id = 'ecos'
       ecos.name = 'titanomaquia-ecos' + (mandos.canFill ? '' : '-fija')
-      ecos.title = 'Ecos del Lete'
+      ecos.title = 'Ecos del Olympo'
       ecos.allow = 'gamepad *; autoplay *'
       const packed = document.querySelector('#ecos-datos')
       if (packed) ecos.srcdoc = JSON.parse(packed.textContent)

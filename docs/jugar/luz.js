@@ -3,7 +3,23 @@
 const luz = (() => {
   const { ceil, floor, abs, max, min, sin, cos, PI } = Math
   // Two spare pages: the body as drawn, and the light that catches its edge.
-  const pages = [0, 1].map(() => document.createElement('canvas').getContext('2d'))
+  const spare = new Map()
+  // Pages come in a few sizes: a small body never drags the copy of a giant one.
+  function pair(w, h) {
+    const side = (n) => 2 ** Math.ceil(Math.log2(Math.max(64, n))),
+      key = side(w) + 'x' + side(h)
+    if (!spare.has(key))
+      spare.set(
+        key,
+        [0, 1].map(() => {
+          const q = document.createElement('canvas')
+          q.width = side(w)
+          q.height = side(h)
+          return q.getContext('2d')
+        }),
+      )
+    return spare.get(key)
+  }
   let busy = false
   // Draws fn() on its own page, shades it and lights the edge that faces the sky.
   // reach and rise: half width and height above (x, y), in units of the current drawing.
@@ -27,17 +43,15 @@ const luz = (() => {
       w = min(c.canvas.width + 8, ceil(X + wide * s)) - ox,
       h = min(c.canvas.height + 8, ceil(Y + low * s)) - oy,
       foot = Y - oy,
-      screen = c,
-      [page, edge] = pages
+      screen = c
     if (w <= 0 || h <= 0) return
+    const pages = pair(w, h),
+      [page, edge] = pages
     for (const p of pages) {
       p.setTransform(1, 0, 0, 1, 0, 0)
       p.globalCompositeOperation = 'source-over'
       p.globalAlpha = 1
-      if (p.canvas.width < w || p.canvas.height < h) {
-        p.canvas.width = max(p.canvas.width, w)
-        p.canvas.height = max(p.canvas.height, h)
-      } else p.clearRect(0, 0, w, h)
+      p.clearRect(0, 0, p.canvas.width, p.canvas.height)
     }
     page.setTransform(m.a, m.b, m.c, m.d, m.e - ox, m.f - oy)
     c = page
@@ -115,6 +129,7 @@ const luz = (() => {
     if (small.canvas.width !== W) {
       small.canvas.width = W
       small.canvas.height = H
+      small.imageSmoothingQuality = 'medium'
     }
     // Every other frame is enough for something this soft.
     if ((turn = !turn)) {

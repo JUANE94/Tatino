@@ -5,7 +5,7 @@ const diario = (() => {
   const { text } = pantallas
   const { max, min, floor, PI } = Math
   const slot = 'titanomaquia-diario',
-    home = 'github.com/JUANE94/Tatino',
+    home = 'juane94.github.io/Tatino',
     months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
   // Dates are the player's own: the challenge changes at their midnight.

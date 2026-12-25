@@ -2,7 +2,7 @@
 
 **Tres dioses. Una sola vida.** Elige a Atlas, Cronos o Prometeo y enfréntate a Ares, Poseidón y Zeus. Cada intento cambia el recorrido. ¿Aceptarías una maldición para golpear más fuerte?
 
-**[Descargar la V16 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v16.zip)** · Incluye Ecos del Lete
+**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V16 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v16.zip)** · Incluye Ecos del Olympo
 
 Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en la portada. Puedes jugar sin conexión.
 
@@ -22,6 +22,7 @@ La web del juego está en `docs/`. Tras cambiar el juego o el tráiler, ejecuta 
 - **Fuego y humo animados:** llamas, antorchas, proyectiles, Fénix y Llama Viva usan 16 fotogramas dibujados.
 - **Todo reacciona:** polvo al correr y aterrizar, cascotes que rebotan, brasas, salpicaduras y almas que vuelan hacia el titán.
 - **Cámara y luz:** los golpes fuertes acercan la imagen, la sombra se queda en el suelo al saltar y el agua y la lava reflejan la escena.
+- **Ecos del Olympo renovado:** el segundo juego cambia de nombre y estrena la misma piedra, fuego, luz y partículas. El velo de Lía ondea con cada movimiento, y los enemigos caen al ser derrotados.
 
 Las texturas se generan con `python3 herramientas/texturas.py` (necesita numpy, scipy y Pillow). Los efectos solo dibujan: daño, tiempos y semillas no cambian.
 
@@ -71,9 +72,9 @@ Los efectos solo observan la partida: el daño, los tiempos y las semillas no ca
 
 ## V10 · Dos juegos en uno
 
-![El menú permite elegir entre El asalto al Olimpo y Ecos del Lete](portada.png)
+![El menú permite elegir entre El asalto al Olimpo y Ecos del Olympo](portada.png)
 
-- **Selector de juego.** La portada abre El asalto al Olimpo o [Ecos del Lete](lete/README.md). Desde el título de Ecos, «Elegir juego» o Esc te devuelven a la portada.
+- **Selector de juego.** La portada abre El asalto al Olimpo o [Ecos del Olympo](lete/README.md). Desde el título de Ecos, «Elegir juego» o Esc te devuelven a la portada.
 - **Todo ilustrado.** Los recorridos, los guardianes, las nereidas, las criaturas, los minijefes, los mercaderes, los cofres, el marcador y todos los menús comparten el estilo de los duelos. Cada zona tiene su fondo.
 - **Pantalla completa.** Pulsa F, el botón de la esquina o la opción del menú. Safari en iPhone no la ofrece para páginas web: usa Compartir y «Añadir a pantalla de inicio».
 - **Controles nuevos.** Palanca flotante y botones con recarga visible en el móvil, mando con vibración, teclas configurables y pulsaciones recordadas durante unos fotogramas.
@@ -84,7 +85,7 @@ Las rutas, el daño, los tiempos de ataque y las semillas no cambian.
 
 ![Atlas ante Ares bajo el eclipse](ares.png)
 
-Los duelos contra Ares, Poseidón y Zeus adoptan el estilo de Ecos del Lete. Cada arena tiene un fondo ilustrado, y los tres titanes y los tres dioses se han redibujado con contorno de tinta, silueta propia y arma. También cambian los poderes, los proyectiles, las erupciones, los rayos y la marea de los duelos. El daño, los tiempos, los alcances y las semillas son los mismos de la V8.
+Los duelos contra Ares, Poseidón y Zeus adoptan el estilo de Ecos del Olympo. Cada arena tiene un fondo ilustrado, y los tres titanes y los tres dioses se han redibujado con contorno de tinta, silueta propia y arma. También cambian los poderes, los proyectiles, las erupciones, los rayos y la marea de los duelos. El daño, los tiempos, los alcances y las semillas son los mismos de la V8.
 
 El juego se dibuja a 1920 × 1080 y reduce la resolución si el dispositivo no mantiene el ritmo.
 
@@ -219,4 +220,4 @@ El dibujo en Canvas 2D usa capas de fondo precalculadas y figuras articuladas. L
 
 ## Pruebas opcionales
 
-Con Python, Playwright y Chromium instalados, ejecuta `python tests/check.py` y `python tests/controles.py`. La segunda recorre los menús con teclado, dedo y un mando simulado, y entra y sale de Ecos del Lete. Se dibujan los nueve duelos posibles y se verifica que el arte no altera el combate. Se comprueban en Chromium los cruces de ambos niveles con la velocidad de Atlas, las semillas, los controles táctiles, los desvíos, las compras, las maldiciones, las mareas y las transiciones de campaña y práctica. La prueba de conectividad evalúa saltos sin enemigos.
+Con Python, Playwright y Chromium instalados, ejecuta `python tests/check.py` y `python tests/controles.py`. La segunda recorre los menús con teclado, dedo y un mando simulado, y entra y sale de Ecos del Olympo. Se dibujan los nueve duelos posibles y se verifica que el arte no altera el combate. Se comprueban en Chromium los cruces de ambos niveles con la velocidad de Atlas, las semillas, los controles táctiles, los desvíos, las compras, las maldiciones, las mareas y las transiciones de campaña y práctica. La prueba de conectividad evalúa saltos sin enemigos.

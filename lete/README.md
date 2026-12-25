@@ -1,10 +1,14 @@
-# Titanomaquia · Ecos del Lete
+# Titanomaquia · Ecos del Olympo
 
-**[Descargar el capítulo jugable](https://github.com/JUANE94/Tatino/raw/refs/heads/main/lete/Ecos-del-Lete.zip)**
+**[Jugar en el navegador](https://juane94.github.io/Tatino/jugar/lete/)** · **[Descargar el capítulo jugable](https://github.com/JUANE94/Tatino/raw/refs/heads/main/lete/Ecos-del-Olympo.zip)**
 
 ![Lía ante el Atrio del Lete](portada.jpg)
 
 Mi madre recogía las últimas palabras de los muertos. Cuando el río se llevó su voz, encontré un hilo rojo entre sus labios. Al otro extremo, bajo las raíces del Olimpo, una campana pronunció mi nombre.
+
+## V5 · Nuevo nombre y nueva imagen
+
+El juego se llamaba Ecos del Lete. Estrena plataformas de roca, llamas animadas, luz en los bordes de cada personaje y un velo que ondea con el movimiento de Lía. Los enemigos salen despedidos al caer, cada guardián llena la arena de burbujas, pétalos o brasas y los golpes fuertes acercan la cámara. Los controles, el daño y los recorridos no cambian.
 
 ## V4 · Ascenso
 
@@ -66,7 +70,7 @@ En cada ruta hay tres ecos opcionales que recargan el Filo y recuperan vida. Lle
 
 ## Campaña
 
-Descomprime el ZIP y abre `Ecos-del-Lete.html` en un navegador moderno. El archivo contiene todos los gráficos y el sonido funciona sin conexión. Si tienes el repositorio completo puedes abrir `lete/index.html`. También puedes elegirlo en la portada de Titanomaquia, en la raíz del repositorio. Conserva `mandos.js` en la carpeta superior.
+Descomprime el ZIP y abre `Ecos-del-Olympo.html` en un navegador moderno. El archivo contiene todos los gráficos y el sonido funciona sin conexión. Si tienes el repositorio completo puedes abrir `lete/index.html`. También puedes elegirlo en la portada de Titanomaquia, en la raíz del repositorio. Conserva `mandos.js` en la carpeta superior.
 
 Pulsa **Intro** para jugar a la campaña. Esta aventura independiente tiene tres escenarios, tres recuerdos opcionales y dos finales. Las campanas y los recuerdos se conservan al morir. Cerrar la página o volver al título termina la partida.
 
@@ -91,7 +95,7 @@ Ve al jardín del este. Cuando oigas la primera campana, vuelve al oeste. Para l
 
 [![Lía frente a Ceto, Morfeo y Helios](los-tres-dones.jpg)](https://github.com/JUANE94/Tatino/raw/refs/heads/main/lete/trailer-extendido.mp4)
 
-[Tráiler extendido · 57 segundos](https://github.com/JUANE94/Tatino/raw/refs/heads/main/lete/trailer-extendido.mp4) · [Tráiler original · 36 segundos](https://github.com/JUANE94/Tatino/raw/refs/heads/main/lete/trailer-conceptual.mp4)
+[Tráiler de los dos juegos · 32 segundos](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/trailer-horizontal.mp4) · Con el nombre anterior: [Tráiler extendido · 57 segundos](https://github.com/JUANE94/Tatino/raw/refs/heads/main/lete/trailer-extendido.mp4) · [Tráiler original · 36 segundos](https://github.com/JUANE94/Tatino/raw/refs/heads/main/lete/trailer-conceptual.mp4)
 
 La versión extendida sigue a Lía entre los tres duelos.
 

@@ -350,7 +350,7 @@ function wound(e, n, x, y) {
   trial.comboTime = 102
   trial.record = max(trial.record, trial.combo)
   p.energy = min(100, p.energy + 12)
-  burst(x, y, n >= 3 ? gold : ice, 10 + n * 2)
+  vida.hit(x, y, n, !e.hp, n >= 3 ? gold : ice, p.dir)
   note(210 + n * 28, 0.18, 0.18, 'triangle', 0, 56)
   if (e !== boss && !e.fly) {
     e.x += p.dir * 26
@@ -358,7 +358,6 @@ function wound(e, n, x, y) {
     e.cool = 22
   }
   if (!e.hp) {
-    burst(x, y, zone().hue, 38, 10)
     ring(x, y, gold, 170)
     trial.defeated++
     if (e === boss) {
@@ -800,15 +799,11 @@ function trialActors() {
   if (!b) return
   const rage = b.hp < b.max * 0.5
   const a = b.stage
-  if (b.hit > 0) {
-    const [x, y] = hitZone(b)
-    glow(x, y, 204, ivory, 0.82)
-  }
   alpha(b.hp ? 1 : u(trial.win / 50))
   if (!area) {
     const open =
       a === 'beam' || a === 'charge' ? 1 : a === 'breath' || a === 'bite' ? 0.7 : 0.17 + 0.19 * sin(3 * t)
-    ceto(b.x, b.y, 0.92, open, 1, -0.068 + 0.04 * sin(t * 3))
+    vida.body(b.x - 330, b.y - 300, 760, 640, () => ceto(b.x, b.y, 0.92, open, 1, -0.068 + 0.04 * sin(t * 3)), b.hit / 36)
     if (a === 'breath' || a === 'bite') {
       rect(0, 490, b.x - 120, 100, grad(0, 471, 0, 590, '#fc2b3200', '#ff344a88'))
       line(0, 548, b.x - 120, 548, rose, 2.3)
@@ -816,11 +811,12 @@ function trialActors() {
     }
     if (a === 'beam') beam(b.x - 144, 535, -0.018, 65, jade)
   } else if (area === 1) {
-    dream(b.x, b.y, 0.64, 0.88 + 0.1 * sin(t * 4), 0.09 * cos(t * 3))
+    vida.body(b.x - 330, b.y - 270, 660, 540, () => dream(b.x, b.y, 0.64, 0.88 + 0.1 * sin(t * 4), 0.09 * cos(t * 3)), b.hit / 36)
     if (a === 'stars' || a === 'fall') {
       for (const x of b.marks) {
         rect(x - 42, 0, 84, 590, grad(0, 0, 0, 590, '#ffb4fa00', a === 'stars' ? '#ff3e5666' : '#ffb4facc'))
         line(x, 0, x, 590, a === 'stars' ? rose : ivory, a === 'stars' ? 2 : 14)
+        if (a === 'fall') for (const d of [-1, 1, 0]) vida.fire(x + d * 24, 596, 210 - abs(d) * 70, 'violeta', d * 0.07, d * 5 + 6)
         star(x, 546, 27)
       }
     }
@@ -831,6 +827,7 @@ function trialActors() {
       paint(path, null, rose, 4)
     }
   } else {
+    vida.body(b.x - 330, b.y - 370, 660, 390, () => {
     push(b.x, b.y, b.dir, 1)
     // Rotate the staff in anticipation of a rush without moving the collision plane.
     lance = a === 'aim' ? -0.33 : a === 'rush' ? 1.26 : 0.26
@@ -847,15 +844,12 @@ function trialActors() {
     }
     pop()
     warden(b)
+    }, b.hit / 36)
   }
   if (a === 'spray') {
     const [x, y] = hitZone(b)
     bloom(x, y, 117, ruby, 0.68)
     star(x, y, 18 + sin(t * 16) * 9, rose)
-  }
-  if (b.hit) {
-    const [x, y] = hitZone(b)
-    bloom(x, y, 111, ivory, 0.51)
   }
   pop()
 }
@@ -881,8 +875,9 @@ function drawCourier() {
     }
   }
   const spin = p.rope ? p.rope.theta * 0.38 * p.rope.dir : 0
+  vida.drawVeil()
   push(p.x, p.y - 50, 1, 1, spin)
-  lia(0, 50, p.dir, 1, p)
+  vida.body(-150, -130, 300, 215, () => lia(0, 50, p.dir, 1, p))
   if (p.slash) {
     const f = (17 - p.slash) / 17
     push(0, 2, p.dir, 1)

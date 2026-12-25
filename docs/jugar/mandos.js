@@ -1,4 +1,4 @@
-// Mandos compartidos por Titanomaquia y Ecos del Lete: palanca y botones táctiles,
+// Mandos compartidos por Titanomaquia y Ecos del Olympo: palanca y botones táctiles,
 // gamepad y pantalla completa. Todo llega a los juegos como pulsaciones de teclado.
 const mandos = (() => {
   const nav = document.querySelector('nav'),
