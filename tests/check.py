@@ -47,6 +47,7 @@ with sync_playwright() as pw:
     print('Daño en forma divina', page.evaluate((folder / 'divine.js').read_text(encoding='utf-8')))
     assert page.evaluate((folder / 'daily.js').read_text(encoding='utf-8'))
     assert page.evaluate((folder / 'motion.js').read_text(encoding='utf-8'))
+    assert page.evaluate((folder / 'materia.js').read_text(encoding='utf-8'))
     assert not errors, errors
     browser.close()
     print('Pruebas superadas')

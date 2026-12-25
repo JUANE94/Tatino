@@ -65,6 +65,7 @@
   <script src="mandos.js"></script>
   <script src="movimiento.js"></script>
   <script src="arena.js"></script>
+  <script src="materia.js"></script>
   <script src="luz.js"></script>
   <script src="piezas.js"></script>
   <script src="reino.js"></script>
@@ -1996,6 +1997,8 @@
         f = chamber?.champion.color ?? cast[level + 3][1]
       c.save()
       if (shake) c.translate(sin(tick * 4) * shake * 0.63, cos(tick * 5) * shake * 0.5)
+      const left = route ? route.camera : Math.max(0, Math.min(480 * zoom - 480, center * zoom - 240))
+      efectos.lens(left)
       if (chamber) reino.chamberSky()
       else if (route) reino.journey()
       else arena.sky()
@@ -2006,7 +2009,6 @@
           line(u, v, u - 2, v + 7, '#a4f6ff50', 0.6)
         }
       }
-      const left = route ? route.camera : Math.max(0, Math.min(480 * zoom - 480, center * zoom - 240))
       c.save()
       c.translate(-left, 223 * (1 - zoom))
       c.scale(zoom, zoom)
@@ -2026,6 +2028,7 @@
         reino.items()
       }
       if (!route && b.lunge) arena.lunge(b)
+      materia.matter()
       if (spell) arena.magic(false)
       if (route) reino.enemies()
       if (typhon) divino.front(b)
@@ -2041,7 +2044,8 @@
         [id, h, 1, a],
       ]) {
         if ((route || typhon) && o === b) continue
-        disc(o.x, route ? o.y : 223, 17, 2, '#0907149a')
+        materia.shadow(o, 17)
+        materia.pool(o.x, o.y, color, 70, 0.34)
         glow(o.x, o.y - 23, 36, color, 0.33)
         c.save()
         if (!o.hp) {
@@ -2071,9 +2075,11 @@
       }
       for (const p of dust)
         if (p.y < 224) line(p.x, p.y, p.x - p.vx * 1.6, p.y - p.vy * 1.5, p.color, Math.min(1.35, p.t / 6))
+      materia.lights()
       efectos.world()
       c.restore()
       c.restore()
+      materia.mirror(left)
       arena.foreground(route ? arena.zone(route.camera + 240) : undefined)
       luz.bloom()
       efectos.screen()

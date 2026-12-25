@@ -7,6 +7,8 @@ const efectos = (() => {
 
   // The game advances 60 times per second. The picture is drawn between two steps, so it
   // moves evenly on 60, 90, 120 and 144 Hz screens.
+  let push = 0, // a blow brings the camera closer for a moment
+    near = 0 // and the last one of a duel stays close
   const was = new Map()
   let view = null,
     lead = 0
@@ -102,7 +104,16 @@ const efectos = (() => {
       lead = 0
     }
     watchPlace()
+    push *= 0.9
+    if (divine && divine.t === 1) {
+      push = 0.08
+      materia.sparks(hero.x, hero.y - 22, 40, cast[id][1], 0, 1.4)
+      materia.puff(hero.x, hero.y, 6, 0, 26)
+    }
+    const falling = !route && endTime && !boss.hp ? 1 : 0
+    near += (falling * 0.14 - near) * 0.09
     animar.step()
+    materia.watch()
     divino.track()
     if (divine && divine.t < 3 && card?.divine !== run.forms)
       card = { t: 0, over: 'Forma divina', name: forms[id].name, color: cast[id][1], long: false, divine: run.forms }
@@ -123,8 +134,12 @@ const efectos = (() => {
       if (d > 0) continue
       if (mine) {
         pain = 26
+        materia.sparks(o.x, o.y - 20, 14, '#ff5a6e', 0, 0.9)
         rings.push({ x: o.x, y: o.y - 20, t: 0, end: 14, r: 30, color: '#ff5a6e' })
       } else {
+        push = min(0.075, push + (o.hp ? min(0.022, -d * 0.0006) : 0.055))
+        materia.strike(o.x, o.y - 24, -d, !o.hp, o.hp ? cast[id][1] : gold, hero.dir)
+        if (!o.hp) materia.souls(o.x, o.y - 22, route ? 7 : 16, cast[id][1])
         rings.push({ x: o.x, y: o.y - 24, t: 0, end: o.hp ? 13 : 26, r: o.hp ? 26 + min(22, -d * 0.5) : 74, color: o.hp ? cast[id][1] : gold })
 
         musica.hit(-d, !o.hp)
@@ -153,6 +168,17 @@ const efectos = (() => {
       c.translate(-o.x, -o.y)
       arena.fighter(n, o, r)
     })
+  }
+  function lens(left) {
+    const k = push + near
+    if (mode !== 'play' || k < 0.001) return
+    const z = route ? 1 : zoom,
+      o = near > 0.01 ? { x: (hero.x + boss.x) / 2, y: 170 } : hero,
+      x = o.x * z - left,
+      y = 223 * (1 - z) + (o.y - 20) * z
+    c.translate(x, y)
+    c.scale(1 + k, 1 + k)
+    c.translate(-x, -y)
   }
   // Drawn in world coordinates, over the fighters.
   function world() {
@@ -248,5 +274,5 @@ const efectos = (() => {
   }
   // The fight waits for the curtain, and its last blow is shown at a slower pace.
   const pace = () => (mode === 'play' && kind && sweep > 0.35 ? 0 : mode === 'play' && endTime > 12 && !route && !(hero.hp && boss.hp) ? 0.38 : 1)
-  return { before, between, after, fighter, world, screen, screens, curtain, pace }
+  return { lens, before, between, after, fighter, world, screen, screens, curtain, pace }
 })()

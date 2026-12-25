@@ -2,7 +2,7 @@
 
 **Tres dioses. Una sola vida.** Elige a Atlas, Cronos o Prometeo y enfréntate a Ares, Poseidón y Zeus. Cada intento cambia el recorrido. ¿Aceptarías una maldición para golpear más fuerte?
 
-**[Descargar la V15 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v15.zip)** · Incluye Ecos del Lete
+**[Descargar la V16 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v16.zip)** · Incluye Ecos del Lete
 
 Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en la portada. Puedes jugar sin conexión.
 
@@ -15,6 +15,15 @@ El portal y las victorias no te curan automáticamente. Las franjas rojas antici
 Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni conexión. Conserva los archivos `.js` y las carpetas `arte`, `musica` y `lete` junto a `index.html`, o ejecuta `python3 build.py` para reunir los dos juegos en un único `Titanomaquia.html`.
 
 La web del juego está en `docs/`. Tras cambiar el juego o el tráiler, ejecuta `python3 web.py` para actualizar la copia que sirve GitHub Pages.
+
+## V16 · Piedra, fuego y polvo
+
+- **Escenarios esculpidos:** plataformas de roca, sillares, columnas, hiedra y cofres con relieve y luz propia en cada reino.
+- **Fuego y humo animados:** llamas, antorchas, proyectiles, Fénix y Llama Viva usan 16 fotogramas dibujados.
+- **Todo reacciona:** polvo al correr y aterrizar, cascotes que rebotan, brasas, salpicaduras y almas que vuelan hacia el titán.
+- **Cámara y luz:** los golpes fuertes acercan la imagen, la sombra se queda en el suelo al saltar y el agua y la lava reflejan la escena.
+
+Las texturas se generan con `python3 herramientas/texturas.py` (necesita numpy, scipy y Pillow). Los efectos solo dibujan: daño, tiempos y semillas no cambian.
 
 ## V15 · Desafío del día
 

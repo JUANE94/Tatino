@@ -8,6 +8,7 @@ const reino = (() => {
 
   // Scenery: a painted backdrop, a silhouette layer and the river below the bridges.
   function column(x, top, w, r, broken) {
+    if (materia.usable('piedra')) return materia.column(x, top, w, r, broken)
     const h = 240 - top
     at(x, top, 1, 1, 0, () => {
       const body = new Path2D(
@@ -64,7 +65,7 @@ const reino = (() => {
             )
           }
         }
-        if (kind === 'ruin' && i % 2 === 0) {
+        if (kind === 'ruin' && i % 2 === 0 && !(materia.usable('piedra') && materia.arch(x, r))) {
           const span = new Path2D(`M${x - 30} 66Q${x + 30} 12 ${x + 92} 66L${x + 92} 46Q${x + 30} -8 ${x - 30} 46Z`)
           ink2(span, r.stone[2], ink, 1.4)
           ink2(new Path2D(`M${x - 30} 46Q${x + 30} -8 ${x + 92} 46`), null, r.hue + '66', 0.9)
@@ -192,6 +193,7 @@ const reino = (() => {
   function flame(x, y, h) {
     const w = 4 * sin(tick * 0.21 + x)
     glow(x, y - h * 0.5, h * 1.7, '#ff7a2c', 0.55)
+    if (materia.fire(x, y, h * 1.9)) return
     ink2(new Path2D(`M${x - h * 0.34} ${y}Q${x - h * 0.6} ${y - h * 0.5} ${x + w} ${y - h * 1.25}Q${x + h * 0.6} ${y - h * 0.5} ${x + h * 0.34} ${y}Z`), '#f04b2c', ink, 3)
     ink2(new Path2D(`M${x - h * 0.18} ${y}Q${x - h * 0.3} ${y - h * 0.4} ${x + w * 0.6} ${y - h * 0.8}Q${x + h * 0.3} ${y - h * 0.4} ${x + h * 0.18} ${y}Z`), '#ffe08a')
   }
@@ -214,6 +216,10 @@ const reino = (() => {
   function chest(x, y, open, secret) {
     const color = secret ? '#86ffeb' : gold
     if (!open) glow(x, y - 9, 30, color, 0.6)
+    if (materia.chest(x, y, open, secret)) {
+      if (!open) star(x, y - 38 + 2 * sin(tick * 0.08), 5.5, color)
+      return
+    }
     at(x, y, U, U, 0, () => {
       art('M-34 -28H34L31 0H-31Z', open ? '#4a2334' : '#a83a35', ink, 4)
       if (open) {
@@ -410,7 +416,7 @@ const reino = (() => {
     heights = { shade: 52, wing: 50, guard: 60, crab: 44, jelly: 46, nereid: 62 }
   function creature(e) {
     const m = animar.of(e, animar.guise(e))
-    disc(e.x, e.y, 15, 2.2, '#05030daa')
+    materia.shadow(e, 15)
     const paint = () =>
       at(e.x, e.y, animar.side(m) * U, U, 0, () => {
         c.rotate(m.kick * 1.8)

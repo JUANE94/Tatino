@@ -23,6 +23,7 @@ const divino = (() => {
   const size = () => (id === 0 ? 1 + 0.62 * power() : 1 + 0.1 * power())
   function tongue(x, y, h, w, tone, core) {
     const s = 4 * sin(tick * 0.22 + x)
+    if (materia.fire(x, y + 1, h * 1.15, 'cian', 0, w + abs(h))) return
     ink2(new Path2D(`M${x - w} ${y}Q${x - w * 1.5} ${y - h * 0.45} ${x + s} ${y - h}Q${x + w * 0.4} ${y - h * 0.55} ${x + w * 1.2} ${y - h * 0.5}Q${x + w * 1.3} ${y - h * 0.2} ${x + w} ${y}Z`), tone)
     ink2(new Path2D(`M${x - w * 0.5} ${y}Q${x - w * 0.8} ${y - h * 0.3} ${x + s * 0.6} ${y - h * 0.62}Q${x + w * 0.8} ${y - h * 0.25} ${x + w * 0.5} ${y}Z`), core)
   }
@@ -63,7 +64,7 @@ const divino = (() => {
           const t = (step + i / 7) % 1,
             x = h.x + sin(i * 2.4) * 38
           c.globalAlpha = k * sin(t * PI)
-          at(x, h.y - 6 - t * 62, 0.5 + seed(i) * 0.5, 0.5 + seed(i) * 0.5, tick * 0.02 + i, () => art('M-7 2L-3 -6L5 -5L8 2L1 7Z', '#8a5647', ink, 2))
+          at(x, h.y - 6 - t * 62, 0.5 + seed(i) * 0.5, 0.5 + seed(i) * 0.5, tick * 0.02 + i, () => materia.rock(i, 0, 0, 20, i, '#2a1016', '#e09a68') || art('M-7 2L-3 -6L5 -5L8 2L1 7Z', '#8a5647', ink, 2))
         }
         c.globalAlpha = k
         disc(h.x, h.y, 34, 4, null, '#ffb469', 1.4)
@@ -288,6 +289,7 @@ const divino = (() => {
     const y = m.t > 0 ? mix(214, -30, m.t / 9) : 214
     glow(m.x, y, 34, '#ff7a3c', 0.5)
     at(m.x, y, 1.25, 1.25, m.x + m.t * 0.1, () => {
+      if (materia.rock(Math.floor(m.x), 0, 0, 34, 0, '#2a0f1c', '#d99a8a')) return
       art('M-12 4L-9 -9L3 -13L12 -5L11 7L0 12Z', '#7a4a58', ink, 2.4)
       art('M-8 -7L3 -11L4 -3L-5 2Z', '#c08a86')
       art('M2 10L4 0L10 -3', null, '#ffb05a', 1.4)

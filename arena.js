@@ -176,6 +176,7 @@ const arena = (() => {
   function carve(w, ground) {
     const { stone, hue, leaf } = realm()
     c.translate(32, 42)
+    if (materia.usable('piedra')) return materia.wall(w, ground, realm())
     c.fillStyle = fade(0, 0, 0, 96, stone[1], ink)
     c.fillRect(6, 5, w - 12, ground ? 114 : 36)
     const n = Math.ceil(w / 62),
@@ -671,6 +672,10 @@ const arena = (() => {
     at(s.x, s.y, 1, 1, Math.atan2(s.vy, s.vx), () => {
       const w = 2 * sin(tick * 0.4)
       glow(0, 0, 24, color, 0.75)
+      if (materia.fire(5, 0, 34, cold ? 'cian' : 'fuego', -PI / 2, 0, 1.25)) {
+        glow(0, 0, 9, '#ffffff', 0.9)
+        return star(0, 0, 6)
+      }
       ink2(new Path2D(`M8 0Q7 -8 -2 -8Q-12 -7 ${-27 + w} -8Q-17 -3 ${-32 - w} 0Q-17 3 ${-25 + w} 7Q-10 7 -2 8Q7 8 8 0Z`), color, ink, 1.4)
       ink2(new Path2D(`M6 0Q5 -5 -2 -5Q-10 -3 ${-17 + w} 0Q-10 4 -2 5Q5 5 6 0Z`), pale)
       star(0, 0, 5)
@@ -702,6 +707,14 @@ const arena = (() => {
         return
       }
       glow(0, -26, 58, '#ff5a2c', 0.8)
+      if (materia.usable('fuego')) {
+        const k = min(1, 0.55 - m.t * 0.16)
+        for (const i of [-2, 2, -1, 1, 0]) materia.fire(i * 7.5, 2, (74 - abs(i) * 17) * k, 'fuego', i * 0.05, i * 5 + 10)
+        c.globalCompositeOperation = 'lighter'
+        at(0, 0, 1, 0.3, 0, () => glow(0, 0, 46, '#ff8a3c', 0.7))
+        c.globalCompositeOperation = 'source-over'
+        return
+      }
       for (let i of [-2, 2, -1, 1, 0]) {
         const h = 62 - abs(i) * 13 + 6 * sin(tick * 0.5 + i * 2),
           s = 3 * sin(tick * 0.35 + i),
@@ -820,6 +833,12 @@ const arena = (() => {
   function phoenix(x, y, dir, age, scale) {
     at(x, y, dir * scale * 0.5, scale * 0.5, 0, () => {
       const flap = sin(age * 0.27)
+      if (materia.usable('fuego')) {
+        glow(0, 0, 130, '#38ffec', 0.6)
+        // Fire streams from the tail and from the edge of the wings; the bird is drawn over it.
+        for (const [n, d, h] of [[0, -0.3, 120], [1, 0.26, 112], [2, 0, 150]]) materia.fire(-60, 2, h, 'cian', -PI / 2 + d * (1 + 0.3 * flap), n * 5, 0.7)
+        for (let n = 0; n < 4; n++) materia.fire(-16 - n * 13, -14 - (30 + n * 15) * (0.55 + 0.55 * flap), 58 - n * 5, 'cian', -0.9 - n * 0.12, n * 3, 0.9)
+      }
       glow(0, 0, 110, '#38ffec', 0.75)
       art('M-10 0Q-54 -16 -104 -10Q-78 0 -112 14Q-66 14 -10 10Z', '#1fb3ae', ink, 4)
       art('M-10 3Q-50 -4 -84 -3Q-50 6 -10 8Z', '#c8fff3')
@@ -841,6 +860,7 @@ const arena = (() => {
       for (const j of [-3, 3, -2, 2, -1, 1, 0]) {
         const h = (105 - abs(j) * 21 + sin(j * 8) * 7) * rise
         if (h < 1) continue
+        if (materia.spire(j * 12, h, j)) continue
         at(j * 12, 0, 1, 1, j * 0.09, () => {
           ink2(new Path2D(`M-11 0L-9 ${-h * 0.62}L-2 ${-h}L7 ${-h * 0.7}L11 0Z`), '#7a3b35', ink, 1.8)
           ink2(new Path2D(`M-10 0L-8 ${-h * 0.6}L-2 ${-h}L-1 ${-h * 0.4}L-4 0Z`), '#c8743c')
@@ -876,7 +896,7 @@ const arena = (() => {
           disc(0, 0, 30, 30, '#ff9a4a1c', '#ffb469', 1.4)
           for (let j = 0; j < 6; j++) {
             c.rotate(tau / 6)
-            art('M-4 -34L3 -36L6 -29L0 -25L-6 -28Z', '#8a5647', ink, 1.2)
+            if (!materia.rock(j, 0, -30, 13 + (j % 3) * 3, j + t * 0.06, '#2a1016', '#e09a68')) art('M-4 -34L3 -36L6 -29L0 -25L-6 -28Z', '#8a5647', ink, 1.2)
           }
         })
       if (id === 2 && t >= 54) {
