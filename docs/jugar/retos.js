@@ -90,7 +90,11 @@ const retos = (() => {
     c.save()
     c.globalAlpha = Math.max(0, k)
     // On the final screens it goes under the buttons, away from the figures.
-    c.translate(0, (mode === 'win' || mode === 'lost' ? 170 : 0) - 10 * (1 - k))
+    // While playing it stays small, under the right counter.
+    if (mode === 'play') {
+      c.translate(222 + 12 * (1 - k), 3)
+      c.scale(0.7, 0.7)
+    } else c.translate(0, (mode === 'win' || mode === 'lost' ? 170 : 0) - 10 * (1 - k))
     panel(120, 66, 240, 32, true, gold, 7)
     star(136, 82, 11, gold)
     say(t.title, 248, 80, 9.6, ivory, 200)

@@ -257,7 +257,7 @@ function room(i, x) {
     foe(2350, 590)
   }
   if (i === 2 && !cleared)
-    boss = { x: 990, y: 590, dir: -1, hp: 20, hit: 0, stage: 'rest', t: 100, turn: 0, marks: [] }
+    boss = { x: 990, y: 590, dir: -1, hp: 20, max: 20, hit: 0, stage: 'rest', t: 100, turn: 0, marks: [] }
   keys = {}
   guia.clear()
   scene = 'play'
@@ -553,7 +553,24 @@ function monsterStep(e) {
     if (abs(p.x - e.x) < 43 && abs(dy) < 52) damage(e.x, false, !e.wind)
   }
 }
+// At half health a guardian is unleashed: a roar that harms no one, then a new attack.
+function rouse(b) {
+  if (!b.roused && b.stage === 'rest' && b.hp <= b.max / 2) {
+    b.roused = true
+    b.awe = 66
+    shots = []
+    shake = 14
+    freeze = 5
+    note(92, 1.3, 0.34, 'triangle', 0, 40)
+    note(370, 0.9, 0.12, 'triangle', 0.1, 92)
+  }
+  if (!b.awe) return false
+  if (b.hit) b.hit--
+  b.awe--
+  return true
+}
 function bossStep(b) {
+  if (rouse(b)) return
   if (b.hit) b.hit--
   b.t--
   const fast = b.hp <= 10
@@ -587,7 +604,14 @@ function bossStep(b) {
     for (const x of b.marks) burst(x, 580, gold)
   } else if (b.stage === 'fall') {
     if (b.marks.some((x) => abs(x - p.x) < 36)) damage(p.x)
-    if (!b.t) {
+    if (!b.t && b.roused && !b.again) {
+      // Unleashed, he judges twice: the second time falls where the first did not.
+      b.again = true
+      b.stage = 'stars'
+      b.t = 44
+      b.marks = b.marks.map((x) => (x + 108) % 1280)
+    } else if (!b.t) {
+      b.again = false
       b.stage = 'rest'
       b.t = fast ? 42 : 66
     }
@@ -645,6 +669,7 @@ function update() {
   dust = dust.filter((a) => a.t > 0)
   shades = shades.filter((a) => --a.t > 0)
   vida.step()
+  furia.step()
   cam += (clamp(p.x - 640 + p.dir * (trial ? 134 : 80), 0, zone().w - 1280) - cam) * 0.083
 }
 // Ink, gilding and silhouettes
@@ -1042,27 +1067,16 @@ function monster(e) {
   }
   pop()
 }
+// Marks on the ground, drawn outside the figure so that none of them is cut off.
+function judgement(b) {
+  if (b.stage === 'aim') furia.lane(b.x, clamp(b.x + b.dir * 992, 0, 1280), 486, 590, b.t, 62)
+  if (b.stage !== 'stars' && b.stage !== 'fall') return
+  for (const x of b.marks) b.stage === 'stars' ? furia.column(x, 36, b.t, 62) : furia.sunbeam(x)
+}
 function warden(b) {
   const aim = b.stage === 'aim',
     rush = b.stage === 'rush',
     strike = b.stage === 'fall'
-  if (aim) {
-    const to = b.x + b.dir * 992
-    rect(b.x, 486, to - b.x, 104, grad(0, 486, 0, 590, '#ff453300', '#e5344180'))
-    line(b.x, 583, to, 583, rose, 3)
-  }
-  if (strike || b.stage === 'stars')
-    for (const x of b.marks) {
-      rect(
-        x - 35,
-        0,
-        70,
-        590,
-        grad(0, 0, 0, 590, '#fdb44f00', strike ? '#fff9c1' : '#fb352340', strike ? '#fff9c1' : '#ff282794'),
-      )
-      line(x, 0, x, 590, strike ? ivory : rose, strike ? 15 : 2)
-      star(x, 545, 26, ivory)
-    }
   push(b.x, b.y, b.dir, 1)
   oval(0, 0, 73, 10, '#000418ac')
   push(0, -114 + sin(time * 0.053) * 6, 1, 1, rush ? 0.54 : aim ? 0.23 : 0)
@@ -1212,6 +1226,7 @@ function world() {
   vida.lens()
   atmosphere()
   if (trial) trialBackdrop()
+  furia.sky()
   push(-cam, -viewY)
   if (trial) trialTerrain()
   else {
@@ -1247,7 +1262,9 @@ function world() {
     if (abs(e.y - viewY - 360) < 550 && abs(e.x - cam - 640) < 760)
       vida.body(e.x - 90, e.y - 122, 180, 132, () => monster(e), e.hit / 14, 0.4)
   if (trial) trialActors()
-  else if (boss) vida.body(boss.x - 190, boss.y - 330, 380, 340, () => warden(boss), boss.hit / 32)
+  else if (boss) furia.aura(boss)
+  if (!trial && boss) judgement(boss)
+  if (!trial && boss) vida.body(boss.x - 190, boss.y - 330, 380, 340, () => warden(boss), boss.hit / 32)
   for (const a of shades) {
     push()
     c.globalAlpha = a.t * 0.031
@@ -1270,6 +1287,7 @@ function world() {
   }
   guia.world()
   vida.lights()
+  furia.roar(boss)
   pop()
   foreground()
   vida.shine()
@@ -1279,6 +1297,7 @@ function world() {
     else {
       trial ? trialHud() : hud()
       explorationHud()
+      furia.title()
     }
   }
   if (scene === 'map') atlas()

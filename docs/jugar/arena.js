@@ -791,6 +791,7 @@ const arena = (() => {
     })
   }
   function shot(s) {
+    if (s.wave) return furia.wave(s)
     const cold = chamber ? chamber.champion === champions[0] : level && level < 3,
       color = cold ? '#53daff' : '#ff5a3c',
       pale = cold ? '#dcfdff' : '#ffe3a8'
@@ -821,16 +822,8 @@ const arena = (() => {
   }
   function flames(m) {
     at(m.x, m.y, 1, 1, 0, () => {
+      if (m.t > 0) return furia.ground(m, m.water)
       if (m.water) return whirl(m)
-      if (m.t > 0) {
-        const w = 21 * max(0, 1 - m.t / 36)
-        c.fillStyle = fade(0, -55, 0, 0, '#ff401000', '#ff352599')
-        c.fillRect(-21, -55, 42, 55)
-        line(-21, -1, 21, -1, '#7a2438', 2)
-        line(-w, -1, w, -1, gold, 2)
-        star(0, -44, 13, ivory)
-        return
-      }
       glow(0, -26, 58, '#ff5a2c', 0.8)
       if (materia.usable('fuego')) {
         const k = min(1, 0.55 - m.t * 0.16)
@@ -850,31 +843,23 @@ const arena = (() => {
     })
   }
   function whirl(m) {
-    if (m.t > 0) {
-      const w = (21 * m.t) / 35
-      c.fillStyle = fade(0, -55, 0, 0, '#09cfff00', '#55faff88')
-      c.fillRect(-21, -55, 42, 55)
-      disc(0, -1, 21, 4, '#1b7fc4aa', '#c9fffa', 1)
-      disc(0, -1, w, w * 0.18, null, ivory, 1.4)
-      star(0, -20, 11)
-      return
-    }
+    const k = min(1, 0.6 - m.t * 0.14)
     glow(0, -26, 54, '#28e4d7', 0.75)
-    for (let i = 0; i < 6; i++) {
-      const y = -i * 10,
-        w = 9 + i * 2.6,
-        s = sin(frame * 0.4 + i) * 4
-      ink2(new Path2D(`M${s - w} ${y}Q${s} ${y + 9} ${s + w} ${y - 2}Q${s + 4} ${y - 12} ${s - w} ${y}Z`), i % 2 ? '#e2fffb' : '#38cfe2', ink, 1.3)
+    for (const i of [-1, 1, 0])
+      if (!materia.fire(i * 7, 3, (84 - abs(i) * 24) * k, 'cian', i * 0.06, i * 5 + 9, 1.1)) ink2(new Path2D(`M${i * 7 - 7} 0Q${i * 7} -${60 * k} ${i * 7 + 7} 0Z`), '#38cfe2', ink, 1.3)
+    c.save()
+    c.globalCompositeOperation = 'lighter'
+    // Rings of foam climb the column.
+    for (let i = 0; i < 4; i++) {
+      const u = (tick * 0.045 + i / 4) % 1
+      c.globalAlpha = 0.8 * (1 - u)
+      disc(2 * sin(tick * 0.3 + i * 2), -58 * u * k, 12 + 6 * u, 3 + u, null, '#e9ffff', 1.2)
     }
+    c.restore()
+    disc(0, -1, 20, 4, '#d5ffff66', '#e9ffff', 1)
   }
   function bolt(m) {
-    if (m.t > 0) {
-      c.fillStyle = fade(0, 0, 0, 223, '#ff2d4a10', '#ff3b4aa0')
-      c.fillRect(m.x - 16, -40, 32, 263)
-      for (const d of [-16, 16]) line(m.x + d, -40, m.x + d, 223, '#ff9a6b', 0.8)
-      star(m.x, 208 - m.t * 0.5, 13, gold)
-      return
-    }
+    if (m.t > 0) return furia.column(m)
     const beat = floor(frame / 3),
       spine = [],
       fork = (x, y, u, v, w, n) => {

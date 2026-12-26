@@ -536,7 +536,7 @@ const pantallas = (() => {
       else if (boss.act === 'breath' && boss.t < 100) tag('Sube a una plataforma', 240, 42, '#ffb08a')
     }
     if (chamber && boss.wind) tag(chamber.champion.hint, 240, 42)
-    if (!route && boss.rage) text('FURIA', 440, 37, 9, '#ff9d6a', { track: 1 })
+    if (!route && boss.rage) text('FURIA', 412, 37, 9, '#ff9d6a', { track: 1 })
     power()
     divineReady()
     if (route) journeyHud()

@@ -625,7 +625,7 @@ const vida = (() => {
         embers(x, 560, 8, [jade, violet, sun][area])
       }
     // Light gathers before a volley.
-    if ((a === 'spray' || a === 'breath' || a === 'stars' || a === 'aim') && time % 2 === 0 && trial) {
+    if ((a === 'spray' || a === 'ring' || a === 'breath' || a === 'stars' || a === 'aim') && time % 2 === 0 && trial) {
       const q = chance(0, tau),
         [x, y] = hitZone(b)
       add('chispa', x + cos(q) * 120, y + sin(q) * 120, -cos(q) * 9, -sin(q) * 9, 13, 2.4, [jade, violet, sun][area])

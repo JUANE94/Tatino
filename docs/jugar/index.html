@@ -80,6 +80,7 @@
   <script src="diario.js"></script>
   <script src="retos.js"></script>
   <script src="guia.js"></script>
+  <script src="furia.js"></script>
   <script src="efectos.js"></script>
   <script>
     const canvas = document.querySelector('canvas'),
@@ -1127,6 +1128,20 @@
     function eruption(x, y, time) {
       marks.push({ x, y, t: time, flame: true })
     }
+    // The great attack of each unleashed god. It always leaves a way out.
+    function unleash(b) {
+      b.focus = 96
+      sound(150, 0.8, 0.2, 'triangle', 300)
+      if (level === 0) for (const d of [-1, 1]) shots.push({ x: b.x + d * 14, y: 212, vx: d * 2.9, vy: 0, wave: true })
+      if (level === 1) {
+        const gap = Math.max(60, Math.min(420, hero.x + (hero.x < 240 ? 74 : -74)))
+        for (let x = 30; x <= 450; x += 42) if (Math.abs(x - gap) > 44) marks.push({ x, y: 223, t: 66, flame: true, water: true })
+      }
+      if (level === 2) {
+        const from = hero.x < 240 ? 1 : -1
+        for (let i = 0; i < 9; i++) marks.push({ x: 240 + from * (220 - i * 55), t: 48 + i * 9 })
+      }
+    }
     function tickMarks() {
       for (const m of marks) {
         if (--m.t > 0) continue
@@ -1367,6 +1382,7 @@
           sound(1220, 0.38, 0.15, 'sine', 300)
         }
       } else if (hero.eclipse && !soft) amount += 24
+      if (b.awe) amount = Math.ceil(amount / 3) // the roar shields the god
       b.hp = Math.max(0, b.hp - amount)
       if (!soft) b.inv = 8
       burst(b.x, b.y - 23, cast[id][1], soft ? 7 : 21)
@@ -1527,7 +1543,7 @@
         answer: 0, // time left to strike back
         chargeHits: 0,
       })
-      let max = 190 + level * 65
+      let max = 220 + level * 70
       boss = { x: 390, y: 223, max, hp: max, inv: 0, dir: -1 }
       spell = null
       waves = []
@@ -2109,13 +2125,26 @@
         const period = 85 - level * 10
         b.charge = (frame + period - 46) % period
         if (!b.rage && b.hp <= b.max / 2) {
+          // At half health the god is unleashed: a roar that harms no one, then a wider set of attacks.
           b.rage = true
           b.rush = 0
+          b.awe = 62
+          b.lunge = null
+          shots = []
+          marks = []
+          shake = 9
+          freeze = 5
           sound(210, 0.7, 0.18, 'triangle', 64)
+          sound(74, 1.4, 0.3, 'sawtooth', 38)
         }
-        if (b.rage) {
+        if (b.focus) b.focus--
+        if (b.awe) {
+          b.awe--
+          b.charge = period - 19
+        } else if (b.rage) {
           b.rush++
-          if (b.rush % 90 === 1) {
+          if (b.rush % 270 === 1) unleash(b)
+          else if (b.rush % 90 === 1) {
             if (level === 0) {
               eruption(h.x, 223, 46)
               b.lunge = { t: 35, dir: b.x > 240 ? -1 : 1 }
@@ -2127,9 +2156,9 @@
             if (level === 2) marks.push({ x: h.x, t: 40 })
           }
         }
-        if (level === 1 && b.rage) updateTide()
+        if (level === 1 && b.rage && !b.awe) updateTide()
         b.cast = b.charge < 12
-        b.wind = b.charge >= period - 18
+        b.wind = !!b.awe || b.charge >= period - 18
         b.run = Math.abs(dx) > 34 && !b.wind && !b.cast && !b.inv
         if (b.run) b.step = (b.step || 0) + 0.17
         if (b.lunge) {
@@ -2179,7 +2208,7 @@
       }
       if (stopped || endTime) return
       if (!chamber && b.cast && b.charge === 2 && Math.abs(dx) < 47 && Math.abs(h.y - b.y) < 35) hurt()
-      if (!chamber && b.charge === 0) {
+      if (!chamber && b.charge === 0 && !b.focus) {
         sound(100, 0.27, 0.12, 'sawtooth', 45)
         if (level === 2) for (let offset of [-80, 0, 80]) marks.push({ x: h.x + offset, t: 50 })
         else
@@ -2213,6 +2242,7 @@
       if (chamber) reino.chamberSky()
       else if (route) reino.journey()
       else arena.sky()
+      furia.sky()
       if (level === 1 && !(route && hero.x > 810)) {
         for (let j = 0; j < 90; j++) {
           const u = (((j * 61 - tick * 1.6) % 510) + 510) % 510,
@@ -2271,6 +2301,7 @@
         else if (chamber && o === b) reino.champion(chamber.champion, o.x, o.y, o.dir, o)
         else {
           if (o === h) divino.aura(h, false)
+          else furia.aura(b)
           efectos.fighter(n, o, o === h ? divino.size() : r)
           if (o === h) divino.aura(h, true)
         }
@@ -2290,6 +2321,7 @@
       reliquias.world()
       if (lesson) guia.world()
       materia.lights()
+      furia.roar(b)
       efectos.world()
       c.restore()
       c.restore()

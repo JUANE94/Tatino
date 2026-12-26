@@ -46,8 +46,16 @@
   for (let i = 0; i < 50 && route; i++) update()
   check(!route && level === 1 && hero.nacre, 'Missing Poseidon')
   boss.hp = 120
-  for (let i = 0; i < 89; i++) update()
-  check(boss.rage && tideClock() >= 0, 'No tide during rage')
+  update()
+  check(boss.rage && boss.awe, 'No roar at half health')
+  for (let i = 0; i < 90 && boss.awe; i++) {
+    update()
+    if (boss.awe) check(tideClock() < 0 && !shots.length && !marks.length, 'Attack during the roar')
+  }
+  hero.hp = hero.max
+  let wait = 0
+  while (tideClock() < 0 && wait++ < 130) update()
+  check(boss.rage && wait >= 86 && wait < 130, `No tide during rage: ${wait} ${mode} ${boss.rush} ${boss.awe}`)
   draw()
   defeatBoss()
   check(mode === 'win' && run.practice, 'Practice must end at Poseidon')

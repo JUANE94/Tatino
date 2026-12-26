@@ -130,6 +130,12 @@ const efectos = (() => {
     const falling = !route && endTime && !boss.hp ? 1 : 0
     near += (falling * 0.14 - near) * 0.09
     animar.step()
+    furia.step()
+    if (boss?.awe === 61 && furia.wild()) {
+      push = 0.09
+      calm = performance.now() + 320
+      card = { t: 0, over: 'Segunda fase', name: furia.names[level], color: furia.hues[level], long: false }
+    }
     materia.watch()
     divino.track()
     if (divine && divine.t < 3 && card?.divine !== run.forms)

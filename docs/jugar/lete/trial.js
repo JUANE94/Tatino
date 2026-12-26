@@ -638,6 +638,11 @@ function fan(b, n, spread, speed) {
   }
   note(415, 0.29, 0.12, 'triangle', 0, 114)
 }
+// Unleashed, Ceto raises geysers and Morfeo opens a full circle.
+const moves = (b) =>
+  area
+    ? b.roused ? ['spray', 'stars', 'ring', 'swoop'] : ['spray', 'stars', 'swoop']
+    : b.roused ? ['breath', 'stars', 'spray', 'bite'] : ['breath', 'spray', 'bite']
 function trialBoss(b) {
   if (!b.hp || !trial.active) return
   if (area === 2) {
@@ -645,6 +650,7 @@ function trialBoss(b) {
     bossStep(b)
     return
   }
+  if (rouse(b)) return
   const rage = b.hp <= b.max / 2
   if (b.hit) b.hit--
   b.t--
@@ -652,7 +658,7 @@ function trialBoss(b) {
     b.y = (area ? 344 : 416) + 22 * sin(clock * 0.036)
     if (area) b.x = clamp(b.x + sin(clock * 0.057) * 2, 176, 1090)
     if (b.t <= 0) {
-      b.stage = (area ? ['spray', 'stars', 'swoop'] : ['breath', 'spray', 'bite'])[b.turn++ % 3]
+      b.stage = moves(b)[b.turn++ % moves(b).length]
       b.t = rage ? 43 : 58
       b.ox = b.x
       b.oy = b.y
@@ -669,6 +675,12 @@ function trialBoss(b) {
     if (b.t === 20 || b.t === 0 || (rage && b.t === 36))
       fan(b, area ? 7 : 5, area ? 0.233 : 0.28, rage ? 6 : 5)
     if (b.t <= 0) rest()
+  } else if (b.stage === 'ring') {
+    if (!b.t) {
+      fan(b, 12, PI / 6, 4)
+      shake = 6
+      rest()
+    }
   } else if (b.stage === 'breath') {
     if (!b.t) {
       b.stage = 'beam'
@@ -684,7 +696,7 @@ function trialBoss(b) {
       b.stage = 'fall'
       b.t = 18
       shake = 6
-      for (const x of b.marks) burst(x, 590, violet)
+      for (const x of b.marks) burst(x, 590, area ? violet : jade)
     }
   } else if (b.stage === 'fall') {
     if (b.marks.some((x) => abs(x - p.x) < 43)) damage(p.x)
@@ -803,21 +815,27 @@ function trialActors() {
   if (!b) return
   const rage = b.hp < b.max * 0.5
   const a = b.stage
+  furia.aura(b)
   alpha(b.hp ? 1 : u(trial.win / 50))
   if (!area) {
     const open =
       a === 'beam' || a === 'charge' ? 1 : a === 'breath' || a === 'bite' ? 0.7 : 0.17 + 0.19 * sin(3 * t)
     vida.body(b.x - 330, b.y - 300, 760, 640, () => ceto(b.x, b.y, 0.92, open, 1, -0.068 + 0.04 * sin(t * 3)), b.hit / 36)
     if (a === 'breath' || a === 'bite') {
-      rect(0, 490, b.x - 120, 100, grad(0, 471, 0, 590, '#fc2b3200', '#ff344a88'))
-      line(0, 548, b.x - 120, 548, rose, 2.3)
+      furia.lane(b.x - 120, 0, 490, 590, b.t, 58)
       star(b.x - 210, 485, 28, rose)
     }
+    if (a === 'stars' || a === 'fall')
+      for (const x of b.marks) a === 'stars' ? furia.column(x, 42, b.t, 58) : furia.geyser(x)
     if (a === 'beam') beam(b.x - 144, 535, -0.018, 65, jade)
   } else if (area === 1) {
     vida.body(b.x - 330, b.y - 270, 660, 540, () => dream(b.x, b.y, 0.64, 0.88 + 0.1 * sin(t * 4), 0.09 * cos(t * 3)), b.hit / 36)
     if (a === 'stars' || a === 'fall') {
       for (const x of b.marks) {
+        if (a === 'stars') {
+          furia.column(x, 42, b.t, 58)
+          continue
+        }
         rect(x - 42, 0, 84, 590, grad(0, 0, 0, 590, '#ffb4fa00', a === 'stars' ? '#ff3e5666' : '#ffb4facc'))
         line(x, 0, x, 590, a === 'stars' ? rose : ivory, a === 'stars' ? 2 : 14)
         if (a === 'fall') for (const d of [-1, 1, 0]) vida.fire(x + d * 24, 596, 210 - abs(d) * 70, 'violeta', d * 0.07, d * 5 + 6)
@@ -831,6 +849,7 @@ function trialActors() {
       paint(path, null, rose, 4)
     }
   } else {
+    judgement(b)
     vida.body(b.x - 330, b.y - 370, 660, 390, () => {
     push(b.x, b.y, b.dir, 1)
     // Rotate the staff in anticipation of a rush without moving the collision plane.
@@ -1002,7 +1021,9 @@ function trialHud() {
           ? 'Salta el aliento de Ceto'
           : boss.stage === 'spray'
             ? 'Devuelve la ráfaga con un corte'
-            : boss.stage === 'aim' || boss.stage === 'bite' || boss.stage === 'swoop'
+            : boss.stage === 'ring'
+              ? 'Busca un hueco entre los pétalos'
+              : boss.stage === 'aim' || boss.stage === 'bite' || boss.stage === 'swoop'
               ? 'Esquiva la carga'
               : boss.stage === 'stars'
                 ? 'Sal de las marcas'
