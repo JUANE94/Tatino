@@ -1783,6 +1783,7 @@ function frame(t) {
   while (delta >= 1000 / 60) {
     remember()
     update()
+    listen()
     pressed = {}
     delta -= 1000 / 60
   }

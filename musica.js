@@ -7,7 +7,12 @@ const musica = (() => {
     marcha: 'lete/assets/helios.mp3',
   }
   const loud = 0.32
-  let out = null,
+  const say = voces.speaker(),
+    drums = voces.drummer(),
+    gods = ['ares', 'poseidon', 'zeus', 'tifon']
+  let kit = null, // level of the percussion
+    seen = new WeakMap(), // what each creature was doing one step ago
+    out = null,
     songs = null,
     filter = null,
     hiss = null,
@@ -27,6 +32,9 @@ const musica = (() => {
     filter.type = 'lowpass'
     filter.frequency.value = 18000
     songs.connect(filter).connect(out)
+    kit = audio.createGain()
+    kit.gain.value = 0
+    kit.connect(filter)
     hiss = audio.createBuffer(1, audio.sampleRate * 0.5, audio.sampleRate)
     const data = hiss.getChannelData(0)
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
@@ -93,21 +101,52 @@ const musica = (() => {
         song.source.loop = true
         song.source.connect(song.gain)
         song.source.start()
+        song.start = audio.currentTime
       })
     }
-    const rage = mode === 'play' && !route && boss?.hp < boss?.max / 2,
-      volume = silent ? 0 : loud * (mode === 'play' ? (rage ? 1.3 : 1) : 0.75),
+    // Unleashed gods: the song holds its breath during the roar and comes back with drums.
+    const rage = mode === 'play' && !route && !lesson && boss?.hp > 0 && (boss.rage || boss.hp < boss.max / 2),
+      roar = rage && boss.awe > 0,
+      volume = silent ? 0 : loud * (mode === 'play' ? (roar ? 0.4 : rage ? 1.3 : 1) : 0.75),
       tone = mode === 'pause' || (mode === 'controls' && run) ? 520 : 18000
     if (now.media) {
       now.media.volume = volume * (tone < 1000 ? 0.4 : 1)
       if (silent && !now.media.paused) now.media.pause()
       if (!silent && now.media.paused) now.media.play().catch(() => {})
     }
+    const beat = rage && !roar && !silent ? 0.3 : 0
+    if (kit.volume !== beat) kit.gain.setTargetAtTime((kit.volume = beat), audio.currentTime, 0.08)
+    const at = now.media ? (now.media.paused ? 0 : now.media.currentTime) : now.start ? (audio.currentTime - now.start) % now.source.buffer.duration : 0
+    if (beat && at) drums.follow(audio, kit, now.name, at, boss.hp < boss.max * 0.22 ? 2 : 1)
+    else drums.quiet()
     if (songs.volume !== volume || filter.tone !== tone) {
       songs.volume = volume
       filter.tone = tone
       songs.gain.setTargetAtTime(volume, audio.currentTime, 0.12)
       filter.frequency.setTargetAtTime(tone, audio.currentTime, 0.09)
+    }
+  }
+  // Called after every step of the game: creatures and gods speak when something changes in them.
+  const nameOf = (o) => (route ? o.kind : chamber ? (chamber.champion === champions[0] ? 'hidra' : 'talos') : gods[level])
+  function listen() {
+    if (!audio || muted || audio.state !== 'running' || mode === 'pause' || mode === 'menu') return
+    connect()
+    const all = route ? route.enemies : boss ? [boss] : []
+    for (const o of all) {
+      const d = o.x - hero.x
+      if (route && Math.abs(d) > 300) continue
+      const act = o.act || '',
+        old = seen.get(o),
+        now = { hp: o.hp, wind: !!o.wind, awe: o.awe || 0, act }
+      seen.set(o, now)
+      if (!old) continue
+      const name = lesson ? 'guard' : nameOf(o),
+        how = { pan: d / 240, loud: route ? 1 - Math.abs(d) / 420 : 1, pitch: o.elite ? 0.78 : 1 }
+      if (!voces.cast[name]) continue
+      if (now.awe > old.awe || (act === 'roar' && old.act !== act)) say(audio, out, name, 'rugido', how)
+      else if (!o.hp && old.hp) say(audio, out, name, 'muerte', how)
+      else if (o.hp < old.hp) say(audio, out, name, 'dolor', { ...how, loud: how.loud * 0.8, rest: route ? 0.28 : 1.3 })
+      else if ((now.wind && !old.wind) || (act !== old.act && act && act !== 'rest')) say(audio, out, name, route ? 'aviso' : 'ataque', { ...how, loud: how.loud * (route ? 1 : 0.6) })
     }
   }
   function rest() {
@@ -135,6 +174,7 @@ const musica = (() => {
   return {
     node,
     update,
+    listen,
     rest,
     // Weapon, impact, landing and reward
     swing: (n) => noise(0.17, 0.16, 900 + n * 350, 3200 + n * 500),
