@@ -800,6 +800,7 @@ const arena = (() => {
   }
   function shot(s) {
     if (s.wave) return furia.wave(s)
+    if (s.bubble) return criaturas.bubble(s)
     const cold = chamber ? chamber.champion === champions[0] : level && level < 3,
       color = cold ? '#53daff' : '#ff5a3c',
       pale = cold ? '#dcfdff' : '#ffe3a8'

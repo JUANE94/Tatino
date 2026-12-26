@@ -22,7 +22,7 @@
     route.shrine = 0
     for (const kind of new Set(route.enemies.map((e) => e.kind))) {
       const e = route.enemies.find((q) => q.kind === kind)
-      for (let i = 0; i < 110; i++) {
+      for (let i = 0; i < 320; i++) {
         hero.x = e.x - 26
         hero.y = Math.min(223, e.y)
         hero.vy = 0

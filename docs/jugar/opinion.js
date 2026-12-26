@@ -1,7 +1,7 @@
 // Enviar opinión: prepara un texto que la persona ve entero y manda por donde quiera.
 // No envía nada por su cuenta ni guarda datos. Lo usan los dos juegos.
 const opinion = (() => {
-  const version = 'V23'
+  const version = 'V24'
   const questions = [
     ['¿Se entiende cómo jugar?', ['Sí', 'A medias', 'No']],
     ['¿Qué tal la dificultad?', ['Fácil', 'Bien', 'Difícil']],

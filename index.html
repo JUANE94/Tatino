@@ -77,6 +77,7 @@
   <script src="diario.js"></script>
   <script src="retos.js"></script>
   <script src="guia.js"></script>
+  <script src="criaturas.js"></script>
   <script src="furia.js"></script>
   <script src="efectos.js"></script>
   <script>
@@ -738,6 +739,7 @@
         notice: 'Reino de las mareas  ·  Vence a las tres nereidas',
         timer: 165,
       }
+      criaturas.crown()
       held.clear()
     }
     function shrineOffer() {
@@ -964,6 +966,7 @@
         hint: false,
         transition: 0,
       }
+      criaturas.crown()
       platforms.sort((a, b) => a[1] - b[1])
     }
     function heal(n) {
@@ -1103,6 +1106,7 @@
     // Shots fly slowly enough to be read, and a well-timed blow cuts them.
     const flight = 0.74
     function moveShot(s) {
+      if (s.g) s.vy += s.g * flight
       s.x += s.vx * flight
       s.y += s.vy * flight
       const dx = s.x - hero.x,
@@ -1233,6 +1237,7 @@
         if (stopped || Math.abs(e.x - h.x) > 340) continue
         const dx = h.x - e.x,
           dy = h.y - e.y
+        if (criaturas.turn(e, dx, dy)) continue
         if (r.sea) {
           seaTurn(e, dx, dy)
           continue
@@ -1354,6 +1359,7 @@
     }
     function damageEnemy(b, amount, melee = false, soft = false) {
       if (!b.hp) return
+      const answer = melee && hero.answer
       if (melee) {
         if (divine && id === 0) amount += 6
         if (hero.answer) {
@@ -1379,6 +1385,7 @@
           sound(1220, 0.38, 0.15, 'sine', 300)
         }
       } else if (hero.eclipse && !soft) amount += 24
+      amount = criaturas.shield(b, amount, melee, answer)
       if (b.awe) amount = Math.ceil(amount / 3) // the roar shields the god
       b.hp = Math.max(0, b.hp - amount)
       if (!soft) b.inv = 8
@@ -1403,7 +1410,10 @@
       }
       if (!b.hp) {
         run.kills++
-        if (route) run.coins += route.guards.includes(b) ? 7 : 3
+        if (route) {
+          run.coins += route.guards.includes(b) ? 7 : 3
+          criaturas.fallen(b)
+        }
         if (chamber) {
           run.coins += 6
           run.minis++

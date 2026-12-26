@@ -415,10 +415,11 @@ const reino = (() => {
   const kinds = { shade, wing: harpy, guard: hoplite, crab, jelly, nereid },
     heights = { shade: 52, wing: 50, guard: 60, crab: 44, jelly: 46, nereid: 62 }
   function creature(e) {
-    const m = animar.of(e, animar.guise(e))
+    const m = animar.of(e, animar.guise(e)),
+      big = e.elite ? 1.18 : 1
     materia.shadow(e, 15)
     const paint = () =>
-      at(e.x, e.y, animar.side(m) * U, U, 0, () => {
+      at(e.x, e.y, animar.side(m) * U * big, U * big, 0, () => {
         c.rotate(m.kick * 1.8)
         c.translate(70 * m.kick, 0)
         if (!piezas.beast(e.kind, e)) kinds[e.kind](e)
@@ -439,19 +440,25 @@ const reino = (() => {
     }
     for (const e of route.enemies) {
       if (!e.hp || e.x < route.camera - 58 || e.x > route.camera + 538) continue
+      criaturas.behind(e)
       creature(e)
+      criaturas.front(e)
       const elite = !!e.trait,
         color = e.trait?.color || { shade: '#78ffe1', wing: '#fd9bff', crab: '#ff9a62', jelly: '#dc8bff' }[e.kind],
         x = e.x
       if (e.swing && !route.sea) arena.strike(e, color, elite ? 63 : 46, min(11, e.swing), 0)
       let top = e.y - heights[e.kind]
-      if (e.hp < e.max || elite) {
+      if (e.hp < e.max || elite || e.elite) {
         bar(x, top, 32, e.hp / e.max, color)
         top -= 5
       }
       if (elite) {
         pantallas.text(e.trait.name, x, top, 7.5, color)
         if (!route.sea) bar(x, top + 2.2, 24, (e.pulse || 0) / 96, gold, 1)
+        top -= 9
+      }
+      if (e.elite) {
+        pantallas.text('ÉLITE', x, top, 7, color)
         top -= 9
       }
       if (e.wind) alarm(x, top - 6)

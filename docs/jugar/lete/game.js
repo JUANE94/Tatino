@@ -259,6 +259,7 @@ function room(i, x) {
   if (i === 2 && !cleared)
     boss = { x: 990, y: 590, dir: -1, hp: 20, max: 20, hit: 0, stage: 'rest', t: 100, turn: 0, marks: [] }
   keys = {}
+  criaturas.clear()
   guia.clear()
   scene = 'play'
 }
@@ -492,7 +493,9 @@ function heroStep() {
       )
         continue
       p.hit.add(e)
-      e.hp = max(0, e.hp - (p.chain === 3 ? 2 : 1) - guia.answer(e.x, e.y - 50))
+      const blow = (p.chain === 3 ? 2 : 1) + guia.answer(e.x, e.y - 50)
+      if (e !== boss && !criaturas.shield(e, p.chain === 3 ? 3 : blow)) continue
+      e.hp = max(0, e.hp - blow)
       e.hit = 9
       shake = 5
       freeze = 3
@@ -519,6 +522,7 @@ function heroStep() {
 function monsterStep(e) {
   const dx = p.x - e.x,
     dy = p.y - e.y
+  if (criaturas.turn(e, dx, dy)) return
   if (abs(dy) > 373) {
     e.wind = 0
     return
@@ -669,6 +673,7 @@ function update() {
   dust = dust.filter((a) => a.t > 0)
   shades = shades.filter((a) => --a.t > 0)
   vida.step()
+  criaturas.step()
   furia.step()
   cam += (clamp(p.x - 640 + p.dir * (trial ? 134 : 80), 0, zone().w - 1280) - cam) * 0.083
 }
@@ -1075,7 +1080,8 @@ function lia(x, y, d, s, q) {
 function monster(e) {
   const cue = e.wind > 0,
     col = cue ? rose : '#efbd76'
-  push(e.x, e.y, e.dir, 1)
+  const big = e.elite ? 1.18 : 1
+  push(e.x, e.y, e.dir * big, big)
   if (e.fly) {
     push(0, -37)
     for (const d of [-1, 1]) {
@@ -1302,8 +1308,11 @@ function world() {
   depthDetails()
   vida.matter()
   for (const e of foes)
-    if (abs(e.y - viewY - 360) < 550 && abs(e.x - cam - 640) < 760)
+    if (abs(e.y - viewY - 360) < 550 && abs(e.x - cam - 640) < 760) {
+      criaturas.behind(e)
       vida.body(e.x - 90, e.y - 122, 180, 132, () => monster(e), e.hit / 14, 0.4)
+      criaturas.front(e)
+    }
   if (trial) trialActors()
   else if (boss) furia.aura(boss)
   if (!trial && boss) judgement(boss)

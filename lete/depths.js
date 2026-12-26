@@ -346,6 +346,7 @@ function atlas() {
   text(touch ? 'Toca para volver' : 'Tab o Esc para volver', 640, 651, 18, ivory, 'Georgia')
 }
 function explorationTip() {
+  if (criaturas.tip()) return criaturas.tip().text
   if (!depths) return ''
   if (p.messageTime) return 'Reliquia del Lete   ·   Vida restaurada y un escudo más'
   if (currentUnderfoot()) return 'Salta en la corriente para volver a la superficie'

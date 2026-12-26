@@ -199,6 +199,8 @@ function beginTrial(index, retry = false) {
       marks: [],
     }
   }
+  criaturas.clear()
+  criaturas.crown()
   pressed = {}
   keys = {}
   outfit()
@@ -345,6 +347,7 @@ function hitZone(e) {
 }
 function wound(e, n, x, y) {
   if (!e.hp) return
+  if (e !== boss && !criaturas.shield(e, n)) return
   e.hp = max(0, e.hp - n)
   e.hit = 9
   shake = n >= 3 ? 7 : 4
@@ -371,6 +374,7 @@ function wound(e, n, x, y) {
     } else {
       p.hp = min(full(), p.hp + 1)
       note(784, 0.42)
+      criaturas.fallen(e)
     }
   }
 }
@@ -937,7 +941,7 @@ function drawCourier() {
     pop()
   }
   for (const e of foes)
-    if (e.hp < e.max || e.hit) {
+    if (!e.elite && (e.hp < e.max || e.hit)) {
       rect(e.x - 28, e.y - 94, 56, 6, ink)
       rect(e.x - 27, e.y - 93, (54 * e.hp) / e.max, 4, rose)
     }
