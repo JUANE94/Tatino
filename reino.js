@@ -590,6 +590,33 @@ const reino = (() => {
   }
   // Reward emblems on a 60 px disc
   const emblems = {
+    fire: (a) => {
+      art('M-4 32C-36 24 -28 -4 -12 -14Q-14 0 -4 2Q-12 -22 10 -38Q6 -18 20 -8C38 8 26 32 -4 32Z', a, ink, 5)
+      art('M0 28C-14 22 -10 8 0 0Q2 10 10 12Q14 24 0 28Z', ivory)
+    },
+    wave: (a) => {
+      art('M-44 24Q-34 -30 4 -30Q36 -28 36 2Q22 -16 8 -6Q-2 6 14 24Z', a, ink, 5)
+      art('M-30 14Q-22 -16 6 -20', null, ivory, 4)
+      line(-46, 30, 40, 30, ink, 8)
+      line(-44, 30, 38, 30, a, 3.4)
+    },
+    mirror: (a) => {
+      line(0, 22, 0, 42, ink, 11)
+      line(0, 22, 0, 40, gold, 5)
+      disc(0, -6, 26, 30, gold, ink, 5)
+      disc(0, -6, 19, 23, a, ink, 3)
+      art('M-10 2L6 -22M-4 10L12 -14', null, ivory, 4)
+    },
+    meteor: (a) => {
+      art('M34 -38L2 0M42 -20L14 8M14 -42L-10 -8', null, ink, 9)
+      art('M34 -38L2 0M42 -20L14 8M14 -42L-10 -8', null, gold, 4)
+      art('M-24 -4L-8 -16L10 -8L16 10L4 28L-18 28L-32 12Z', a, ink, 5)
+      star(-8, 8, 14)
+    },
+    bolt: (a) => {
+      art('M8 -40L-24 6L-4 4L-12 40L26 -10L4 -8L18 -40Z', a, ink, 5)
+      art('M6 -28L-10 -2', null, ivory, 4)
+    },
     heart: (a) => {
       art('M0 26C-46 -4 -28 -36 0 -16C28 -36 46 -4 0 26Z', a, ink, 5)
       art('M-20 -8Q-18 -18 -9 -18', null, ivory, 4)

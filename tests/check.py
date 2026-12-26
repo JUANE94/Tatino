@@ -57,6 +57,7 @@ with sync_playwright() as pw:
     assert page.evaluate((folder / 'motion.js').read_text(encoding='utf-8'))
     assert page.evaluate((folder / 'materia.js').read_text(encoding='utf-8'))
     assert page.evaluate((folder / 'guide.js').read_text(encoding='utf-8'))
+    print('Reliquias nuevas entre los dos primeros dones', page.evaluate((folder / 'relics.js').read_text(encoding='utf-8')), 'de 60')
     page.evaluate("localStorage.removeItem('titanomaquia-retos')")
     page.reload()
     assert page.evaluate((folder / 'retos.js').read_text(encoding='utf-8'))

@@ -2,7 +2,7 @@
 
 **Tres dioses. Una sola vida.** Elige a Atlas, Cronos o Prometeo y enfréntate a Ares, Poseidón y Zeus. Cada intento cambia el recorrido. ¿Aceptarías una maldición para golpear más fuerte?
 
-**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V18 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v18.zip)** · Incluye Ecos del Olympo
+**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V19 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v19.zip)** · Incluye Ecos del Olympo
 
 Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en la portada. Puedes jugar sin conexión.
 
@@ -15,6 +15,21 @@ El portal y las victorias no te curan automáticamente. Las franjas rojas antici
 Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni conexión. Conserva los archivos `.js` y las carpetas `arte`, `musica` y `lete` junto a `index.html`, o ejecuta `python3 build.py` para reunir los dos juegos en un único `Titanomaquia.html`.
 
 La web del juego está en `docs/`. Tras cambiar el juego o el tráiler, ejecuta `python3 web.py` para actualizar la copia que sirve GitHub Pages.
+
+## V19 · Reliquias que cambian la pelea
+
+Ocho reliquias nuevas para El asalto al Olimpo. Salen el doble que las demás en la primera carta de cada don.
+
+- **Rastro ígneo:** la esquiva deja fuego en el suelo.
+- **Onda sísmica:** el tercer golpe del combo lanza una onda.
+- **Espejo:** los disparos que cortas vuelven contra el enemigo.
+- **Meteoro:** al caer desde lo alto golpeas el suelo.
+- **Tormenta:** la esquiva perfecta lanza un rayo.
+- **Garra de arpía:** los golpes en el aire hacen 6 más de daño y te dan otro salto.
+- **Icor:** si te hieren, el poder se recarga. Cuesta 15 de vida máxima.
+- **Danza de filos:** esquivar a través de alguien le hiere. Recibes 4 más de daño.
+
+Las rutas de cada semilla no cambian, pero sus dones sí.
 
 ## V18 · Lía y los retos
 

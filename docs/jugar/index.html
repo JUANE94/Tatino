@@ -75,6 +75,7 @@
   <script src="pantallas.js"></script>
   <script src="musica.js"></script>
   <script src="divino.js"></script>
+  <script src="reliquias.js"></script>
   <script src="diario.js"></script>
   <script src="retos.js"></script>
   <script src="guia.js"></script>
@@ -1010,7 +1011,7 @@
         '+4 daño recibido',
         () => {
           hero.delay = Math.round(hero.delay * 0.8)
-          hero.fragile = true
+          hero.fragile = (hero.fragile || 0) + 4
         },
         'wing',
       ],
@@ -1027,6 +1028,37 @@
       ],
       ['Obsidiana', 'Recibe 3 menos', 'por ataque', '', () => (hero.armor = 3), 'shield'],
       ['Revancha', '+15 si golpeas', 'al salir de esquiva', '', () => (hero.riposte = true), 'echo'],
+      // These change how you fight. Their rules are in reliquias.js.
+      ['Rastro ígneo', 'La esquiva deja', 'fuego en el suelo', '', () => (hero.trail = true), 'fire', true],
+      ['Onda sísmica', 'El tercer golpe', 'lanza una onda', '', () => (hero.surf = true), 'wave', true],
+      ['Espejo', 'Los disparos que', 'cortas, vuelven', '', () => (hero.mirror = true), 'mirror', true],
+      ['Meteoro', 'Al caer desde lo alto', 'golpeas el suelo', '', () => (hero.meteor = true), 'meteor', true],
+      ['Tormenta', 'La esquiva perfecta', 'lanza un rayo', '', () => (hero.storm = true), 'bolt', true],
+      ['Garra de arpía', 'En el aire, +6 de', 'daño y otro salto', '', () => (hero.talon = true), 'wing', true],
+      [
+        'Icor',
+        'Si te hieren, el',
+        'poder se recarga',
+        '−15 vida máxima',
+        () => {
+          hero.ichor = true
+          sacrifice(15)
+        },
+        'heart',
+        true,
+      ],
+      [
+        'Danza de filos',
+        'Esquivar a través',
+        'de alguien le hiere',
+        '+4 daño recibido',
+        () => {
+          hero.dance = true
+          hero.fragile = (hero.fragile || 0) + 4
+        },
+        'echo',
+        true,
+      ],
     ]
     function powerDuration() {
       return powers[id].duration + (hero.eclipse && id < 2 ? 42 : 0)
@@ -1041,8 +1073,11 @@
       const safe = pool.filter((r) => !r[3]),
         risk = pool.filter((r) => r[3])
       const value = source === 'secret' ? 38 : source === 'boss' ? 27 : 18
+      // The relics that change how you fight come up twice as often.
+      const first = sample(safe.flatMap((r) => (r[6] ? [r, r] : [r])))
+      if (first) safe.splice(safe.indexOf(first), 1)
       choices = [
-        drawFrom(safe),
+        first,
         risk.length ? sample(risk) : drawFrom(safe),
         [
           'Néctar',
@@ -1076,6 +1111,7 @@
       if (hero.slash > 2 && dx * hero.dir > -8 && Math.abs(dx) < reachNow() + 6 && Math.abs(dy) < 32) {
         s.spent = true
         run.parries++
+        reliquias.parried(s)
         gainGlory(3)
         burst(s.x, s.y, gold, 10)
         sound(1320, 0.16, 0.08, 'triangle', 1980)
@@ -1317,6 +1353,7 @@
         }
         if (hero.crown) amount += 8
         if (hero.moon) amount += 2
+        if (hero.talon && hero.vy) amount += 6
         if (hero.echo && combo % 3 === 2) amount += 12
         if (hero.sun && hero.hp < hero.max * 0.5) amount += 7
         if ((hero.riposte || hero.surge) && hero.counter) {
@@ -1493,6 +1530,7 @@
       boss = { x: 390, y: 223, max, hp: max, inv: 0, dir: -1 }
       spell = null
       waves = []
+      reliquias.clear()
       cooldown = 0
       zoom = 1
       center = 240
@@ -1624,6 +1662,7 @@
     function dash() {
       wish.dash = 0
       hero.dash = 10
+      reliquias.dashed()
       hero.rest = dashTime()
       hero.counter = 37
       hero.dodge = hero.inv ? 0 : 10
@@ -1638,6 +1677,7 @@
       hero.inv = Math.max(24, hero.inv)
       hero.rest = Math.min(hero.rest, 16)
       run.perfects++
+      reliquias.dodged()
       gainGlory(6)
       sound(880, 0.5, 0.14, 'sine', 1760)
       mandos.buzz(25, 0.5)
@@ -1955,12 +1995,13 @@
       combo = comboTime = 0
       hero.hp = Math.max(
         0,
-        hero.hp - amount - (afflicted('crown') ? 5 : 0) - (hero.fragile ? 4 : 0) + (hero.armor || 0),
+        hero.hp - amount - (afflicted('crown') ? 5 : 0) - (hero.fragile || 0) + (hero.armor || 0),
       )
       hero.inv = 40
       burst(hero.x, hero.y - 16, '#ff4960')
       beep(70)
       mandos.buzz(45, 0.8)
+      reliquias.wounded()
       if (!hero.hp && !rise()) endTime = 40
     }
     function update() {
@@ -2006,6 +2047,8 @@
       if (endTime) return
       advanceDivine()
       if (endTime) return
+      reliquias.step()
+      if (endTime) return
       const stopped = spell && id === 1
       if (!stopped) frame++
       const h = hero,
@@ -2027,9 +2070,11 @@
         if (h.x >= x && h.x <= x + w && h.y <= y && h.y + h.vy >= y) {
           if (h.vy > 4) burst(h.x, y - 1, '#eab489', 6)
           h.y = y
+          reliquias.landed(h.vy)
           h.vy = 0
           h.jumps = maxJumps()
         }
+      if (endTime) return
       if (wish.jump && h.jumps) jump()
       h.y += h.vy
       if (route && h.y < 68) {
@@ -2100,6 +2145,7 @@
       }
       if (h.wind && !--h.wind) {
         h.slash = 11
+        reliquias.swung()
         if (divine && id === LIA) waves.push({ x: h.x, y: h.y, dir: h.dir, t: 26, met: [] })
         musica.swing(h.style)
         beep(195 + h.style * 80)
@@ -2107,6 +2153,7 @@
         if (foe && Math.abs(dx) < reach && Math.abs(h.y - foe.y) < 44) {
           h.dir = -Math.sign(dx) || h.dir
           damageEnemy(foe, h.power, true)
+          reliquias.struck()
           if (!endTime) divineBlow(foe)
         }
       }
@@ -2224,6 +2271,7 @@
       }
       for (const p of dust)
         if (p.y < 224) line(p.x, p.y, p.x - p.vx * 1.6, p.y - p.vy * 1.5, p.color, Math.min(1.35, p.t / 6))
+      reliquias.world()
       if (lesson) guia.world()
       materia.lights()
       efectos.world()
