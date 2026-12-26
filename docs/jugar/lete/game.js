@@ -851,10 +851,38 @@ function ledge(x, y, w) {
     if (i % 2 === 0) plant(a + 6, y, 22 + seed(i + 9) * 19, tint, i)
   }
 }
+// The picture, its veils and, where the view does not move, its dark corners: one page instead of four layers.
+const still = () => zone().w <= 1280
+const cloths = new Map()
+function backcloth(w, menu) {
+  if (!bg[area].complete || !bg[area].naturalWidth) return bg[area]
+  const duel = !menu && !!trial?.duel,
+    dark = !menu && still(),
+    wild = !menu && furia.full(),
+    key = [area, w, canvas.width, duel, dark, wild].join()
+  if (!cloths.has(key)) {
+    if (cloths.size > 5) cloths.clear()
+    const page = document.createElement('canvas'),
+      k = canvas.width / 1280,
+      screen = c
+    page.width = Math.ceil(w * k)
+    page.height = Math.ceil(720 * k)
+    c = page.getContext('2d')
+    c.imageSmoothingQuality = 'high'
+    c.scale(page.width / w, page.height / 720)
+    c.drawImage(bg[area], 0, 0, w, 720)
+    rect(0, 0, w, 720, grad(0, 0, 0, 720, '#03081d68', '#0b183016', '#14204919', '#071428a5'))
+    if (duel) rect(0, 0, w, 720, '#070d2431')
+    if (wild) furia.veil(1, w)
+    if (dark) vida.vignette()
+    c = screen
+    cloths.set(key, page)
+  }
+  return cloths.get(key)
+}
 function atmosphere(menu = false) {
   const w = menu || area === 2 ? 1280 : 1510
-  c.drawImage(bg[area], (-cam / (zone().w - 1280 || 1)) * (w - 1280), 0, w, 720)
-  rect(0, 0, 1280, 720, grad(0, 0, 0, 720, '#03081d68', '#0b183016', '#14204919', '#071428a5'))
+  c.drawImage(backcloth(w, menu), (-cam / (zone().w - 1280 || 1)) * (w - 1280), 0, w, 720)
   if (!menu) altitudeArt()
   vida.depth(menu)
   for (let i = 0; i < 100; i++) {
@@ -872,15 +900,30 @@ function atmosphere(menu = false) {
     pop()
   }
 }
+let strip = null
+function hedge() {
+  if (strip?.of === canvas.width) return strip
+  const k = canvas.width / 1280,
+    screen = c
+  strip = document.createElement('canvas')
+  strip.of = canvas.width
+  strip.width = Math.ceil(1450 * k)
+  strip.height = Math.ceil(160 * k)
+  c = strip.getContext('2d')
+  c.scale(strip.width / 1450, strip.height / 160)
+  for (let i = 0; i < 38; i++)
+    for (const d of [-1450, 0, 1450]) foliage(((i * 179) % 1450) + d, 184, 1.2 + seed(i) * 0.83, '#030817', '#12172e', i)
+  c = screen
+  return strip
+}
 function foreground() {
   const tint = zone().hue
   rect(0, 585, 1280, 135, grad(0, 585, 0, 720, '#05081800', '#030914'))
-  for (let i = 0; i < 38; i++) {
-    const x = ((i * 179 + 3100 - cam * 1.2) % 1450) - 80
-    foliage(x, 744, 1.2 + seed(i) * 0.83, '#030817', '#12172e', i)
-    if (i % 5 === 1) plant(x, 737, 51 + seed(i) * 26, tint, i)
-  }
-  vida.vignette()
+  // The dark leaves never change: they are one strip that slides.
+  const at = (((3100 - cam * 1.2) % 1450) + 1450) % 1450
+  for (const d of [-1450, 0]) c.drawImage(hedge(), at + d - 80, 560, 1450, 160)
+  for (let i = 1; i < 38; i += 5) plant(((i * 179 + at) % 1450) - 80, 737, 51 + seed(i) * 26, tint, i)
+  if (!still()) vida.vignette()
 }
 function halo(x, y, r, col, n) {
   push(x, y, r / 100, r / 100, time * 0.003)
@@ -1692,10 +1735,11 @@ let detail = (() => {
 })()
 if (detail === 'media' || detail === 'baja') rico = false
 let slow = 0,
+  small = false, // the last step of the automatic quality
   sharp = detail === 'alta' || (detail !== 'baja' && !matchMedia('(pointer:coarse)').matches)
 function resize() {
   const shown = canvas.clientWidth * (devicePixelRatio || 1),
-    width = sharp ? clamp(Math.round(shown / 32) * 32, 1280, 1920) : detail === 'baja' ? 960 : 1280
+    width = sharp ? clamp(Math.round(shown / 32) * 32, 1280, 1920) : small || detail === 'baja' ? 960 : 1280
   if (width === canvas.width) return
   canvas.width = width
   canvas.height = (width * 9) / 16
@@ -1708,16 +1752,18 @@ function setDetail(value) {
   rico = value !== 'media' && value !== 'baja'
   sharp = value === 'alta' || (value !== 'baja' && !matchMedia('(pointer:coarse)').matches)
   slow = 0
+  small = false
   resize()
 }
 window.addEventListener('resize', resize)
 function frame(t) {
-  if (detail === 'auto' && (sharp || rico) && scene === 'play' && t - last < 250) {
+  if (detail === 'auto' && !small && scene === 'play' && t - last < 250) {
     slow = max(0, slow + (t - last > 22 ? 1 : -0.4))
     if (slow > 40) {
       if (rico) rico = false
       else {
-        sharp = false
+        if (sharp) sharp = false
+        else small = true
         resize()
       }
       slow = 0

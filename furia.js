@@ -35,14 +35,21 @@ const furia = (() => {
     ink2(p, null, color + '55', w * 4)
     ink2(p, null, color, w)
   }
+  // Once the change is complete, the veil is already part of the background.
+  const full = () => heat > 0.97 && wild()
+  function veil(k, n) {
+    const old = c.globalAlpha
+    c.globalAlpha = k * 0.5
+    c.fillStyle = fade(0, 0, 0, 270, deep[n], deep[n] + '30', deep[n] + 'c0')
+    c.fillRect(-8, -8, 640, 340)
+    c.globalAlpha = old
+  }
   // Behind the platforms, in screen coordinates.
   function sky() {
     if (heat < 0.02) return
     const hue = hues[level]
     c.save()
-    c.globalAlpha = heat * 0.5
-    c.fillStyle = fade(0, 0, 0, 270, deep[level], deep[level] + '30', deep[level] + 'c0')
-    c.fillRect(-8, -8, 496, 286)
+    if (!full()) veil(heat, level)
     // Slower devices keep the change of color and give up the rest.
     if (!rich) return c.restore()
     c.globalCompositeOperation = 'lighter'
@@ -64,9 +71,9 @@ const furia = (() => {
     glow(x, y, 150, hue, 0.4)
     if (level === 0)
       // The horizon burns.
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i < 5; i++) {
         c.globalAlpha = heat * 0.2
-        materia.fire(18 + i * 74, 232, 54 + 26 * noise(i * 5), 'fuego', 0.04 * sin(tick * 0.03 + i), i * 7, 2)
+        materia.fire(30 + i * 105, 232, 54 + 26 * noise(i * 5), 'fuego', 0.04 * sin(tick * 0.03 + i), i * 7, 2.8)
       }
     else if (level === 1) {
       c.globalAlpha = heat * 0.4
@@ -206,5 +213,5 @@ const furia = (() => {
     } else at(s.x, 224, way, 1, 0, () => ink2(new Path2D('M-20 0Q-6 -8 -4 -30Q16 -14 10 0Z'), '#ff8a3c', ink, 1.4))
     star(s.x, 212, 6, ivory)
   }
-  return { step, sky, aura, roar, column, ground, wave, names, hues, wild }
+  return { full, veil, step, sky, aura, roar, column, ground, wave, names, hues, wild }
 })()

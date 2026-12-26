@@ -38,13 +38,20 @@ const furia = (() => {
     paint(q, null, col + '55', w * 4)
     paint(q, null, col, w)
   }
+  // Once the change is complete, the veil is already part of the background.
+  const full = () => heat > 0.97
+  function veil(k, w) {
+    push()
+    c.globalAlpha = k * 0.55
+    rect(0, 0, w, 720, grad(0, 0, 0, 720, deep[area], deep[area] + '30', deep[area] + 'c8'))
+    pop()
+  }
   function sky() {
     if (heat < 0.02 || !boss) return
     const [x, y] = heart(boss),
       hue = hues[area]
     push()
-    c.globalAlpha = heat * 0.55
-    rect(0, 0, 1280, 720, grad(0, 0, 0, 720, deep[area], deep[area] + '30', deep[area] + 'c8'))
+    if (!full()) veil(heat, 1280)
     if (!rico) return pop()
     c.globalCompositeOperation = 'lighter'
     c.globalAlpha = heat * (0.13 + 0.03 * sin(time * 0.05))
@@ -193,5 +200,5 @@ const furia = (() => {
     for (const d of [-1, 1, 0]) vida.fire(x + d * 22, 596, 170 - abs(d) * 60, 'fuego', d * 0.07, d * 5 + 6, 0.8)
     star(x, 545, 26, ivory)
   }
-  return { step, sky, aura, roar, title, column, lane, geyser, sunbeam, wild }
+  return { full, veil, step, sky, aura, roar, title, column, lane, geyser, sunbeam, wild }
 })()

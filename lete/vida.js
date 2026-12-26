@@ -208,20 +208,6 @@ const vida = (() => {
       c.globalAlpha = a
       for (const d of [0, 1280]) c.drawImage(strips[area], x + d, y - viewY * 0.3, 1281, 260)
     }
-    if (rico) {
-      c.globalCompositeOperation = 'lighter'
-      if (!shafts[area]) {
-        shafts[area] = page(110, 160)
-        onto(shafts[area].getContext('2d'), () => {
-          c.scale(0.25, 0.25)
-          for (let i = 0; i < 7; i++) paint(new Path2D(`M${300 + i * 6} 0H${360 - i * 6}L${230 - i * 12} 640H${10 + i * 12}Z`), grad(0, 0, 0, 640, r.light + '2a', r.light + '00'))
-        })
-      }
-      for (let i = 0; i < 3; i++) {
-        c.globalAlpha = 0.16 + 0.08 * sin(time * 0.011 + i * 1.7)
-        c.drawImage(shafts[area], i * 330 - 40 - cam * 0.12 + 26 * sin(time * 0.006 + i * 2), -10, 440, 640)
-      }
-    }
     pop()
   }
 
@@ -258,12 +244,16 @@ const vida = (() => {
     if (W <= 0 || H <= 0) return
     const pages = pair(W, H),
       [g, edge] = pages
-    for (const q of pages) {
-      q.setTransform(1, 0, 0, 1, 0, 0)
-      q.globalCompositeOperation = 'source-over'
-      q.globalAlpha = 1
-      q.clearRect(0, 0, q.canvas.width, q.canvas.height)
-    }
+    // Blending modes such as source-in reach the whole page, so each page is cut to the figure.
+    // The stone skin needs the second page at full size.
+    pages.forEach((q, i) => {
+      const half = i && !skin
+      q.save()
+      q.beginPath()
+      q.rect(0, 0, half ? W / 2 + 1 : W + 1, half ? H / 2 + 1 : H + 1)
+      q.clip()
+      q.clearRect(0, 0, W + 1, H + 1)
+    })
     g.setTransform(m.a, m.b, m.c, m.d, m.e - ox, m.f - oy)
     busy = true
     try {
@@ -323,6 +313,7 @@ const vida = (() => {
     c.setTransform(1, 0, 0, 1, 0, 0)
     c.drawImage(g.canvas, 0, 0, W, H, ox, oy, W, H)
     c.restore()
+    for (const q of pages) q.restore()
   }
 
   // Soft light painted once per colour
@@ -761,6 +752,25 @@ const vida = (() => {
   }
   const small = document.createElement('canvas').getContext('2d')
   let odd = false
+  // Shafts of light: they join the final glow, so they need no layer of their own.
+  function beams(g) {
+    if (!shafts[area]) {
+      const r = look()
+      shafts[area] = page(110, 160)
+      onto(shafts[area].getContext('2d'), () => {
+        c.scale(0.25, 0.25)
+        for (let i = 0; i < 7; i++) paint(new Path2D(`M${300 + i * 6} 0H${360 - i * 6}L${230 - i * 12} 640H${10 + i * 12}Z`), grad(0, 0, 0, 640, r.light + '2a', r.light + '00'))
+      })
+    }
+    g.save()
+    g.scale(1 / 8, 1 / 8)
+    g.globalCompositeOperation = 'lighter'
+    for (let i = 0; i < 3; i++) {
+      g.globalAlpha = (0.16 + 0.08 * sin(time * 0.011 + i * 1.7)) / 0.34
+      g.drawImage(shafts[area], i * 330 - 40 - cam * 0.12 + 26 * sin(time * 0.006 + i * 2), -10, 440, 640)
+    }
+    g.restore()
+  }
   function shine() {
     if (!rico) return
     if (small.canvas.width !== 160) {
@@ -774,6 +784,7 @@ const vida = (() => {
       small.globalCompositeOperation = 'multiply'
       small.drawImage(small.canvas, 0, 0)
       small.drawImage(small.canvas, 0, 0)
+      beams(small)
     }
     push()
     c.globalCompositeOperation = 'lighter'

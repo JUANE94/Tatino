@@ -47,12 +47,14 @@ const luz = (() => {
     if (w <= 0 || h <= 0) return
     const pages = pair(w, h),
       [page, edge] = pages
-    for (const p of pages) {
-      p.setTransform(1, 0, 0, 1, 0, 0)
-      p.globalCompositeOperation = 'source-over'
-      p.globalAlpha = 1
-      p.clearRect(0, 0, p.canvas.width, p.canvas.height)
-    }
+    // Blending modes such as source-in reach the whole page, so each page is cut to the figure.
+    pages.forEach((p, i) => {
+      p.save()
+      p.beginPath()
+      p.rect(0, 0, i ? w / 2 + 1 : w + 1, i ? h / 2 + 1 : h + 1)
+      p.clip()
+      p.clearRect(0, 0, w + 1, h + 1)
+    })
     page.setTransform(m.a, m.b, m.c, m.d, m.e - ox, m.f - oy)
     c = page
     busy = true
@@ -95,6 +97,7 @@ const luz = (() => {
     c.setTransform(1, 0, 0, 1, 0, 0)
     c.drawImage(page.canvas, 0, 0, w, h, ox, oy, w, h)
     c.restore()
+    for (const p of pages) p.restore()
   }
 
   // Mist drifts between the picture and the ground. Each realm keeps one seamless strip.

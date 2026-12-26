@@ -728,7 +728,6 @@ function trialBackdrop() {
     }
     pop()
   }
-  if (trial.duel) rect(0, 0, 1280, 720, '#070d2431')
   if (area === 0 && trial.duel) {
     rect(0, 655, 1280, 70, grad(0, 655, 0, 720, '#51efff8d', '#133f6c', '#010617'))
     for (let i = 0; i < 50; i++) {

@@ -170,7 +170,7 @@ const arena = (() => {
     dot = canvas.width / 480
     slabs = new Map()
     sprigs = new Map()
-    for (const r of realms) r.backdrop = r.middle = r.frame = null
+    for (const r of realms) r.backdrop = r.wild = r.middle = r.frame = null
   }
   function sheet(width, height, scale, fn) {
     const page = document.createElement('canvas'),
@@ -286,7 +286,15 @@ const arena = (() => {
       c.fillStyle = shade
       c.fillRect(0, 0, 570, 321)
     })
-    c.drawImage(r.backdrop, snap(x), snap(-6), r.backdrop.width / dot, r.backdrop.height / dot)
+    let page = r.backdrop
+    if (furia.full()) {
+      page = r.wild ||= sheet(570, 321, dot, () => {
+        c.drawImage(r.backdrop, 0, 0, 570, 321)
+        c.translate(0, 6)
+        furia.veil(1, level)
+      })
+    }
+    c.drawImage(page, snap(x), snap(-6), page.width / dot, page.height / dot)
   }
   function motes(r, scroll = 0) {
     const calm = r.kind ? !['ruin', 'forge'].includes(r.kind) : level > 0
