@@ -25,7 +25,7 @@ function loadSong(url) {
   return recordings.get(url)
 }
 function battleMusic() {
-  const enemy = (scene === 'play' || scene === 'pause') && boss?.hp > 0 ? boss : null
+  const enemy = ['play', 'pause'].includes(guia.back) && boss?.hp > 0 ? boss : null
   const now = ac.currentTime
   if (concert && concert.enemy !== enemy) {
     const { gain, source, media } = concert
@@ -62,7 +62,7 @@ function battleMusic() {
       })
     }
   }
-  const vol = scene === 'pause' ? 0 : enemy.hp <= (enemy.max || 20) / 2 ? 1.06 : 0.86
+  const vol = guia.back === 'pause' || !songs ? 0 : enemy.hp <= (enemy.max || 20) / 2 ? 1.06 : 0.86
   if (concert.media) concert.media.volume = muted ? 0 : vol * 0.45
   if (concert.volume !== vol) {
     concert.volume = vol

@@ -2,7 +2,7 @@
 
 **Tres dioses. Una sola vida.** Elige a Atlas, Cronos o Prometeo y enfréntate a Ares, Poseidón y Zeus. Cada intento cambia el recorrido. ¿Aceptarías una maldición para golpear más fuerte?
 
-**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V19 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v19.zip)** · Incluye Ecos del Olympo
+**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V20 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v20.zip)** · Incluye Ecos del Olympo
 
 Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en la portada. Puedes jugar sin conexión.
 
@@ -15,6 +15,13 @@ El portal y las victorias no te curan automáticamente. Las franjas rojas antici
 Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni conexión. Conserva los archivos `.js` y las carpetas `arte`, `musica` y `lete` junto a `index.html`, o ejecuta `python3 build.py` para reunir los dos juegos en un único `Titanomaquia.html`.
 
 La web del juego está en `docs/`. Tras cambiar el juego o el tráiler, ejecuta `python3 web.py` para actualizar la copia que sirve GitHub Pages.
+
+## V20 · Ecos del Olympo, más claro y con más pelea
+
+- **Primeros pasos:** la primera partida empieza en una sala con un centinela que enseña ocho acciones, de moverse al Filo del Alba. No se puede perder, y se puede saltar desde la pausa.
+- **Esquiva perfecta:** si activas el Velo justo cuando te iban a dar, tu siguiente golpe hace más daño. En la historia, el Velo funciona también en el suelo desde la primera campana.
+- **Modo Relato:** más vida, caídas que no hieren y dos oportunidades de levantarse en cada zona.
+- **Ajustes propios:** modo, calidad, música, sonido y pantalla completa, desde el título o la pausa con la tecla O.
 
 ## V19 · Reliquias que cambian la pelea
 

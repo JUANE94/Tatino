@@ -207,7 +207,7 @@ function explore() {
     if (relics.has(key) || hypot(p.x - x, p.y - 52 - y) > 65) return
     relics.add(key)
     p.guard++
-    p.hp = trial ? 8 : life()
+    p.hp = full()
     if (trial) p.energy = 100
     burst(x, y, gold, 36, 9)
     chime()

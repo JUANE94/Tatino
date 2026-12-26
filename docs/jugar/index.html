@@ -1823,6 +1823,8 @@
       if (e.data === 'titanomaquia:lia') retos.welcome()
       if (e.data === 'titanomaquia:volver') closeEcos()
       if (e.data === 'titanomaquia:pantalla') mandos.fill()
+      const quality = String(e.data).match(/^titanomaquia:calidad:(\w+)$/)?.[1]
+      if (details.includes(quality)) setDetail(quality)
     })
 
     // Move to the closest box in the direction of the key.

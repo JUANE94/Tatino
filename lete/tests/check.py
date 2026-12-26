@@ -18,6 +18,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     html = path.read_text()
     page.set_content('<script>window.requestAnimationFrame=()=>{}</script>' + html)
     page.wait_for_function("scene==='title'", polling=50, timeout=6000)
+    page.evaluate('learn()')
     page.add_script_tag(content=(here / 'campaign.js').read_text())
     for i in [0, 1]:
         result = page.evaluate('i => campaign(i)', i)
@@ -55,6 +56,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         return dash&&safe&&fell&&retry&&scene==='title'&&!trial
     }''')
     assert page.evaluate((here / 'vida.js').read_text())
+    print('Primeros pasos', page.evaluate((here / 'guia.js').read_text()))
     paths = page.evaluate((here / 'depths.js').read_text())
     assert len(paths) == 10, paths
     print('Exploración', paths)
@@ -71,6 +73,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     phone.context.set_offline(True)
     phone.set_content(html)
     phone.wait_for_function("scene==='title'", timeout=6000)
+    phone.evaluate('learn()')
     phone.touchscreen.tap(420,220)
     phone.touchscreen.tap(420,220)
     phone.wait_for_function("scene==='play'", timeout=4000)

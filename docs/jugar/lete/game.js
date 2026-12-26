@@ -112,7 +112,7 @@ const whispers = [
     '«Atábamos los nombres a las muñecas con hilo rojo. Cuando empezó el hambre del reloj, tu madre nos enseñó a bordarlos por dentro.»',
   ],
 ]
-const life = () => 5 + memories.size
+const life = () => 5 + memories.size + extraLife()
 const endings = [
   [
     'El primer olvido',
@@ -170,7 +170,7 @@ function chime() {
   ;[293.66, 440, 587.33, 880, 1174.66].forEach((f, i) => note(f, 3, 0.16 / (1 + i * 0.34), 'sine', i * 0.102))
 }
 function music() {
-  if (!ac || battleMusic() || ac.currentTime < nextNote || scene === 'pause') return
+  if (!ac || battleMusic() || ac.currentTime < nextNote || guia.back === 'pause' || !songs) return
   const battle = scene === 'play' && boss?.hp > 0
   const base = [146.83, 116.54, 174.61, 130.81][floor(beat / 8) % 4]
   if (beat % 8 === 0) {
@@ -259,6 +259,7 @@ function room(i, x) {
   if (i === 2 && !cleared)
     boss = { x: 990, y: 590, dir: -1, hp: 20, hit: 0, stage: 'rest', t: 100, turn: 0, marks: [] }
   keys = {}
+  guia.clear()
   scene = 'play'
 }
 function start() {
@@ -277,10 +278,12 @@ function start() {
 function burst(x, y, col, n = 13, v = 6) {
   vida.sparks(x, y, n, col, 0, v / 9)
 }
-function damage(x, pit = false) {
+// `idle`: touching a body that is not attacking, which never counts as a perfect dodge.
+function damage(x, pit = false, idle = false) {
   if (scene !== 'play') return
+  if (!pit && !idle && p.keen && p.dash > 2) return guia.perfect()
   if (!pit && (p.inv || p.dash)) return
-  if (!trial?.immortal) {
+  if (!trial?.immortal && !(pit && relato)) {
     if (!pit && p.guard) {
       p.guard--
       burst(p.x, p.y - 41, gold, 29, 8)
@@ -311,7 +314,7 @@ function damage(x, pit = false) {
     viewY = depths ? cameraTarget() : 0
     cam = clamp(p.x - 640, 0, zone().w - 1280)
   }
-  if (!p.hp) {
+  if (!p.hp && !guia.lift()) {
     scene = 'dead'
     keys = {}
   }
@@ -422,8 +425,11 @@ function heroStep() {
     burst(p.x, p.y, ice, 6, 3)
   }
   if (!p.updraft && !keys.w && p.vy < -6) p.vy += 0.74
-  if (pressed.k && bells && !p.used && !p.dash && !p.ground) {
+  if (p.dashWait) p.dashWait--
+  if (pressed.k && bells && !p.used && !p.dash && !p.dashWait) {
+    guia.dashed(p.inv)
     p.dash = 12
+    p.dashWait = 29
     p.used = true
     p.slash = 0
     p.inv = max(16, p.inv)
@@ -486,7 +492,7 @@ function heroStep() {
       )
         continue
       p.hit.add(e)
-      e.hp = max(0, e.hp - (p.chain === 3 ? 2 : 1))
+      e.hp = max(0, e.hp - (p.chain === 3 ? 2 : 1) - guia.answer(e.x, e.y - 50))
       e.hit = 9
       shake = 5
       freeze = 3
@@ -544,7 +550,7 @@ function monsterStep(e) {
       if (!e.wind) e.cool = 69
     }
     e.x = clamp(e.x, e.ox - 136, e.ox + 90)
-    if (abs(p.x - e.x) < 43 && abs(dy) < 52) damage(e.x)
+    if (abs(p.x - e.x) < 43 && abs(dy) < 52) damage(e.x, false, !e.wind)
   }
 }
 function bossStep(b) {
@@ -586,7 +592,7 @@ function bossStep(b) {
       b.t = fast ? 42 : 66
     }
   }
-  if (abs(p.x - b.x) < 53 && p.y > 475) damage(b.x)
+  if (abs(p.x - b.x) < 53 && p.y > 475) damage(b.x, false, b.stage !== 'rush')
 }
 function update() {
   time++
@@ -606,9 +612,11 @@ function update() {
   else heroStep()
   if (scene !== 'play') return
   explore()
+  guia.step()
+  if (scene !== 'play') return
   foes = foes.filter((e) => e.hp > 0)
   const slowed = asleep() && clock % 3 !== 0
-  if (!slowed) for (const e of foes) if (scene === 'play' && (!trial || trial.active)) monsterStep(e)
+  if (!slowed) for (const e of foes) if (scene === 'play' && (!trial || trial.active)) trial?.lesson ? guia.sentinel(e) : monsterStep(e)
   if (!slowed && boss && scene === 'play') trial ? trialBoss(boss) : bossStep(boss)
   for (const s of shots) {
     if (trial && returnShot(s)) continue
@@ -1260,14 +1268,18 @@ function world() {
     star(a.x, a.y, a.s * 2, a.col)
     pop()
   }
+  guia.world()
   vida.lights()
   pop()
   foreground()
   vida.shine()
   pop()
   if (scene === 'play') {
-    trial ? trialHud() : hud()
-    explorationHud()
+    if (trial?.lesson) guia.lessonHud()
+    else {
+      trial ? trialHud() : hud()
+      explorationHud()
+    }
   }
   if (scene === 'map') atlas()
   if (fade > 0 && scene === 'play') rect(0, 0, 1280, 720, 'rgba(3,8,20,' + fade + ')')
@@ -1300,16 +1312,17 @@ function title() {
   )
   for (const d of [-1, 1]) star(388 + d * 219, 519, 12, ice)
   trialButton()
-  if (!touch) star(picked === 0 ? 136 : 84, [412, 519, 612, 44][picked], 21, gold)
+  if (!touch) star(picked === 0 ? 136 : 84, [412, 519, 612, 44, 44][picked], picked > 2 ? 0 : 21, gold)
   if (mandos.embedded) {
-    inset(172, 44, 268, 48, '#071429e0', picked === 3 ? gold : ice, 24)
+    inset(172, 44, 268, 48, '#071429e0', picked === 4 ? gold : ice, 24)
     text('Elegir juego' + (touch ? '' : '   ·   Esc'), 172, 44, 20, ivory, 'Georgia')
   }
+  guia.button(picked === 3)
   const hot = sin(time * 0.04)
   glow(388, 412, 140, gold, 0.09 + 0.025 * hot)
   text('Descender', 388, 412, 29, ivory, 'Templo', 3)
   for (const d of [-1, 1]) star(388 + d * (148 + hot * 4), 412, 12, gold)
-  text(touch ? 'Campaña' : 'Campaña   ·   Intro', 388, 450, 17, '#cfe1e0', 'Georgia', 1, 400)
+  text((touch ? 'Campaña' : 'Campaña   ·   Intro') + (relato ? '   ·   Modo Relato' : ''), 388, 450, 17, '#cfe1e0', 'Georgia', 1, 400)
 }
 function words(s, y) {
   c.font = '400 25px Georgia'
@@ -1378,8 +1391,8 @@ function overlay() {
       )
       text(
         touch
-          ? 'Usar   Interactuar      Velo   Impulso aéreo'
-          : 'E   Interactuar      K   Impulso aéreo      M   Sonido',
+          ? 'Usar   Interactuar      Velo   Esquivar'
+          : 'E   Interactuar      K   Velo      M   Sonido',
         640,
         355,
         23,
@@ -1401,39 +1414,46 @@ function overlay() {
 }
 function draw() {
   if (scene === 'loading') return
-  if (scene === 'title') title()
+  if (guia.back === 'title') title()
   else {
     world()
-    if (scene !== 'play' && scene !== 'map') ascent ? ascentMenu() : trial ? trialMenu() : overlay()
+    if (scene === 'ajustes') {
+    } else if (trial?.lesson && scene !== 'play') guia.lessonMenu()
+    else if (scene !== 'play' && scene !== 'map') ascent ? ascentMenu() : trial ? trialMenu() : overlay()
   }
+  if (scene === 'ajustes') guia.settings()
+  else if (scene !== 'title') guia.overlay()
+}
+function hush() {
+  muted = !muted
+  if (master) master.gain.value = muted ? 0 : 0.45
 }
 function tap(k) {
   soundOn()
   if (scene === 'loading') return
-  if (k === 'm' && master) {
-    muted = !muted
-    master.gain.value = muted ? 0 : 0.45
-    return
-  }
+  if (k === 'm' && master) return hush()
+  if (scene === 'ajustes') return guia.settingsKey(k)
+  if (k === 'o') return ['title', 'pause', 'dead', 'invitation'].includes(scene) ? guia.open() : undefined
   if (scene === 'map') {
     if (['tab', 'escape', 'enter', 'e'].includes(k)) scene = 'play'
     return
   }
+  const ok = ['enter', 'e', 'w', 'j'].includes(k)
+  if (trial?.lesson && guia.lessonKey(k, ok)) return
   if (k === 'tab' && scene === 'play' && depths) {
     keys = {}
     pressed = {}
     scene = 'map'
     return
   }
-  const ok = ['enter', 'e', 'w', 'j'].includes(k)
   if (ascent) {
     if (ascentKey(k, ok)) return
   } else if (trial && trialKey(k, ok)) return
   if (scene === 'title') {
     if (k === 'escape') return leave()
-    if (k === 'h') return openAscent()
+    if (k === 'h') return guia.begin(openAscent)
     if (k === 't') return beginTrial(0)
-    if (ok) start()
+    if (ok) guia.begin(start)
     return
   }
   if (scene === 'story') {
@@ -1504,11 +1524,11 @@ window.addEventListener('keydown', (e) => {
   if (scene === 'title') {
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]
     if (step) {
-      const n = mandos.embedded ? 4 : 3
+      const n = mandos.embedded ? 5 : 4
       picked = (picked + step + n) % n
       return e.preventDefault()
     }
-    if (k === 'enter') k = ['enter', 'h', 't', 'escape'][picked]
+    if (k === 'enter') k = ['enter', 'h', 't', 'o', 'escape'][picked]
   }
   if (k === 'f' && scene !== 'play' && !e.repeat) return mandos.fill()
   if (
@@ -1538,6 +1558,7 @@ window.addEventListener('keydown', (e) => {
       '5',
       '6',
       'q',
+      'o',
     ].includes(k)
   ) {
     e.preventDefault()
@@ -1558,6 +1579,12 @@ canvas.onpointerdown = (e) => {
   const box = canvas.getBoundingClientRect(),
     x = ((e.clientX - box.left) * 1280) / box.width,
     y = ((e.clientY - box.top) * 720) / box.height
+  if (scene === 'ajustes') return guia.settingsPointer(x, y)
+  if (guia.onButton(x, y)) return tap('o')
+  if (trial?.lesson && scene === 'pause') {
+    const row = guia.pauseRows[floor((y - 295) / 78)]
+    return row && x > 350 && x < 930 ? tap(row[2]) : undefined
+  }
   if (scene === 'title' && mandos.embedded && x < 320 && y < 80) return leave()
   if (scene === 'title' && x >= 110 && x <= 666 && y >= 480 && y < 560) return tap('h')
   if (trial && scene === 'play' && trial.divine.count && x > 990 && y >= 92 && y < 175) return tap('g')
@@ -1579,7 +1606,7 @@ canvas.onpointerdown = (e) => {
 mandos.setup({
   layout: { j: [0.45, 0.4, 1.15], w: [1.75, 0.35, 1], k: [0.5, 1.75, 0.92], l: [1.65, 1.5, 0.92], e: [2.9, 0.3, 0.84], f: [0.55, 2.8, 0.82], s: [2.75, 1.3, 0.8] },
   pad: { 0: 'w', 1: 'k', 2: 'j', 3: 'e', 4: 'g', 5: 'l', 6: 'k', 7: 'f', 8: 'tab', 9: 'escape' },
-  menu: { 0: 'enter', 1: 'escape', 2: 'r', 3: 'i', 8: 'q', 9: 'escape' },
+  menu: { 0: 'enter', 1: 'escape', 2: 'r', 3: 'i', 4: 'o', 8: 'q', 9: 'escape' },
   playing: () => scene === 'play',
   pause: () => scene === 'play' && tap('escape'),
 })
@@ -1633,7 +1660,7 @@ function between(k, paint) {
 }
 // Sharp on large screens, and back to 1280 pixels if the device cannot keep the pace.
 // Titanomaquia's settings decide the quality: it names the frame, or left it in this browser.
-const detail = (() => {
+let detail = (() => {
   const named = window.name.match(/ecos-(auto|alta|media|baja)/)?.[1]
   try {
     return named || localStorage.getItem('titanomaquia-calidad') || 'auto'
@@ -1651,6 +1678,15 @@ function resize() {
   canvas.width = width
   canvas.height = (width * 9) / 16
   c.setTransform(width / 1280, 0, 0, width / 1280, 0, 0)
+}
+function setDetail(value) {
+  detail = value
+  keep(slots.detail, value)
+  if (mandos.embedded) window.parent.postMessage('titanomaquia:calidad:' + value, '*')
+  rico = value !== 'media' && value !== 'baja'
+  sharp = value === 'alta' || (value !== 'baja' && !matchMedia('(pointer:coarse)').matches)
+  slow = 0
+  resize()
 }
 window.addEventListener('resize', resize)
 function frame(t) {

@@ -154,7 +154,7 @@ function beginTrial(index, retry = false) {
   trial.startGuard = p.guard
   p.safe = [p.x, p.y]
   Object.assign(p, {
-    hp: 8,
+    hp: full(),
     used: false,
     extra: true,
     dir: 1,
@@ -227,7 +227,7 @@ function trialKey(k, ok) {
   }
   if (k === 'i') {
     trial.immortal = !trial.immortal
-    if (trial.immortal) p.hp = 8
+    if (trial.immortal) p.hp = full()
     note(722, 0.37)
     return true
   }
@@ -369,7 +369,7 @@ function wound(e, n, x, y) {
       p.inv = 90
       chime()
     } else {
-      p.hp = min(8, p.hp + 1)
+      p.hp = min(full(), p.hp + 1)
       note(784, 0.42)
     }
   }
@@ -418,7 +418,7 @@ function trialCombat() {
       if (dx < -rx - 18 || dx > rx + (p.chain === 3 ? 155 : 116) || abs(dy) > ry + (bounce ? 96 : 72))
         continue
       p.hit.add(e)
-      wound(e, p.chain === 3 ? 3 : 1, p.x + p.dir * min(108, max(0, dx)), p.y - 46 + clamp(dy, -58, 51))
+      wound(e, (p.chain === 3 ? 3 : 1) + guia.answer(x, y), p.x + p.dir * min(108, max(0, dx)), p.y - 46 + clamp(dy, -58, 51))
       if (bounce) {
         p.vy = -12
         p.extra = true
@@ -531,6 +531,7 @@ function walkTrial() {
   }
   if (!p.updraft && !keys.w && p.vy < -7) p.vy += touch && !trial.duel ? 0.17 : 0.37
   if (pressed.k && !p.dash && !p.dashWait && !p.used) {
+    guia.dashed(p.inv)
     p.dash = 12
     p.used = true
     p.slash = p.wing = 0
@@ -574,7 +575,7 @@ function walkTrial() {
       p.safe = [p.x, p.y]
       if (!trial.duel && x > trial.check[0] + 300) {
         trial.check = [x + 46, y]
-        p.hp = min(8, p.hp + 1)
+        p.hp = min(full(), p.hp + 1)
         ring(p.x, p.y - 39, ice)
         note(660, 0.33)
       }
@@ -619,7 +620,7 @@ function trialStep() {
   for (const [i, [x, y]] of trial.layout.echoes.entries()) {
     if (!trial.gems.has(i) && hypot(p.x - x, p.y - y - 50) < 66) {
       trial.gems.add(i)
-      p.hp = min(8, p.hp + 1)
+      p.hp = min(full(), p.hp + 1)
       p.energy = 100
       ring(x, y, gold)
       burst(x, y, gold)
@@ -703,7 +704,7 @@ function trialBoss(b) {
     if (!b.t) rest()
   }
   const [x, y, rx, ry] = hitZone(b)
-  if (abs(p.x - x) < rx && abs(p.y - 44 - y) < ry) damage(b.x)
+  if (abs(p.x - x) < rx && abs(p.y - 44 - y) < ry) damage(b.x, false, b.stage !== 'charge')
 }
 function trialBackdrop() {
   t = clock / 60
@@ -950,7 +951,7 @@ function trialTime() {
 function trialHud() {
   const { index, duel, combo, zone, active } = trial
   rect(0, 0, 1280, 147, grad(0, 0, 0, 147, '#03081bef', '#03081984', '#03091c00'))
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < full(); i++) {
     const live = p.hp > i
     push(44 + i * 31, 39, 0.83)
     art(
