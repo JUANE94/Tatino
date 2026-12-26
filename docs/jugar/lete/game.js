@@ -1433,6 +1433,7 @@ function tap(k) {
   if (scene === 'loading') return
   if (k === 'm' && master) return hush()
   if (scene === 'ajustes') return guia.settingsKey(k)
+  if (k === 'x') return guia.opinable() ? guia.giveOpinion() : undefined
   if (k === 'o') return ['title', 'pause', 'dead', 'invitation'].includes(scene) ? guia.open() : undefined
   if (scene === 'map') {
     if (['tab', 'escape', 'enter', 'e'].includes(k)) scene = 'play'
@@ -1559,6 +1560,7 @@ window.addEventListener('keydown', (e) => {
       '6',
       'q',
       'o',
+      'x',
     ].includes(k)
   ) {
     e.preventDefault()
@@ -1581,6 +1583,7 @@ canvas.onpointerdown = (e) => {
     y = ((e.clientY - box.top) * 720) / box.height
   if (scene === 'ajustes') return guia.settingsPointer(x, y)
   if (guia.onButton(x, y)) return tap('o')
+  if (guia.opinable() && x > 956 && x < 1180 && y > 54 && y < 114) return tap('x')
   if (trial?.lesson && scene === 'pause') {
     const row = guia.pauseRows[floor((y - 295) / 78)]
     return row && x > 350 && x < 930 ? tap(row[2]) : undefined

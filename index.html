@@ -63,6 +63,7 @@
     const LIA = 7 // her place in every list of characters
   </script>
   <script src="mandos.js"></script>
+  <script src="opinion.js"></script>
   <script src="movimiento.js"></script>
   <script src="arena.js"></script>
   <script src="materia.js"></script>
@@ -1720,6 +1721,19 @@
       show('menu', 1)
       beep(440)
     }
+    // What the game knows about this attempt, for whoever wants to send an opinion.
+    function giveOpinion() {
+      const name = cast[id][0],
+        ended = mode !== 'pause',
+        short = diario.result().short
+      opinion.show([
+        'Juego: El asalto al Olimpo',
+        `Titán: ${name[0]}${name.slice(1).toLowerCase()}`,
+        lesson ? 'Estaba en los Primeros pasos' : ended ? short : 'Lo dejé en pausa ' + short.replace('Caí ', ''),
+        `Tiempo: ${diario.clock(run.time)}, modo ${run.practice ? 'práctica' : run.daily ? 'desafío del día' : run.story ? 'Relato' : 'una vida'}, semilla ${run.code}`,
+        `Calidad: ${detail}`,
+      ])
+    }
     function openFeats() {
       show('feats', 16)
       beep(440)
@@ -1895,7 +1909,7 @@
       return actions.find(([k]) => bindings[k].includes(key))?.[0] || key
     }
     onkeydown = (e) => {
-      if (ecos || diario.open || e.ctrlKey || e.altKey || e.metaKey) return
+      if (ecos || diario.open || opinion.open || e.ctrlKey || e.altKey || e.metaKey) return
       const key = e.key.toLowerCase()
       if ([' ', 'tab', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', "'", '/'].includes(key)) e.preventDefault()
       if (e.repeat) return

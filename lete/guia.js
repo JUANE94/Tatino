@@ -60,7 +60,10 @@ const guia = (() => {
   }
   // Relato: Lía gets up twice in each zone.
   function lift() {
-    if (!relato || p.lifts >= 2) return false
+    if (!relato || p.lifts >= 2) {
+      falls++
+      return false
+    }
     p.lifts = (p.lifts || 0) + 1
     p.hp = Math.ceil(full() / 2)
     p.inv = 140
@@ -69,7 +72,24 @@ const guia = (() => {
     say(p.lifts === 1 ? 'Lía se levanta   ·   Puede hacerlo otra vez' : 'Lía se levanta por última vez')
     return true
   }
+  // Where Lía was last, for whoever wants to send an opinion.
+  let last = null
+  function remember() {
+    const s = floor(steps / 60)
+    last = [
+      trial?.lesson ? 'Estaba en los Primeros pasos' : `Parte: ${trial ? (ascent ? 'Ascenso' : 'Probar los poderes') : 'historia'}, ${trial ? arenas[trial.index] : zoneTitle()}`,
+      `Tiempo jugado: ${floor(s / 60)}:${String(s % 60).padStart(2, '0')}, veces que cayó Lía: ${falls}`,
+    ]
+  }
+  let steps = 0,
+    falls = 0
+  const opinable = () => ['pause', 'dead', 'victory', 'end'].includes(scene)
+  function giveOpinion() {
+    if ((scene === 'ajustes' ? back : scene) !== 'title' && p) remember()
+    opinion.show(['Juego: Ecos del Olympo', ...(last || ['Todavía no he jugado']), `Modo: ${relato ? 'Relato' : 'normal'}, calidad ${detail}`])
+  }
   function step() {
+    if (steps++ % 30 === 0) remember()
     if (p.answer) p.answer--
     if (noticeTime) noticeTime--
     for (const h of halos) h.age++
@@ -298,6 +318,7 @@ const guia = (() => {
         only: true,
         turn: () => school(() => (scene = 'title')),
       },
+      { name: 'Enviar opinión', value: '', note: 'Prepara un texto para contarle a alguien qué te ha parecido.', only: true, turn: giveOpinion },
       { name: 'Volver', value: '', note: '', only: true, turn: close },
     ].filter(Boolean)
   function open() {
@@ -361,6 +382,10 @@ const guia = (() => {
     if (scene === 'dead' && !relato) text('Prueba el modo Relato', 212, 122, 17, gold, 'Georgia')
   }
   function overlay() {
+    if (opinable()) {
+      inset(1068, 84, 204, 46, '#071429f0', gold, 23)
+      text((touch || mandos.device === 'mando' ? '' : 'X   ·   ') + 'Enviar opinión', 1068, 85, touch ? 20 : 18, ivory, 'Georgia')
+    }
     if (noticeTime && scene === 'play') {
       push()
       c.globalAlpha = min(1, noticeTime / 18)
@@ -371,7 +396,7 @@ const guia = (() => {
   }
   return {
     begin, school, step, clear, world, overlay, button, onButton, buttonX, dashed, perfect, answer, lift,
-    sentinel, lessonKey, lessonMenu, lessonHud, open, settings, settingsKey, settingsPointer,
+    opinable, giveOpinion, sentinel, lessonKey, lessonMenu, lessonHud, open, settings, settingsKey, settingsPointer,
     pauseRows,
     get back() {
       return scene === 'ajustes' ? back : scene

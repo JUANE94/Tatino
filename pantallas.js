@@ -124,9 +124,9 @@ const pantallas = (() => {
     if (mode === 'pause')
       return [
         ...row(205, 19, [['Continuar', resume], lesson ? ['Saltar la guía', guia.finish] : ['Repetir intento', replay], ['Salir al menú', abandon]]),
-        ...row(230, 19, [['Ajustes', openControls], full(), sound()]),
+        ...row(230, 19, [['Ajustes', openControls], ['Enviar opinión', giveOpinion], full(), sound()]),
       ]
-    if (mode === 'lost' || mode === 'win') return row(206, 26, [[run.daily ? 'Intentarlo otra vez' : 'Repetir esta semilla', replay], !run.practice && ['Compartir', diario.show], ['Volver al menú', abandon]])
+    if (mode === 'lost' || mode === 'win') return row(206, 26, [[run.daily ? 'Intentarlo otra vez' : 'Repetir esta semilla', replay], !run.practice && ['Compartir', diario.show], ['Enviar opinión', giveOpinion], ['Volver al menú', abandon]])
     if (mode === 'controls')
       return [
         ...actions.map(([k], i) => ({ x: 62, y: 59 + i * 20, w: 356, h: 17.5, act: () => listenFor(k) })),
