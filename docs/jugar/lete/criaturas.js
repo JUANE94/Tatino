@@ -9,12 +9,13 @@ const criaturas = (() => {
   }
   const told = new Set()
   let tip = null
-  // The strongest of its kind in each zone of the trials and of the ascent.
+  // The strongest of its kind in each zone. In the story they only wait on the high and deep paths.
   function crown() {
-    if (!trial || boss || foes.length < 3) return
-    for (const e of [foes[2], foes[foes.length - 1]]) {
+    if (boss || foes.length < 3) return
+    const chosen = trial ? [foes[2], foes[foes.length - 1]] : area ? [foes[0], foes[1]] : [foes[1]]
+    for (const e of chosen) {
       e.elite = true
-      e.hp = e.max = e.fly ? 6 : 9
+      e.hp = e.max = trial ? (e.fly ? 6 : 9) : e.fly ? 4 : 6
     }
   }
   const nest = (e) => [e.ox + sin(clock * 0.027 + e.phase) * 84, e.oy + sin(clock * 0.047 + e.phase) * 28]
@@ -115,8 +116,9 @@ const criaturas = (() => {
   function fallen(e) {
     if (!e.elite) return
     p.hp = min(full(), p.hp + 1)
-    p.energy = 100
-    tip = { text: 'Élite vencida: recuperas vida y la luz del Filo', t: 150 }
+    if (trial) p.energy = 100
+    else p.guard = max(p.guard || 0, 1)
+    tip = { text: trial ? 'Élite vencida: recuperas vida y la luz del Filo' : 'Élite vencida: recuperas vida y ganas un escudo', t: 150 }
     note(988, 0.8, 0.18)
   }
   function step() {

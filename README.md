@@ -2,7 +2,7 @@
 
 **Tres dioses. Una sola vida.** Elige a Atlas, Cronos o Prometeo y enfréntate a Ares, Poseidón y Zeus. Cada intento cambia el recorrido. ¿Aceptarías una maldición para golpear más fuerte?
 
-**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V25 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v25.zip)** · Incluye Ecos del Olympo
+**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V26 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v26.zip)** · Incluye Ecos del Olympo
 
 Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en la portada. Puedes jugar sin conexión.
 
@@ -15,6 +15,14 @@ El portal y las victorias no te curan automáticamente. Las franjas rojas antici
 Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni conexión. Conserva los archivos `.js` y las carpetas `arte`, `musica` y `lete` junto a `index.html`, o ejecuta `python3 build.py` para reunir los dos juegos en un único `Titanomaquia.html`.
 
 La web del juego está en `docs/`. Tras cambiar el juego o el tráiler, ejecuta `python3 web.py` para actualizar la copia que sirve GitHub Pages.
+
+## V26 · A tu gusto
+
+- **Teclas en Ecos del Olympo:** en Ajustes, «Teclas» cambia la tecla de cada acción. Si ya se usaba, las dos acciones la intercambian. Los textos del juego muestran la tecla elegida y los menús no cambian.
+- **Dos volúmenes:** uno para la música y otro para las voces y los efectos, compartidos por los dos juegos.
+- **Élites en la historia de Ecos:** una en el Atrio y dos en el jardín, siempre en las rutas altas o profundas. Al vencerlas recuperas vida y ganas un escudo.
+
+`tests/ajustes.py` comprueba las tres cosas.
 
 ## V25 · Voces y tambores
 

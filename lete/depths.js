@@ -335,7 +335,7 @@ function atlas() {
   text(shelves[area].names[1], 640, 574, 21, gold)
   text(
     '●  Lía       ✦  Reliquia       ↑  Corriente de salto       ' +
-      (touch ? 'Bajar' : 'S o ↓') +
+      (touch ? 'Bajar' : teclas.down()) +
       '  ·  Descender',
     640,
     615,
@@ -343,7 +343,7 @@ function atlas() {
     ice,
     'Georgia',
   )
-  text(touch ? 'Toca para volver' : 'Tab o Esc para volver', 640, 651, 18, ivory, 'Georgia')
+  text(touch ? 'Toca para volver' : teclas.name('tab') + ' o Esc para volver', 640, 651, 18, ivory, 'Georgia')
 }
 function explorationTip() {
   if (criaturas.tip()) return criaturas.tip().text
@@ -354,7 +354,7 @@ function explorationTip() {
     return (
       (trial ? 'Doble salto' : 'Mantén el salto') +
       ' para subir   ·   ' +
-      (touch ? 'Bajar' : 'S o ↓') +
+      (touch ? 'Bajar' : teclas.down()) +
       ' para descender'
     )
   return ''
@@ -374,7 +374,7 @@ function explorationHud() {
     return
   }
   mapChart(false)
-  text(touch ? 'Mapa' : 'Tab', 844, 83, 17, ivory, 'Georgia')
+  text(touch ? 'Mapa' : teclas.name('tab'), 844, 83, 17, ivory, 'Georgia')
   if (!trial) {
     const tip = explorationTip()
     if (tip) hint(tip, 640, arrival > 0 ? 248 : 153, 20)

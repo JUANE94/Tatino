@@ -129,7 +129,8 @@ const pantallas = (() => {
     if (mode === 'lost' || mode === 'win') return row(206, 26, [[run.daily ? 'Intentarlo otra vez' : 'Repetir esta semilla', replay], !run.practice && ['Compartir', diario.show], ['Enviar opinión', giveOpinion], ['Volver al menú', abandon]])
     if (mode === 'controls')
       return [
-        ...actions.map(([k], i) => ({ x: 62, y: 59 + i * 20, w: 356, h: 17.5, act: () => listenFor(k) })),
+        ...actions.map(([k], i) => ({ x: 62, y: 57 + i * 17, w: 356, h: 15.4, act: () => listenFor(k) })),
+        ...['musica', 'efectos'].map((level, i) => ({ level, name: ['Música', 'Voces y efectos'][i], x: 27 + i * 217, y: 209, w: 209, h: 18, act: () => setLevel(level, (levels[level] + 1) % 11) })),
         ...row(232, 20, [['Calidad: ' + detail, nextDetail], sound(), ['Restablecer teclas', resetKeys], ['Volver', closeControls]]),
       ]
     return [{ x: 214, y: 0, w: 52, h: 40, act: pause }]
@@ -424,12 +425,25 @@ const pantallas = (() => {
     say(
       mandos.device === 'tactil' ? 'Arrastra el pulgar izquierdo para moverte. Si el juego va lento, baja la calidad.' : 'Elige una acción para cambiar su tecla.  F: pantalla completa.  Si va lento, baja la calidad.',
       240,
-      226,
+      203,
       8.8,
       pale,
       430,
     )
-    all.slice(actions.length).forEach((r, i) => pill(r, i + actions.length))
+    all.slice(actions.length).forEach((r, i) => (r.level ? volume(r, i + actions.length) : pill(r, i + actions.length)))
+  }
+  function volume(r, i) {
+    const on = focus === i,
+      y = r.y + r.h / 2,
+      off = muted || (r.level === 'musica' && !tunes),
+      n = off ? 0 : levels[r.level]
+    panel(r.x, r.y, r.w, r.h, on, gold, 6)
+    text(r.name, r.x + 9, y + 3, 8.8, on ? ivory : gold, { align: 'left' })
+    for (let k = 1; k <= 10; k++) {
+      c.fillStyle = k <= n ? (on ? '#ffe6a4' : gold) : '#39425f'
+      c.fillRect(r.x + 90 + k * 8.6, y - 2 - k * 0.3, 6.2, 4 + k * 0.6)
+    }
+    text(n ? n * 10 + '' : 'No', r.x + r.w - 10, y + 3, 8, on ? ivory : gold)
   }
   function cap(name, x, y) {
     const w = max(13, name.length * 5 + 8)

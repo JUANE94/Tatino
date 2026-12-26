@@ -41,7 +41,7 @@ function battleMusic() {
     const [url] = bossSongs[area]
     const gain = ac.createGain()
     gain.gain.value = 0
-    gain.connect(master)
+    gain.connect(channels.musica.dry)
     const song = (concert = { enemy, gain })
     if (location.protocol === 'file:' && !url.startsWith('data:')) {
       song.media = new Audio(url)
@@ -69,9 +69,9 @@ function battleMusic() {
     vol = guia.back === 'pause' || !songs ? 0 : enemy.awe ? 0.3 : loose ? 1.06 : 0.86
   const { media, source } = concert,
     at = media ? (media.paused ? 0 : media.currentTime) : source ? (now - concert.start) % source.buffer.duration : 0
-  if (loose && vol && !enemy.awe && at && !muted) drums.follow(ac, master, ['mar', 'sombra', 'marcha'][area], at, enemy.hp < enemy.max * 0.22 ? 2 : 1)
+  if (loose && vol && !enemy.awe && at && !muted) drums.follow(ac, channels.musica.dry, ['mar', 'sombra', 'marcha'][area], at, enemy.hp < enemy.max * 0.22 ? 2 : 1)
   else drums.quiet()
-  if (concert.media) concert.media.volume = muted ? 0 : vol * 0.45
+  if (concert.media) concert.media.volume = muted ? 0 : vol * 0.45 * loudness('musica')
   if (concert.volume !== vol) {
     concert.volume = vol
     concert.gain.gain.setTargetAtTime(vol, now, 0.08)
@@ -95,9 +95,9 @@ function listen() {
     if (!now.has(o) && o.hp > 0) continue // another zone
     const name = great ? ['ceto', 'morfeo', 'helios'][area] : o.fly ? 'polilla' : 'bestia',
       how = { pan: far / 640, loud: great ? 1.2 : 1.1 - abs(far) / 1300, pitch: o.elite ? 0.78 : 1 }
-    if ((o.awe || 0) > awe) say(ac, master, name, 'rugido', how)
-    else if (o.hp <= 0 && hp > 0) say(ac, master, name, 'muerte', how)
-    else if (o.hp < hp) say(ac, master, name, 'dolor', { ...how, loud: how.loud * 0.8, rest: great ? 1.3 : 0.28 })
-    else if (great ? stage === 'rest' && o.stage !== stage : o.wind && !wind) say(ac, master, name, great ? 'ataque' : 'aviso', { ...how, loud: how.loud * (great ? 0.65 : 1) })
+    if ((o.awe || 0) > awe) say(ac, channels.efectos.dry, name, 'rugido', how)
+    else if (o.hp <= 0 && hp > 0) say(ac, channels.efectos.dry, name, 'muerte', how)
+    else if (o.hp < hp) say(ac, channels.efectos.dry, name, 'dolor', { ...how, loud: how.loud * 0.8, rest: great ? 1.3 : 0.28 })
+    else if (great ? stage === 'rest' && o.stage !== stage : o.wind && !wind) say(ac, channels.efectos.dry, name, great ? 'ataque' : 'aviso', { ...how, loud: how.loud * (great ? 0.65 : 1) })
   }
 }

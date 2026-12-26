@@ -13,6 +13,7 @@ const musica = (() => {
   let kit = null, // level of the percussion
     seen = new WeakMap(), // what each creature was doing one step ago
     out = null,
+    fx = null, // voices, blows and warnings
     songs = null,
     filter = null,
     hiss = null,
@@ -26,6 +27,9 @@ const musica = (() => {
     press.connect(audio.destination)
     out = audio.createGain()
     out.connect(press)
+    fx = audio.createGain()
+    fx.gain.value = loudness('efectos')
+    fx.connect(out)
     songs = audio.createGain()
     songs.gain.value = 0
     filter = audio.createBiquadFilter()
@@ -39,7 +43,7 @@ const musica = (() => {
     const data = hiss.getChannelData(0)
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
   }
-  const node = () => (connect(), out)
+  const node = () => (connect(), fx)
   function load(name) {
     if (!ready.has(name)) {
       const url = files[name]
@@ -107,14 +111,14 @@ const musica = (() => {
     // Unleashed gods: the song holds its breath during the roar and comes back with drums.
     const rage = mode === 'play' && !route && !lesson && boss?.hp > 0 && (boss.rage || boss.hp < boss.max / 2),
       roar = rage && boss.awe > 0,
-      volume = silent ? 0 : loud * (mode === 'play' ? (roar ? 0.4 : rage ? 1.3 : 1) : 0.75),
+      volume = silent ? 0 : loud * loudness('musica') * (mode === 'play' ? (roar ? 0.4 : rage ? 1.3 : 1) : 0.75),
       tone = mode === 'pause' || (mode === 'controls' && run) ? 520 : 18000
     if (now.media) {
       now.media.volume = volume * (tone < 1000 ? 0.4 : 1)
       if (silent && !now.media.paused) now.media.pause()
       if (!silent && now.media.paused) now.media.play().catch(() => {})
     }
-    const beat = rage && !roar && !silent ? 0.3 : 0
+    const beat = rage && !roar && !silent ? 0.3 * loudness('musica') : 0
     if (kit.volume !== beat) kit.gain.setTargetAtTime((kit.volume = beat), audio.currentTime, 0.08)
     const at = now.media ? (now.media.paused ? 0 : now.media.currentTime) : now.start ? (audio.currentTime - now.start) % now.source.buffer.duration : 0
     if (beat && at) drums.follow(audio, kit, now.name, at, boss.hp < boss.max * 0.22 ? 2 : 1)
@@ -143,10 +147,10 @@ const musica = (() => {
       const name = lesson ? 'guard' : nameOf(o),
         how = { pan: d / 240, loud: route ? 1 - Math.abs(d) / 420 : 1, pitch: o.elite ? 0.78 : 1 }
       if (!voces.cast[name]) continue
-      if (now.awe > old.awe || (act === 'roar' && old.act !== act)) say(audio, out, name, 'rugido', how)
-      else if (!o.hp && old.hp) say(audio, out, name, 'muerte', how)
-      else if (o.hp < old.hp) say(audio, out, name, 'dolor', { ...how, loud: how.loud * 0.8, rest: route ? 0.28 : 1.3 })
-      else if ((now.wind && !old.wind) || (act !== old.act && act && act !== 'rest')) say(audio, out, name, route ? 'aviso' : 'ataque', { ...how, loud: how.loud * (route ? 1 : 0.6) })
+      if (now.awe > old.awe || (act === 'roar' && old.act !== act)) say(audio, fx, name, 'rugido', how)
+      else if (!o.hp && old.hp) say(audio, fx, name, 'muerte', how)
+      else if (o.hp < old.hp) say(audio, fx, name, 'dolor', { ...how, loud: how.loud * 0.8, rest: route ? 0.28 : 1.3 })
+      else if ((now.wind && !old.wind) || (act !== old.act && act && act !== 'rest')) say(audio, fx, name, route ? 'aviso' : 'ataque', { ...how, loud: how.loud * (route ? 1 : 0.6) })
     }
   }
   function rest() {
@@ -167,12 +171,13 @@ const musica = (() => {
     g.gain.setValueAtTime(0.0001, t)
     g.gain.linearRampToValueAtTime(volume, t + length * 0.18)
     g.gain.exponentialRampToValueAtTime(0.0001, t + length)
-    s.connect(f).connect(g).connect(out)
+    s.connect(f).connect(g).connect(fx)
     s.start(t, Math.random() * 0.1)
     s.stop(t + length)
   }
   return {
     node,
+    levels: () => fx?.gain.setTargetAtTime(loudness('efectos'), audio.currentTime, 0.04),
     update,
     listen,
     rest,

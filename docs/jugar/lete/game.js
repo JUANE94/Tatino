@@ -131,6 +131,12 @@ let ac,
   echo,
   beat = 0,
   nextNote = 0
+// Music and everything else have their own volume. The harp and the effects also go through the echo.
+const channels = {}
+let playing = 'efectos'
+function applyLevels() {
+  for (const name in channels) for (const g of Object.values(channels[name])) g.gain.setTargetAtTime(loudness(name), ac.currentTime, 0.04)
+}
 function soundOn() {
   if (!window.AudioContext) return
   if (!ac) {
@@ -138,6 +144,10 @@ function soundOn() {
     master = ac.createGain()
     master.gain.value = 0.45
     master.connect(ac.destination)
+    for (const name in levels) {
+      const c = (channels[name] = { dry: ac.createGain(), wet: ac.createGain() })
+      c.dry.connect(master)
+    }
     echo = ac.createDelay()
     echo.delayTime.value = 0.34
     let fb = ac.createGain()
@@ -145,6 +155,8 @@ function soundOn() {
     echo.connect(fb)
     fb.connect(echo)
     fb.connect(master)
+    for (const name in channels) channels[name].wet.connect(echo)
+    applyLevels()
   }
   if (ac.state === 'suspended') ac.resume()
 }
@@ -161,8 +173,8 @@ function note(freq, dur, vol = 0.09, type = 'sine', delay = 0, end = freq) {
   g.gain.linearRampToValueAtTime(vol, t + min(0.04, dur / 4))
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
   o.connect(g)
-  g.connect(master)
-  g.connect(echo)
+  g.connect(channels[playing].dry)
+  g.connect(channels[playing].wet)
   o.start(t)
   o.stop(t + dur)
 }
@@ -171,6 +183,7 @@ function chime() {
 }
 function music() {
   if (!ac || battleMusic() || ac.currentTime < nextNote || guia.back === 'pause' || !songs) return
+  playing = 'musica'
   const battle = scene === 'play' && boss?.hp > 0
   const base = [146.83, 116.54, 174.61, 130.81][floor(beat / 8) % 4]
   if (beat % 8 === 0) {
@@ -180,6 +193,7 @@ function music() {
   const f = base * [2, 3, 4, 6, 3, 4, 8, 6][(beat + area * 2) % 8]
   if (beat % 3 !== 2 || battle) note(f, 2.1, 0.063)
   if (battle && beat % 2 === 0) note(110, 0.42, 0.28, 'sine', 0, 40)
+  playing = 'efectos'
   nextNote = ac.currentTime + (battle ? 0.255 : 0.565)
   beat++
 }
@@ -256,6 +270,7 @@ function room(i, x) {
     foe(1710, 451, true)
     foe(2350, 590)
   }
+  criaturas.crown()
   if (i === 2 && !cleared)
     boss = { x: 990, y: 590, dir: -1, hp: 20, max: 20, hit: 0, stage: 'rest', t: 100, turn: 0, marks: [] }
   keys = {}
@@ -506,6 +521,7 @@ function heroStep() {
         burst(e.x, e.y - 50, zone().hue, 35, 9)
         p.hp = min(life(), p.hp + 1)
         note(880, 1)
+        if (e !== boss) criaturas.fallen(e)
         if (e === boss) {
           cleared = true
           shots = []
@@ -1176,7 +1192,7 @@ function warden(b) {
 function forPad(str) {
   const play = scene === 'play',
     names = play
-      ? { E: 'Y', F: 'RT', G: 'LB', K: 'B', Tab: 'Ver', Esc: 'Menú', 'S o ↓': '↓' }
+      ? { E: 'Y', F: 'RT', G: 'LB', K: 'B', J: 'X', L: 'RB', 'A D': '←  →', Espacio: 'A', 'Espacio ×2': 'A ×2', Tab: 'Ver', Esc: 'Menú', 'S o ↓': '↓' }
       : { E: 'A', Intro: 'A', Q: 'Ver', R: 'X', I: 'Y', Esc: 'B', 'A / D': '←  →', H: '', T: '' }
   if (str in names) return names[str]
   return str
@@ -1247,11 +1263,11 @@ function hud() {
   for (const x of [1223, 1233]) rect(x, 39, 4, 22, ivory)
   const action = interact()
   if (action)
-    hint((touch ? 'Usar' : 'E') + '   ·   ' + action[0], clamp(p.x - cam, 175, 1105), p.y - viewY - 152)
+    hint((touch ? 'Usar' : teclas.name('e')) + '   ·   ' + action[0], clamp(p.x - cam, 175, 1105), p.y - viewY - 152)
   if (!touch && !area && !bells && clock < 460) {
     rect(0, 630, 1280, 90, grad(0, 630, 0, 705, '#01071600', '#010716fa'))
     text(
-      'A D   Mover       Espacio   Saltar       J   Cortar       E   Usar       Esc   Pausa',
+      teclas.line(['ad', 'Mover'], ['w', 'Saltar'], ['j', 'Cortar'], ['e', 'Usar'], ['escape', 'Pausa']),
       640,
       669,
       20,
@@ -1453,7 +1469,7 @@ function overlay() {
       text(
         touch
           ? '◀ ▶   Mover      Salto   Saltar      Corte   Atacar'
-          : 'A / D   Mover      Espacio   Saltar      J   Atacar',
+          : teclas.line(['ad', 'Mover'], ['w', 'Saltar'], ['j', 'Atacar']),
         640,
         303,
         23,
@@ -1463,7 +1479,7 @@ function overlay() {
       text(
         touch
           ? 'Usar   Interactuar      Velo   Esquivar'
-          : 'E   Interactuar      K   Velo      M   Sonido',
+          : teclas.line(['e', 'Interactuar'], ['k', 'Velo']) + '      M   Sonido',
         640,
         355,
         23,
@@ -1592,7 +1608,16 @@ const alias = (k) =>
   k
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return
-  let k = alias(e.key.toLowerCase())
+  const key = e.key.toLowerCase()
+  if (teclas.waiting) {
+    e.preventDefault()
+    if (!e.repeat) e.isTrusted ? teclas.rebind(key) : teclas.listen(null)
+    return
+  }
+  // Real keys follow the player's choice while playing. mandos.js already sends the action itself.
+  const chosen = e.isTrusted && (scene === 'play' || (scene === 'map' && teclas.action(key)))
+  let k = chosen ? teclas.play(key) : alias(key)
+  if (k === null) return e.preventDefault()
   if (scene === 'title') {
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]
     if (step) {
@@ -1638,7 +1663,12 @@ window.addEventListener('keydown', (e) => {
     if (!e.repeat) tap(k)
   }
 })
-window.addEventListener('keyup', (e) => (keys[alias(e.key.toLowerCase())] = false))
+window.addEventListener('keyup', (e) => {
+  const key = e.key.toLowerCase(),
+    k = e.isTrusted && teclas.action(key)
+  if (k) keys[k] = false
+  if (!k || scene !== 'play') keys[alias(key)] = false
+})
 window.addEventListener('blur', () => {
   keys = {}
   pressed = {}

@@ -1,5 +1,5 @@
 // Primeros pasos, ajustes, modo Relato y esquiva perfecta de Ecos del Olympo.
-const slots = { story: 'titanomaquia-ecos-modo', learned: 'titanomaquia-ecos-guia', songs: 'titanomaquia-ecos-musica', detail: 'titanomaquia-calidad' }
+const slots = { story: 'titanomaquia-ecos-modo', learned: 'titanomaquia-ecos-guia', songs: 'titanomaquia-ecos-musica', detail: 'titanomaquia-calidad', musica: 'titanomaquia-volumen-musica', efectos: 'titanomaquia-volumen-efectos' }
 function stored(slot) {
   try {
     return localStorage.getItem(slot)
@@ -9,6 +9,22 @@ function keep(slot, value) {
   try {
     localStorage.setItem(slot, value)
   } catch {}
+}
+// Volumes go from 0 to 10 and are shared by both games. The selector sends them in the name of the frame.
+const levels = (() => {
+  const sent = window.name.match(/-v(\d+)\.(\d+)/),
+    read = (name, i) => {
+      const n = Number(sent?.[i] ?? stored(slots[name]) ?? 10)
+      return n >= 0 && n <= 10 ? Math.round(n) : 10
+    }
+  return { musica: read('musica', 1), efectos: read('efectos', 2) }
+})()
+const loudness = (name) => (levels[name] / 10) ** 2
+function setLevel(name, value) {
+  levels[name] = clamp(value, 0, 10)
+  keep(slots[name], levels[name])
+  applyLevels()
+  if (mandos.embedded) window.parent.postMessage(`titanomaquia:volumen:${levels.musica}:${levels.efectos}`, '*')
 }
 let relato = stored(slots.story) === 'relato', // more life, soft falls and two more chances
   songs = stored(slots.songs) !== 'no',
@@ -121,10 +137,9 @@ const guia = (() => {
   // ---- First steps: a quiet room where nothing can be lost
   const pads = { w: 'A', k: 'B', j: 'X', l: 'RB' },
     names = { w: 'Salto', k: 'Velo', j: 'Corte', l: 'Alba' },
-    letters = { w: 'Espacio', k: 'K', j: 'J', l: 'L' }
-  const key = (k) => (mandos.device === 'mando' ? pads : touch ? names : letters)[k]
+    key = (k) => (mandos.device === 'mando' ? pads[k] : touch ? names[k] : teclas.name(k))
   const lessons = [
-    ['Muévete', () => (mandos.device === 'mando' ? 'Usa la palanca izquierda' : touch ? 'Arrastra el pulgar por la izquierda' : 'Usa A y D, o las flechas'), (l) => l.walked > 340],
+    ['Muévete', () => (mandos.device === 'mando' ? 'Usa la palanca izquierda' : touch ? 'Arrastra el pulgar por la izquierda' : `Usa ${teclas.name('a')} y ${teclas.name('d')}`), (l) => l.walked > 340],
     ['Abre las Alas', () => `Pulsa ${key('w')} y, en el aire, vuelve a pulsar`, () => p.wing > 0],
     ['Corta', () => `Pulsa ${key('j')} junto al centinela y encadena tres golpes`, () => trial.combo >= 3],
     ['Usa el Velo', () => `Pulsa ${key('k')} para cruzar los ataques sin daño`, () => p.dash > 0],
@@ -265,7 +280,7 @@ const guia = (() => {
     rect(38, 49, p.energy * 1.7, 7, grad(38, 0, 208, 0, '#e56a32', gold, ivory))
     text('Energía', 123, 78, 17, ivory, 'Georgia')
     inset(1160, 46, 130, 44, '#09162bc4', '#f3d9ae99', 22)
-    text(touch ? 'Pausa' : 'Esc · Pausa', 1160, 47, 17, ivory, 'Georgia')
+    text(touch ? 'Pausa' : teclas.name('escape') + ' · Pausa', 1160, 47, 17, ivory, 'Georgia')
     if (e?.wind && l.at === 4) {
       const now = e.wind < 34
       glow(e.x - cam, e.y - 118 - viewY, now ? 80 : 30, now ? gold : rose, 0.7)
@@ -297,11 +312,22 @@ const guia = (() => {
       },
       {
         name: 'Música',
-        value: songs ? 'Sí' : 'No',
-        note: 'Los efectos siguen sonando sin ella.',
-        turn() {
-          songs = !songs
+        level: songs ? levels.musica : 0,
+        note: 'Vale para los dos juegos.',
+        set(n) {
+          songs = n > 0
           keep(slots.songs, songs ? 'si' : 'no')
+          if (songs && muted) hush()
+          setLevel('musica', n)
+        },
+      },
+      {
+        name: 'Voces y efectos',
+        level: levels.efectos,
+        note: 'Golpes, voces de criaturas y guardianes, y avisos. Vale para los dos juegos.',
+        set(n) {
+          if (n && muted) hush()
+          setLevel('efectos', n)
         },
       },
       {
@@ -310,6 +336,7 @@ const guia = (() => {
         note: 'Silencia todo el juego. También con la tecla M.',
         turn: hush,
       },
+      !touch && { name: 'Teclas', value: '', note: 'Elige una tecla para cada acción.', only: true, turn: openKeys },
       mandos.canFill && { name: 'Pantalla completa', value: '', note: 'Entra o sal de la pantalla completa.', turn: () => mandos.fill() },
       back === 'title' && {
         name: 'Primeros pasos',
@@ -324,6 +351,7 @@ const guia = (() => {
   function open() {
     back = scene
     row = 0
+    keysOpen = false
     scene = 'ajustes'
     keys = {}
     pressed = {}
@@ -331,21 +359,110 @@ const guia = (() => {
   function close() {
     scene = back
   }
+  // ---- Keys
+  let keysOpen = false,
+    spot = 0
+  function openKeys() {
+    keysOpen = true
+    spot = 0
+  }
+  const box = (i) => {
+    const n = teclas.actions.length
+    return i < n ? [440 + 400 * floor(i / 6), 196 + (i % 6) * 58, 384, 50] : [440 + 400 * (i - n), 562, 384, 50]
+  }
+  function pickKey(i) {
+    spot = i
+    const n = teclas.actions.length
+    if (i < n) teclas.listen(teclas.actions[i][0])
+    else if (i === n) teclas.reset()
+    else keysOpen = false
+  }
+  function keysKey(k) {
+    const n = teclas.actions.length
+    if (teclas.waiting) return teclas.listen(null)
+    if (k === 'escape' || k === 'o') keysOpen = false
+    else if (k === 'w' || k === 's') {
+      const col = spot < n ? floor(spot / 6) : spot - n,
+        at = spot < n ? spot % 6 : 6,
+        next = (at + (k === 's' ? 1 : 6)) % 7
+      spot = next === 6 ? n + col : col * 6 + next
+    } else if (k === 'a' || k === 'd') spot = spot < n ? (spot + 6) % 12 : n + 1 - (spot - n)
+    else if (k === 'enter' || k === 'e' || k === 'j') pickKey(spot)
+    else return
+    note(587, 0.25, 0.07)
+  }
+  function keysPointer(x, y) {
+    if (teclas.waiting) return teclas.listen(null)
+    for (let i = 0; i < teclas.actions.length + 2; i++) {
+      const [u, v, w, h] = box(i)
+      if (abs(x - u) < w / 2 && abs(y - v) < h / 2) {
+        pickKey(i)
+        return note(587, 0.25, 0.07)
+      }
+    }
+  }
+  function keysScreen() {
+    const n = teclas.actions.length
+    text('Teclas', 640, 92, 40, ivory, 'Templo', 2)
+    rule(640, 130, 230)
+    for (let i = 0; i < n + 2; i++) {
+      const [x, y, w, h] = box(i),
+        on = i === spot
+      inset(x, y, w, h, on ? '#21465f' : '#0d1930', on ? gold : '#a9a9bb55', 14)
+      if (i >= n) {
+        plain(i === n ? 'Restablecer teclas' : 'Volver', x, y + 1, 21, on ? gold : ivory)
+        continue
+      }
+      const [a, name, pad] = teclas.actions[i]
+      plain(name, x - 100, y + 1, 19, ivory)
+      if (teclas.waiting === a) plain('Pulsa una tecla…', x + 88, y + 1, 18, ice)
+      else {
+        const list = teclas.keys(a).slice(0, 2).map(teclas.label)
+        plain(list[0], x + (list[1] ? 40 : 76), y + 1, 20, gold)
+        if (list[1]) plain(list[1], x + 112, y + 1, 17, '#c7dded')
+      }
+      if (mandos.device === 'mando') plain(pad, x + 165, y + 1, 15, ice)
+    }
+    plain(teclas.waiting ? 'Esc para dejarla como estaba' : 'Si la tecla ya se usa, las dos acciones se la intercambian. En los menús no cambian.', 640, 622, 18, ice)
+    plain('Flechas  Elegir      Intro  Cambiar      Esc  Volver', 640, 652, 17, '#c7dded')
+  }
+  // Written as it is, without translating key names for the gamepad.
+  function plain(str, x, y, size, color) {
+    push()
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.font = `600 ${size}px Georgia`
+    c.fillStyle = color
+    c.fillText(str, x, y)
+    pop()
+  }
+  const isLevel = (r) => r.level !== undefined
   function settingsKey(k) {
+    if (keysOpen) return keysKey(k)
     const list = rows()
     if (k === 'escape' || k === 'o') close()
     else if (k === 'w' || k === 's') row = (row + (k === 's' ? 1 : -1) + list.length) % list.length
-    else if ((k === 'a' || k === 'd') && list[row].value) list[row].turn(k === 'd' ? 1 : -1)
+    else if (isLevel(list[row])) {
+      // Enter goes up and starts again from silence.
+      const r = list[row]
+      if (k === 'a' || k === 'd') r.set(clamp(r.level + (k === 'd' ? 1 : -1), 0, 10))
+      else if (k === 'enter' || k === 'e' || k === 'j') r.set((r.level + 1) % 11)
+      else return
+    } else if ((k === 'a' || k === 'd') && list[row].value) list[row].turn(k === 'd' ? 1 : -1)
     else if (k === 'enter' || k === 'e' || k === 'j') list[row].turn(1)
     else return
     note(587, 0.25, 0.07)
   }
   const height = () => min(62, 434 / rows().length)
   function settingsPointer(x, y) {
+    if (keysOpen) return keysPointer(x, y)
     const i = floor((y - 158) / height())
     if (x < 270 || x > 1010 || !rows()[i]) return
     row = i
-    rows()[i].turn(x < 640 && rows()[i].name === 'Calidad' ? -1 : 1)
+    const r = rows()[i]
+    if (isLevel(r)) {
+      if (x > 640) r.set(clamp(Math.round((x - 690) / 22), 0, 10))
+    } else r.turn(x < 640 && r.name === 'Calidad' ? -1 : 1)
     note(587, 0.25, 0.07)
   }
   function settings() {
@@ -354,12 +471,18 @@ const guia = (() => {
     row = min(row, list.length - 1)
     rect(0, 0, 1280, 720, '#030819b8')
     inset(640, 360, 860, 640, grad(0, 40, 0, 680, '#11243cfa', '#070d21fb'), '#c69759', 18)
+    if (keysOpen) return keysScreen()
     text('Ajustes', 640, 92, 40, ivory, 'Templo', 2)
     rule(640, 130, 230)
     list.forEach((r, i) => {
       const y = 158 + h * (i + 0.5),
         on = i === row
       inset(640, y, 740, h - 10, on ? '#21465f' : '#0d1930', on ? gold : '#a9a9bb55', 14)
+      if (isLevel(r)) {
+        text(r.name, 430, y + 1, 23, ivory, 'Georgia')
+        for (let n = 1; n <= 10; n++) rect(680 + n * 22 - 9, y - 4 - n * 0.6, 16, 8 + n * 1.2, n <= r.level ? (on ? gold : ice) : '#33415f')
+        return text(r.level ? r.level * 10 + ' %' : 'No', 960, y + 1, 21, on ? gold : ice, 'Georgia')
+      }
       if (!r.value) return text(r.name, 640, y + 1, 23, on ? gold : ivory, 'Georgia')
       text(r.name, 430, y + 1, 23, ivory, 'Georgia')
       text('‹   ' + r.value + '   ›', 836, y + 1, 23, on ? gold : ice, 'Georgia')

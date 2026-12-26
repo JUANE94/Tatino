@@ -789,7 +789,7 @@ function trialTerrain() {
     oval(0, 0, 24, 24, ink, ivory, 5)
     oval(0, 0, 18, 18, null, gold, 2)
     if (ready && !on) {
-      text(touch ? 'Gancho' : 'E', 0, touch ? 65 : 2, touch ? 21 : 24, ivory, 'Georgia')
+      text(touch ? 'Gancho' : teclas.name('e'), 0, touch ? 65 : 2, touch ? 21 : teclas.name('e').length > 2 ? 11 : 24, ivory, 'Georgia')
       oval(0, 0, 51 + 4 * sin(t * 7), 51 + 4 * sin(t * 7), null, gold, 2)
     } else star(0, 0, on ? 20 : 13, on ? ruby : gold)
     pop()
@@ -1003,7 +1003,7 @@ function trialHud() {
   inset(1126, 46, 202, 50, '#09162bc4', '#f3d9ae99', 25)
   giftHud()
   text(
-    ascent ? (touch ? 'Pausa' : 'Esc   ·   Pausa') : touch ? 'Pausa y zonas' : 'Esc   ·   Zonas',
+    ascent ? (touch ? 'Pausa' : teclas.name('escape') + '   ·   Pausa') : touch ? 'Pausa y zonas' : teclas.name('escape') + '   ·   Zonas',
     1124,
     47,
     19,
@@ -1038,11 +1038,11 @@ function trialHud() {
           : nearHook() && !p.grip
             ? touch
               ? 'Pulsa Gancho'
-              : 'E   ·   Engánchate a la anilla'
+              : teclas.name('e') + '   ·   Engánchate a la anilla'
             : !area && p.x < 588
               ? touch
                 ? 'Pulsa Salto dos veces'
-                : 'Pulsa Espacio dos veces para alcanzar la cornisa'
+                : `Pulsa ${teclas.name('w')} dos veces para alcanzar la cornisa`
               : area === 1 && p.x < 456
                 ? 'Doble salto sobre las espinas'
                 : area === 2 && p.x < 442
@@ -1053,12 +1053,12 @@ function trialHud() {
   if (!touch) {
     rect(0, 606, 1280, 114, grad(0, 606, 0, 720, '#070d1600', '#030714ee', '#030714'))
     const items = [
-      ['A D', 'Mover', ice],
-      ['Espacio ×2', 'Alas', violet],
-      ['E', 'Gancho', gold],
-      ['K', 'Velo', ruby],
-      ['J', 'Combo', ice],
-      ['L', 'Alba', sun],
+      [teclas.move(), 'Mover', ice],
+      [teclas.name('w') + ' ×2', 'Alas', violet],
+      [teclas.name('e'), 'Gancho', gold],
+      [teclas.name('k'), 'Velo', ruby],
+      [teclas.name('j'), 'Combo', ice],
+      [teclas.name('l'), 'Alba', sun],
     ]
     for (let i = 0; i < 6; i++) {
       const [key, desc, col] = items[i],
@@ -1120,7 +1120,7 @@ function trialMenu() {
     text(
       touch
         ? 'Salto dos veces para volar. Gancho cerca de una anilla. Velo para esquivar.'
-        : 'Espacio ×2   Alas      E   Gancho      K   Velo      J   Corte      L   Filo del Alba',
+        : teclas.line(['w2', 'Alas'], ['e', 'Gancho'], ['k', 'Velo'], ['j', 'Corte'], ['l', 'Filo del Alba']),
       640,
       193,
       23,

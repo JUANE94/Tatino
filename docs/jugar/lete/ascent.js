@@ -298,10 +298,10 @@ function giftHud() {
     ready = !d.cool
   inset(1126, 129, 244, 74, '#030e20db', gift.color + '9e', 15)
   sigil(d.selected, 1040, 129, 0.8)
-  text((touch ? '' : 'F   ·   ') + gift.short, 1149, 113, 19, ready ? ivory : '#c4bccc', 'Georgia')
+  text((touch ? '' : teclas.name('f') + '   ·   ') + gift.short, 1149, 113, 19, ready ? ivory : '#c4bccc', 'Georgia')
   rect(1084, 129, 134, 3, '#567692')
   rect(1084, 129, 134 * (1 - d.cool / 360), 3, gift.color)
-  const action = d.count > 1 ? (touch ? 'Toca para cambiar' : 'G   Cambiar') : 'Listo'
+  const action = d.count > 1 ? (touch ? 'Toca para cambiar' : teclas.name('g') + '   Cambiar') : 'Listo'
   const seconds = Math.ceil(d.cool / 60)
   text(
     ready ? action : seconds + ' s' + (d.count > 1 ? '   ·   ' + action : ''),
@@ -414,7 +414,7 @@ function ascentMenu() {
           : 'Cruza los tres biomas y roba el poder de sus guardianes.'
     line2 = touch
       ? 'Doble salto para volar. Usa el Velo para esquivar.'
-      : 'Espacio ×2   Alas      E   Gancho      K   Velo      J   Corte      L   Alba'
+      : teclas.line(['w2', 'Alas'], ['e', 'Gancho'], ['k', 'Velo'], ['j', 'Corte'], ['l', 'Alba'])
     label = lost ? 'Reintentar' : 'Continuar'
   } else {
     line1 = altar.next
@@ -439,10 +439,10 @@ function ascentMenu() {
     count === 1
       ? touch
         ? 'Pulsa Don para usar la Marea'
-        : 'F   ·   Usar la Marea'
+        : teclas.name('f') + '   ·   Usar la Marea'
       : touch
         ? 'Pulsa Don para usarlo. Toca su icono para cambiar.'
-        : 'F   Usar el don      ·      G   Cambiar de don'
+        : teclas.name('f') + '   Usar el don      ·      ' + teclas.name('g') + '   Cambiar de don'
   let caption = count ? controls : 'Busca las estrellas del mapa para obtener escudos.'
   if (end) caption = 'Eclipse   ·   Tres duelos más difíciles con todos los dones'
   if (!won && !lost && !pause && !confirm)

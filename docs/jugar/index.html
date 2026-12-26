@@ -1606,7 +1606,9 @@
       storySlot = 'titanomaquia-modo',
       detailSlot = 'titanomaquia-calidad',
       learnedSlot = 'titanomaquia-guia',
-      details = ['auto', 'alta', 'media', 'baja']
+      details = ['auto', 'alta', 'media', 'baja'],
+      levelSlots = { musica: 'titanomaquia-volumen-musica', efectos: 'titanomaquia-volumen-efectos' },
+      levels = { musica: 10, efectos: 10 } // from 0 to 10, shared with Ecos del Olympo
     let story = false, // more life and two more chances
       learned = false,
       detail = 'auto'
@@ -1629,6 +1631,26 @@
       muted = saved === 'no'
       tunes = saved !== 'efectos' && !muted
     } catch {}
+    try {
+      for (const name in levels) {
+        const n = Number(localStorage.getItem(levelSlots[name]) ?? 10)
+        if (n >= 0 && n <= 10) levels[name] = Math.round(n)
+      }
+    } catch {}
+    const loudness = (name) => (levels[name] / 10) ** 2
+    function setLevel(name, value) {
+      levels[name] = Math.max(0, Math.min(10, value))
+      keep(levelSlots[name], levels[name])
+      // Moving a volume up brings back what had been silenced.
+      if (levels[name] && (muted || (name === 'musica' && !tunes))) {
+        if (name === 'musica') tunes = true
+        else if (muted) tunes = false
+        muted = false
+        keep(soundSlot, tunes ? 'todo' : 'efectos')
+      }
+      musica.levels()
+      if (name === 'efectos') beep(440)
+    }
     let bindings = structuredClone(usual),
       listening = null,
       returnTo = 'title',
@@ -1836,7 +1858,7 @@
       if (ecos) return
       ecos = document.createElement('iframe')
       ecos.id = 'ecos'
-      ecos.name = 'titanomaquia-ecos-' + detail + (mandos.canFill ? '' : '-fija')
+      ecos.name = 'titanomaquia-ecos-' + detail + `-v${levels.musica}.${levels.efectos}` + (mandos.canFill ? '' : '-fija')
       ecos.title = 'Ecos del Olympo'
       ecos.allow = 'gamepad *; autoplay *'
       const packed = document.querySelector('#ecos-datos')
@@ -1866,6 +1888,13 @@
       if (e.data === 'titanomaquia:pantalla') mandos.fill()
       const quality = String(e.data).match(/^titanomaquia:calidad:(\w+)$/)?.[1]
       if (details.includes(quality)) setDetail(quality)
+      const loud = String(e.data).match(/^titanomaquia:volumen:(\d+):(\d+)$/)
+      if (loud)
+        ['musica', 'efectos'].forEach((name, i) => {
+          levels[name] = Math.min(10, +loud[i + 1])
+          keep(levelSlots[name], levels[name])
+          musica.levels()
+        })
     })
 
     // Move to the closest box in the direction of the key.
@@ -1916,6 +1945,8 @@
         return
       }
       const way = { a: [-1, 0], d: [1, 0], up: [0, -1], down: [0, 1] }[k]
+      const slider = pantallas.regions()[focus]?.level
+      if (way?.[0] && slider) return setLevel(slider, levels[slider] + way[0])
       if (way) return steer(...way)
       if (k === 'escape' || k === 'p') return mode === 'pause' || k === 'escape' ? back() : undefined
       if (k === 't' && mode === 'menu') return togglePractice()
@@ -1989,7 +2020,9 @@
       const i = under(e)
       if (i < 0) return
       if (mode !== 'play') focus = i
-      pantallas.regions()[i].act()
+      const r = pantallas.regions()[i]
+      if (r.level) setLevel(r.level, Math.round(((e.offsetX * 480) / canvas.clientWidth - r.x - 90) / 8.6))
+      else r.act()
     }
     mandos.setup({
       layout: { j: [0.45, 0.4, 1.15], ' ': [1.75, 0.35, 1], k: [0.5, 1.75, 0.92], l: [1.65, 1.5, 0.92], u: [2.85, 0.95, 0.86] },
