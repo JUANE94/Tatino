@@ -13,6 +13,7 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda error: errors.append(error))
     page.on('requestfailed', lambda request: errors.append(request.url))
     page.add_init_script('window.requestAnimationFrame=()=>{}')
+    page.add_init_script("try { localStorage.setItem('titanomaquia-guia', 'si') } catch {}")
     page.goto((folder.parent / 'index.html').as_uri())
     assert page.evaluate((folder / 'crossings.js').read_text(encoding='utf-8')) == [27, 48]
     assert page.evaluate((folder / 'crossings.js').read_text(encoding='utf-8'), True) == [9, 6]
@@ -48,6 +49,7 @@ with sync_playwright() as pw:
     assert page.evaluate((folder / 'daily.js').read_text(encoding='utf-8'))
     assert page.evaluate((folder / 'motion.js').read_text(encoding='utf-8'))
     assert page.evaluate((folder / 'materia.js').read_text(encoding='utf-8'))
+    assert page.evaluate((folder / 'guide.js').read_text(encoding='utf-8'))
     assert not errors, errors
     browser.close()
     print('Pruebas superadas')

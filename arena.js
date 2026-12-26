@@ -41,6 +41,7 @@ const arena = (() => {
   function realm() {
     if (borrowed) return borrowed
     if (['title', 'menu', 'controls'].includes(mode) && !route) return realms[practice && mode === 'menu' ? 7 : 3]
+    if (lesson) return realms[3]
     if (chamber) return realms[chamber.champion === champions[0] ? 4 : 5]
     return route ? zone(hero.x) : realms[level === 3 ? 9 : level]
   }
@@ -124,26 +125,40 @@ const arena = (() => {
   }
 
   // Scenery
+  // Plants repeat by the dozen: each one is painted once and then placed.
+  let sprigs = new Map()
+  function sprig(key, w, h, x, y, fn) {
+    if (!sprigs.has(key))
+      sprigs.set(
+        key,
+        sheet(w, h, dot * U, () => {
+          c.translate(x, y)
+          fn()
+        }),
+      )
+    c.drawImage(sprigs.get(key), -x, -y, w, h)
+  }
   function foliage(x, y, s, color, light, i) {
-    at(x, y, s, s, 0.4 * sin(i), () => {
+    at(x, y, s, s, 0.4 * sin(i), () => sprig(color + light, 74, 84, 34, 78, () => leaves(color, light)))
+  }
+  function leaves(color, light) {
       art('M0 0Q-1 -22 20 -43Q3 -20 0 0', color)
       for (let j = 0; j < 7; j++)
         at(j * j * 0.34, -j * 6, (j % 2 ? -1 : 1) * (1 - j * 0.07), 1 - j * 0.07, 0.3, () => {
           art('M0 0Q-1 -13 19 -20Q10 -17 13 -14Q11 -3 0 0', color)
           if (light) art('M0 0Q6 -12 16 -18Q4 -9 0 0', light)
         })
-    })
   }
   function bloom(x, y, h, i) {
     const sway = sin(tick * 0.02 + i) * 3,
       { hue, leaf } = realm()
     line(x, y, x + sway, y - h, leaf, 1.8)
-    at(x + sway, y - h, 1, 1, sway * 0.1, () => {
+    at(x + sway, y - h, 1, 1, sway * 0.1, () => sprig('flor' + hue, 56, 56, 28, 28, () => {
       glow(0, 0, 27, hue, 0.35)
       for (let j = 0; j < 5; j++)
         at(4 * sin(j * 1.257), 4 * cos(j * 1.257), 1, 1, -j * 1.257, () => disc(0, 0, 2.6, 5.5, hue + 'ae'))
       star(0, 0, 5)
-    })
+    }))
   }
   // Each platform is painted once at screen resolution. Its flowers keep moving.
   // Layers are painted at the exact resolution of the screen and placed on whole pixels.
@@ -154,6 +169,7 @@ const arena = (() => {
     if (dot === canvas.width / 480) return
     dot = canvas.width / 480
     slabs = new Map()
+    sprigs = new Map()
     for (const r of realms) r.backdrop = r.middle = r.frame = null
   }
   function sheet(width, height, scale, fn) {

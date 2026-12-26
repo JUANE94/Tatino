@@ -67,6 +67,8 @@ const luz = (() => {
     page.globalCompositeOperation = 'source-over'
     const move = 1.25 * s
     if (rich) {
+      // The rim is soft: half the resolution is enough.
+      edge.scale(0.5, 0.5)
       edge.drawImage(page.canvas, 0, 0, w, h, 0, 0, w, h)
       edge.globalCompositeOperation = 'destination-out'
       edge.drawImage(page.canvas, 0, 0, w, h, -move * 0.75, move, w, h)
@@ -81,7 +83,7 @@ const luz = (() => {
     page.fillRect(0, 0, w, h)
     if (rich) {
       page.globalCompositeOperation = 'lighter'
-      page.drawImage(edge.canvas, 0, 0, w, h, 0, 0, w, h)
+      page.drawImage(edge.canvas, 0, 0, w / 2, h / 2, 0, 0, w, h)
     }
     if (flash > 0) {
       page.globalCompositeOperation = 'source-atop'

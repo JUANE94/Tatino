@@ -24,6 +24,7 @@ def open_page(browser, **options):
     page.add_init_script(pad)
     page.goto(game.as_uri())
     page.wait_for_function("mode==='title'")
+    page.evaluate('learn()')
     return page
 
 

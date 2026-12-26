@@ -1623,11 +1623,21 @@ function between(k, paint) {
   }
 }
 // Sharp on large screens, and back to 1280 pixels if the device cannot keep the pace.
+// Titanomaquia's settings decide the quality: it names the frame, or left it in this browser.
+const detail = (() => {
+  const named = window.name.match(/ecos-(auto|alta|media|baja)/)?.[1]
+  try {
+    return named || localStorage.getItem('titanomaquia-calidad') || 'auto'
+  } catch {
+    return named || 'auto'
+  }
+})()
+if (detail === 'media' || detail === 'baja') rico = false
 let slow = 0,
-  sharp = !matchMedia('(pointer:coarse)').matches
+  sharp = detail === 'alta' || (detail !== 'baja' && !matchMedia('(pointer:coarse)').matches)
 function resize() {
   const shown = canvas.clientWidth * (devicePixelRatio || 1),
-    width = sharp ? clamp(Math.round(shown / 32) * 32, 1280, 1920) : 1280
+    width = sharp ? clamp(Math.round(shown / 32) * 32, 1280, 1920) : detail === 'baja' ? 960 : 1280
   if (width === canvas.width) return
   canvas.width = width
   canvas.height = (width * 9) / 16
@@ -1635,7 +1645,7 @@ function resize() {
 }
 window.addEventListener('resize', resize)
 function frame(t) {
-  if ((sharp || rico) && scene === 'play' && t - last < 250) {
+  if (detail === 'auto' && (sharp || rico) && scene === 'play' && t - last < 250) {
     slow = max(0, slow + (t - last > 22 ? 1 : -0.4))
     if (slow > 40) {
       if (rico) rico = false

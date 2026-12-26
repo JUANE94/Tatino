@@ -100,26 +100,29 @@ const pantallas = (() => {
       return [
         { x: 24, y: 58, w: 210, h: 162, act: enterTitans },
         { x: 246, y: 58, w: 210, h: 162, act: openEcos },
-        ...row(230, 20, [['Desafío del día', enterDaily], ['Controles', openControls], full(), sound()]),
+        ...row(230, 20, [['Desafío del día', enterDaily], ['Primeros pasos', enterGuide], ['Ajustes', openControls], full() || sound()]),
       ]
     if (mode === 'menu')
       return [
-        ...cards(88, 138, select),
-        { name: 'Elegir juego', x: 36, y: 243, w: 104, h: 19, act: leaveMenu },
-        { name: daily ? 'Salir del desafío' : 'Desafío del día', x: 148, y: 243, w: 152, h: 19, act: toggleDaily },
-        { name: practice ? 'Volver a la campaña' : 'Practicar nivel II', x: 308, y: 243, w: 136, h: 19, act: togglePractice },
+        ...cards(88, 138, choose),
+        ...row(243, 19, [
+          ['Elegir juego', leaveMenu],
+          [story && !daily ? 'Modo: Relato' : 'Modo: Una vida', toggleStory],
+          [daily ? 'Salir del desafío' : 'Desafío del día', toggleDaily],
+          [practice ? 'Volver a la campaña' : 'Practicar nivel II', togglePractice],
+        ]),
       ]
     if (mode === 'gift') return cards(92, 142, select)
     if (mode === 'pause')
       return [
-        ...row(205, 19, [['Continuar', resume], ['Repetir intento', replay], ['Salir al menú', abandon]]),
-        ...row(230, 19, [['Controles', openControls], full(), sound()]),
+        ...row(205, 19, [['Continuar', resume], lesson ? ['Saltar la guía', guia.finish] : ['Repetir intento', replay], ['Salir al menú', abandon]]),
+        ...row(230, 19, [['Ajustes', openControls], full(), sound()]),
       ]
     if (mode === 'lost' || mode === 'win') return row(206, 26, [[run.daily ? 'Intentarlo otra vez' : 'Repetir esta semilla', replay], !run.practice && ['Compartir', diario.show], ['Volver al menú', abandon]])
     if (mode === 'controls')
       return [
         ...actions.map(([k], i) => ({ x: 62, y: 59 + i * 20, w: 356, h: 17.5, act: () => listenFor(k) })),
-        ...row(232, 20, [['Restablecer', resetKeys], ['Volver', closeControls]]),
+        ...row(232, 20, [['Calidad: ' + detail, nextDetail], sound(), ['Restablecer teclas', resetKeys], ['Volver', closeControls]]),
       ]
     return [{ x: 214, y: 0, w: 52, h: 40, act: pause }]
   }
@@ -191,7 +194,7 @@ const pantallas = (() => {
     headline('EL ASALTO AL OLIMPO', 38, 25)
     rule(240, 49, 110)
     const seed = sharedSeed() === undefined ? '' : '  ·  Semilla ' + location.hash.slice(1).toUpperCase()
-    say(practice ? 'Práctica del nivel II  ·  Elige tu titán' : daily ? diario.headline() : 'Elige tu titán  ·  Una sola vida' + seed, 240, 66, 11, practice ? '#a9fff4' : daily ? gold : ivory, 430)
+    say(practice ? 'Práctica del nivel II  ·  Elige tu titán' : daily ? diario.headline() : (story ? 'Relato  ·  Más vida, menos daño y dos oportunidades más' : 'Elige tu titán  ·  Una sola vida') + seed, 240, 66, 11, practice ? '#a9fff4' : daily ? gold : ivory, 430)
     regions().forEach((r, i) => {
       if (i > 2) return pill(r, i)
       const on = focus === i,
@@ -287,7 +290,7 @@ const pantallas = (() => {
     const paused = mode === 'pause'
     c.fillStyle = '#060a1ae8'
     c.fillRect(0, 0, 480, 270)
-    say(`${run.practice ? 'Práctica   ·   ' : run.daily ? 'Desafío del ' + diario.dateOf(run.daily) + '   ·   ' : ''}Semilla ${run.code}   ·   ${cast[id][0]}`, 240, 22, 9, gold)
+    say(`${lesson ? 'Primeros pasos   ·   ' : run.story ? 'Modo Relato   ·   ' : ''}${run.practice ? 'Práctica   ·   ' : run.daily ? 'Desafío del ' + diario.dateOf(run.daily) + '   ·   ' : ''}Semilla ${run.code}   ·   ${cast[id][0]}`, 240, 22, 9, gold)
     headline(paused ? 'PAUSA' : mode === 'win' ? (run.practice ? 'PRÁCTICA SUPERADA' : level === 3 ? 'TIFÓN HA CAÍDO' : 'OLIMPO CAÍDO') : 'HAS CAÍDO', 56, 30)
     rule(240, 67, 120)
     const stats = [
@@ -325,7 +328,9 @@ const pantallas = (() => {
     if (!paused && run.daily) say(diario.record(), 240, 197, 9.6, '#a9fff4', 430)
     if (paused) {
       say(
-        chamber
+        lesson
+          ? 'Practica cada acción con el centinela. Aquí no puedes perder.'
+        : chamber
           ? chamber.champion.hint
           : typhonFight()
             ? 'Golpea el puño cuando se clave y la cabeza cuando baje a descansar.'
@@ -350,7 +355,7 @@ const pantallas = (() => {
   function controls() {
     arena.sky()
     veil('e0', 'f4')
-    headline('CONTROLES', 32, 22)
+    headline('AJUSTES', 32, 22)
     text('Teclado', 268, 52, 9, gold)
     text('Mando', 372, 52, 9, gold)
     const all = regions()
@@ -372,7 +377,7 @@ const pantallas = (() => {
       } else say('Palanca o cruceta', 372, y + 3, 8.6, pale)
     })
     say(
-      mandos.device === 'tactil' ? 'En el móvil: arrastra el pulgar izquierdo para moverte y usa los botones de la derecha.' : 'Elige una acción para cambiar su tecla.  F: pantalla completa.  M: sonido.',
+      mandos.device === 'tactil' ? 'Arrastra el pulgar izquierdo para moverte. Si el juego va lento, baja la calidad.' : 'Elige una acción para cambiar su tecla.  F: pantalla completa.  Si va lento, baja la calidad.',
       240,
       226,
       8.8,
@@ -442,7 +447,8 @@ const pantallas = (() => {
     c.fillStyle = fade(0, 0, 0, 54, '#060a1ad8', '#060a1a00')
     c.fillRect(-8, -8, 496, 62)
     life(1, cast[id][0], hero, cast[id][1], face(id))
-    if (chamber) life(-1, chamber.champion.name.toUpperCase(), boss, chamber.champion.color)
+    if (lesson) guia.hud()
+    else if (chamber) life(-1, chamber.champion.name.toUpperCase(), boss, chamber.champion.color)
     else if (!route) life(-1, cast[3 + level][0], boss, cast[3 + level][1], face(3 + level))
     // Dodge
     const dash = 1 - hero.rest / dashTime()
@@ -474,6 +480,7 @@ const pantallas = (() => {
       reino.coin(116, 31, 4)
       text(String(run.coins), 124, 34, 8.6, gold, { align: 'left' })
     }
+    for (let k = 0; k < run.breaths; k++) star(196 + 10 * k, 31, 7, '#a9fff4')
     if (run.curses.length) text('Maldición ×' + run.curses.length, 150, 34, 7.2, rose, { align: 'left' })
     if (hero.aegis) for (let k = 0; k < 3; k++) star(48 + 9 * k, 43, 5, k <= run.blocks % 3 ? '#7ceaff' : '#5b4a55')
     if (hero.chaos) for (let k = 0; k < 4; k++) star(84 + 9 * k, 43, 5, k <= run.hitCount % 4 ? gold : '#5b4a55')
@@ -487,7 +494,7 @@ const pantallas = (() => {
     divineReady()
     if (route) journeyHud()
     else {
-      const place = chamber ? chamber.champion.place : ['EL ATRIO DE ARES', 'LA CORTE ABISAL', 'EL TRONO DEL RAYO', 'EL OLIMPO ROTO'][level]
+      const place = lesson ? 'LA ENTRADA' : chamber ? chamber.champion.place : ['EL ATRIO DE ARES', 'LA CORTE ABISAL', 'EL TRONO DEL RAYO', 'EL OLIMPO ROTO'][level]
       if (tideHud()) return
       text(place, 240, 258, 9, gold, { track: 1 })
     }
@@ -567,5 +574,5 @@ const pantallas = (() => {
     }
     if (r.timer || !frame) tag(r.notice, 240, hero.y < 111 ? (r.sea ? 170 : 202) : 44)
   }
-  return { text, tag, regions, title: titleScreen, menu, gift: giftScreen, summary, controls, hud }
+  return { text, say, panel, keycap, tag, regions, title: titleScreen, menu, gift: giftScreen, summary, controls, hud }
 })()

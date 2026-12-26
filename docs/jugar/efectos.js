@@ -73,6 +73,7 @@ const efectos = (() => {
     duel: ['El atrio de Ares', 'La corte abisal', 'El trono del rayo', 'El Olimpo roto'],
   }
   function watchPlace() {
+    if (lesson) return (card = null)
     const zone = hero.x < 810 ? 0 : hero.x < 1610 ? 1 : 2,
       duel = !route && !chamber,
       here = chamber ? 'c' + chamber.champion.name : route ? (route.sea ? 's' : 't') + zone : 'd' + level
@@ -87,7 +88,10 @@ const efectos = (() => {
       long: duel || !!chamber,
     }
   }
+  let told = [],
+    cheer = null
   function after() {
+    if (cheer && ++cheer.t > 48) cheer = null
     for (const n of numbers) n.t++
     for (const r of rings) r.t++
     numbers = numbers.filter((n) => n.t < 46)
@@ -105,6 +109,19 @@ const efectos = (() => {
     }
     watchPlace()
     push *= 0.9
+    // A perfect dodge slows the picture for an instant. The steps of the game stay the same.
+    const kept = [run, run.perfects, run.answers, run.rose]
+    if (told[0] === run) {
+      const word = run.rose > told[3] ? 'TE LEVANTAS' : run.answers > told[2] ? 'CONTRAATAQUE' : run.perfects > told[1] ? 'ESQUIVA PERFECTA' : ''
+      if (word) {
+        cheer = { word, t: 0, x: hero.x, y: hero.y - 62 }
+        rings.push({ x: hero.x, y: hero.y - 22, t: 0, end: 24, r: word === 'TE LEVANTAS' ? 90 : 52, color: '#a9fff4' })
+        materia.sparks(hero.x, hero.y - 22, 16, '#a9fff4', 0, 1.1)
+      }
+      if (run.perfects > told[1]) calm = performance.now() + 260
+      if (run.answers > told[2]) push = 0.07
+    }
+    told = kept
     if (divine && divine.t === 1) {
       push = 0.08
       materia.sparks(hero.x, hero.y - 22, 40, cast[id][1], 0, 1.4)
@@ -202,6 +219,18 @@ const efectos = (() => {
       )
     }
     c.globalAlpha = 1
+    // Time left to strike back.
+    if (hero.answer && hero.hp) {
+      const k = hero.answer / 90
+      glow(hero.x, hero.y - 22, 46, '#a9fff4', 0.35 + 0.35 * k)
+      disc(hero.x, hero.y - 22, 20 + 16 * k, 20 + 16 * k, null, '#d9fffa', 1 + k)
+    }
+    if (cheer) {
+      const t = cheer.t / 48
+      c.globalAlpha = min(1, (1 - t) * 3)
+      pantallas.text(cheer.word, max(70, min(route ? worldWidth - 70 : 410, cheer.x)), max(60, cheer.y) - 12 * t, 12 * (cheer.t < 7 ? 1.5 - cheer.t * 0.07 : 1), '#c9fff8', { track: 1 })
+      c.globalAlpha = 1
+    }
   }
   // Drawn over the scene and below the counters.
   function screen() {
@@ -247,6 +276,7 @@ const efectos = (() => {
     if (mode === 'gift') musica.gift()
     seen = mode
   }
+  const open = () => (sweep = kind = 1)
   function curtain(ms) {
     if (!sweep) return
     const t = 1 - sweep
@@ -273,6 +303,7 @@ const efectos = (() => {
     edge(-11, gold + '66', 0.8)
   }
   // The fight waits for the curtain, and its last blow is shown at a slower pace.
-  const pace = () => (mode === 'play' && kind && sweep > 0.35 ? 0 : mode === 'play' && endTime > 12 && !route && !(hero.hp && boss.hp) ? 0.38 : 1)
-  return { lens, before, between, after, fighter, world, screen, screens, curtain, pace }
+  let calm = 0
+  const pace = () => (mode === 'play' && performance.now() < calm ? 0.3 : mode === 'play' && kind && sweep > 0.35 ? 0 : mode === 'play' && endTime > 12 && !route && !(hero.hp && boss.hp) ? 0.38 : 1)
+  return { sweep: open, lens, before, between, after, fighter, world, screen, screens, curtain, pace }
 })()

@@ -2,7 +2,7 @@
 
 **Tres dioses. Una sola vida.** Elige a Atlas, Cronos o Prometeo y enfréntate a Ares, Poseidón y Zeus. Cada intento cambia el recorrido. ¿Aceptarías una maldición para golpear más fuerte?
 
-**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V16 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v16.zip)** · Incluye Ecos del Olympo
+**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V17 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v17.zip)** · Incluye Ecos del Olympo
 
 Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en la portada. Puedes jugar sin conexión.
 
@@ -15,6 +15,13 @@ El portal y las victorias no te curan automáticamente. Las franjas rojas antici
 Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni conexión. Conserva los archivos `.js` y las carpetas `arte`, `musica` y `lete` junto a `index.html`, o ejecuta `python3 build.py` para reunir los dos juegos en un único `Titanomaquia.html`.
 
 La web del juego está en `docs/`. Tras cambiar el juego o el tráiler, ejecuta `python3 web.py` para actualizar la copia que sirve GitHub Pages.
+
+## V17 · Primeros pasos
+
+- **Guía jugable:** la primera partida empieza en una sala con un centinela que enseña cada acción usándola. Se repite desde la portada con «Primeros pasos» y se salta desde la pausa.
+- **Esquiva perfecta y contraataque:** si esquivas un ataque en el último instante, el tiempo se frena y tu siguiente golpe suma 18 de daño durante segundo y medio.
+- **Modo Relato:** la mitad más de vida, un 40 % menos de daño y dos oportunidades de levantarte. El desafío del día se juega siempre con una vida.
+- **Calidad:** auto, alta, media o baja, en Ajustes. También vale para Ecos del Olympo al jugar en el mismo navegador.
 
 ## V16 · Piedra, fuego y polvo
 

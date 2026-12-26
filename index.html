@@ -70,6 +70,7 @@
   <script src="musica.js"></script>
   <script src="divino.js"></script>
   <script src="diario.js"></script>
+  <script src="guia.js"></script>
   <script src="efectos.js"></script>
   <script>
     const canvas = document.querySelector('canvas'),
@@ -236,12 +237,12 @@
         h.inv = Math.max(h.inv, 40)
       }
       if (h.y > 262) {
-        h.hp = Math.max(0, h.hp - 14)
+        h.hp = Math.max(0, h.hp - (run.story ? 8 : 14))
         Object.assign(h, { x: b.safe, y: 223, inv: 80, dash: 0, vy: 0, jumps: maxJumps() })
         echoes = []
         shake = 3
         beep(70)
-        if (!h.hp) {
+        if (!h.hp && !rise()) {
           endTime = 40
           return
         }
@@ -562,7 +563,7 @@
       if (/^[0-9a-f]{8}$/i.test(code)) return parseInt(code, 16)
     }
     function newRun(seed) {
-      chamber = junction = divine = null
+      chamber = junction = divine = lesson = null
       twins = []
       if (daily && seed === undefined) daily = diario.today()
       const code = seed ?? (daily ? diario.seedOf(daily) : sharedSeed()) ?? crypto.getRandomValues(new Uint32Array(1))[0]
@@ -592,6 +593,11 @@
         seals: 0,
         pearls: 0,
         practice,
+        story: story && !daily,
+        breaths: story && !daily ? 2 : 0,
+        rose: 0,
+        perfects: 0,
+        answers: 0,
         rooms: [],
         chests: 0,
       }
@@ -608,7 +614,8 @@
       { name: 'FURIA', color: '#ef4468', hint: 'Ataca dos veces seguidas' },
     ]
     // The sea layout uses its own seed so the same crossing can be practised independently.
-    let practice = false,
+    let lesson = null, // the guided room, while it lasts
+      practice = false,
       daily = '' // date of today's challenge, or nothing
     const sisters = [
       { name: 'DORIS', color: '#82fff1', hint: 'Esquiva la descarga triple' },
@@ -1098,17 +1105,17 @@
         h = hero
       if (r.timer) r.timer--
       if (h.y > 242) {
-        h.hp = Math.max(0, h.hp - 14)
+        h.hp = Math.max(0, h.hp - (run.story ? 8 : 14))
         Object.assign(h, { x: r.safe, y: 223, inv: 80, dash: 0, vy: 0, jumps: maxJumps() })
         echoes = []
         shake = 3
         beep(70)
-        if (!h.hp) {
+        if (!h.hp && !rise()) {
           endTime = 40
           return
         }
         announce(
-          r.sea ? 'Abismo  ·  −14 vida. Usa el doble salto' : 'Lava  ·  −14 vida. Usa el doble salto',
+          r.sea ? 'Abismo  ·  −' + (run.story ? 8 : 14) + ' vida. Usa el doble salto' : 'Lava  ·  −' + (run.story ? 8 : 14) + ' vida. Usa el doble salto',
           100,
         )
       }
@@ -1277,6 +1284,14 @@
       if (!b.hp) return
       if (melee) {
         if (divine && id === 0) amount += 6
+        if (hero.answer) {
+          amount += 18
+          hero.answer = 0
+          run.answers++
+          cooldown = Math.max(0, cooldown - 60)
+          gainGlory(10)
+          sound(1480, 0.4, 0.13, 'triangle', 370)
+        }
         if (hero.crown) amount += 8
         if (hero.moon) amount += 2
         if (hero.echo && combo % 3 === 2) amount += 12
@@ -1389,8 +1404,7 @@
         id = n
         focus = n
         level = practice ? 1 : 0
-        let [, , , max, power, delay, speed, reach] = cast[n]
-        hero = { max, hp: max, power, delay, speed, reach }
+        equip()
       } else if (mode === 'gift') {
         if (junction) return selectBranch(n)
         const reward = choices[n]
@@ -1404,10 +1418,21 @@
           return
         }
         level++
+        if (run.story) heal(40)
       } else return
       resetFight()
       if (!level) startRoute()
       else if (level === 1) startSea()
+    }
+    function equip() {
+      let [, , , max, power, delay, speed, reach] = cast[id]
+      if (run.story) max = Math.round(max * 1.5)
+      hero = { max, hp: max, power, delay, speed, reach }
+    }
+    // The first game starts in the guided room.
+    function choose(n) {
+      if (mode === 'menu' && !learned && !practice) guia.start(n, true)
+      else select(n)
     }
     function resetFight(arena) {
       route = null
@@ -1428,6 +1453,8 @@
         style: 0,
         wind: 0,
         counter: 0,
+        dodge: 0, // frames in which a dodge counts as perfect
+        answer: 0, // time left to strike back
         chargeHits: 0,
       })
       let max = 190 + level * 65
@@ -1476,7 +1503,28 @@
       p: ['p', 'escape'],
     }
     const keysSlot = 'titanomaquia-teclas',
-      soundSlot = 'titanomaquia-sonido'
+      soundSlot = 'titanomaquia-sonido',
+      storySlot = 'titanomaquia-modo',
+      detailSlot = 'titanomaquia-calidad',
+      learnedSlot = 'titanomaquia-guia',
+      details = ['auto', 'alta', 'media', 'baja']
+    let story = false, // more life and two more chances
+      learned = false,
+      detail = 'auto'
+    function keep(slot, value) {
+      try {
+        localStorage.setItem(slot, value)
+      } catch {}
+    }
+    try {
+      story = localStorage.getItem(storySlot) === 'relato'
+      learned = !!localStorage.getItem(learnedSlot)
+      detail = details.find((d) => d === localStorage.getItem(detailSlot)) || 'auto'
+    } catch {}
+    function learn() {
+      learned = true
+      keep(learnedSlot, 'si')
+    }
     try {
       const saved = localStorage.getItem(soundSlot)
       muted = saved === 'no'
@@ -1545,8 +1593,33 @@
       hero.dash = 10
       hero.rest = dashTime()
       hero.counter = 37
+      hero.dodge = hero.inv ? 0 : 10
       hero.inv = Math.max(15, hero.inv)
       beep(150)
+    }
+
+    // An attack that would have landed right after the dodge began.
+    function perfect() {
+      hero.dodge = 0
+      hero.answer = 90
+      hero.inv = Math.max(24, hero.inv)
+      hero.rest = Math.min(hero.rest, 16)
+      run.perfects++
+      gainGlory(6)
+      sound(880, 0.5, 0.14, 'sine', 1760)
+      mandos.buzz(25, 0.5)
+    }
+    // The story mode forgives two defeats.
+    function rise() {
+      if (!run.breaths) return false
+      run.breaths--
+      run.rose++
+      hero.hp = Math.ceil(hero.max / 2)
+      hero.inv = 120
+      shots = []
+      burst(hero.x, hero.y - 20, gold, 40)
+      sound(262, 1.2, 0.2, 'triangle', 1046)
+      return true
     }
 
     // Screens
@@ -1569,7 +1642,7 @@
       select(id, seed)
     }
     function abandon() {
-      chamber = junction = route = null
+      chamber = junction = route = lesson = null
       practice = false
       show('menu', id)
     }
@@ -1598,6 +1671,29 @@
       daily = ''
       beep(440)
     }
+    function toggleStory() {
+      story = !story || !!daily
+      daily = ''
+      keep(storySlot, story ? 'relato' : 'una')
+      beep(440)
+    }
+    function enterGuide() {
+      practice = false
+      daily = ''
+      guia.start(id ?? 1, false)
+    }
+    function setDetail(value) {
+      detail = value
+      keep(detailSlot, value)
+      rich = value === 'auto' || value === 'alta'
+      quality = value === 'baja' ? 0.6 : 1
+      slow = 0
+      resize()
+    }
+    function nextDetail() {
+      setDetail(details[(details.indexOf(detail) + 1) % details.length])
+      beep(440)
+    }
     function toggleSound() {
       // Everything, effects only, nothing
       if (muted) [muted, tunes] = [false, true]
@@ -1622,7 +1718,7 @@
       if (ecos) return
       ecos = document.createElement('iframe')
       ecos.id = 'ecos'
-      ecos.name = 'titanomaquia-ecos' + (mandos.canFill ? '' : '-fija')
+      ecos.name = 'titanomaquia-ecos-' + detail + (mandos.canFill ? '' : '-fija')
       ecos.title = 'Ecos del Olympo'
       ecos.allow = 'gamepad *; autoplay *'
       const packed = document.querySelector('#ecos-datos')
@@ -1701,7 +1797,7 @@
       if (k === 'escape' || k === 'p') return mode === 'pause' || k === 'escape' ? back() : undefined
       if (k === 't' && mode === 'menu') return togglePractice()
       if (k === 'r' && (mode === 'lost' || mode === 'win')) return replay()
-      if ('123'.includes(k) && k.length === 1 && (mode === 'menu' || mode === 'gift')) return select(+k - 1)
+      if ('123'.includes(k) && k.length === 1 && (mode === 'menu' || mode === 'gift')) return choose(+k - 1)
       if (k === 'Enter') {
         // A jump that was still being pressed must not choose a reward.
         if (mode === 'gift' && performance.now() - opened < 350) return
@@ -1794,7 +1890,17 @@
       }
     }
     function hurt(amount = 18 + level * 2) {
+      if (hero.dodge && hero.inv && !endTime) return perfect()
       if (hero.inv || endTime || (spell && id === 0)) return
+      if (lesson) {
+        // Mistakes cost nothing here.
+        hero.inv = 40
+        hero.hurt = 12
+        shake = 5
+        beep(70)
+        return
+      }
+      if (run.story) amount = Math.ceil(amount * 0.6)
       if (hero.aegis && ++run.blocks % 3 === 0) {
         hero.inv = 34
         burst(hero.x, hero.y - 18, gold)
@@ -1815,7 +1921,7 @@
       burst(hero.x, hero.y - 16, '#ff4960')
       beep(70)
       mandos.buzz(45, 0.8)
-      if (!hero.hp) endTime = 40
+      if (!hero.hp && !rise()) endTime = 40
     }
     function update() {
       run.time++
@@ -1864,7 +1970,7 @@
       if (!stopped) frame++
       const h = hero,
         b = boss
-      for (let k of ['inv', 'cd', 'dash', 'rest', 'slash', 'hurt', 'counter']) if (h[k]) h[k]--
+      for (let k of ['inv', 'cd', 'dash', 'rest', 'slash', 'hurt', 'counter', 'dodge', 'answer']) if (h[k]) h[k]--
       if (b.inv) b.inv--
       let move = Number(held.has('d')) - Number(held.has('a'))
       h.run = move
@@ -1891,7 +1997,10 @@
         h.vy = 0
       }
       let dx = h.x - b.x
-      if (chamber && !stopped) updateChampion(h, b)
+      if (lesson) {
+        guia.step(stopped)
+        if (!lesson) return
+      } else if (chamber && !stopped) updateChampion(h, b)
       else if (typhonFight()) {
         if (!stopped) updateTyphon(h, b)
       } else if (!route && !stopped) {
@@ -2053,7 +2162,8 @@
           c.rotate(-o.dir * 1.45 * Math.min(1, k * 1.7) ** 2)
           c.translate(-o.x, -o.y)
         }
-        if (chamber && o === b) reino.champion(chamber.champion, o.x, o.y, o.dir, o)
+        if (lesson && o === b) reino.creature(b)
+        else if (chamber && o === b) reino.champion(chamber.champion, o.x, o.y, o.dir, o)
         else {
           if (o === h) divino.aura(h, false)
           efectos.fighter(n, o, o === h ? divino.size() : r)
@@ -2072,6 +2182,7 @@
       }
       for (const p of dust)
         if (p.y < 224) line(p.x, p.y, p.x - p.vx * 1.6, p.y - p.vy * 1.5, p.color, Math.min(1.35, p.t / 6))
+      if (lesson) guia.world()
       materia.lights()
       efectos.world()
       c.restore()
@@ -2108,7 +2219,7 @@
     }
     addEventListener('resize', resize)
     function watchPace(gap) {
-      if (mode !== 'play' || gap > 250 || quality < 0.5) return
+      if (detail !== 'auto' || mode !== 'play' || gap > 250 || quality < 0.5) return
       slow = Math.max(0, slow + (gap > 22 ? 1 : -0.4))
       if (slow < 40) return
       slow = 0
@@ -2151,7 +2262,8 @@
       musica.update()
     }
     arena.loaded().then(() => {
-      resize()
+      if (detail === 'auto') resize()
+      else setDetail(detail)
       requestAnimationFrame(loop)
     })
   </script>

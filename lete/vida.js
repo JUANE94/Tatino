@@ -291,6 +291,8 @@ const vida = (() => {
     g.setTransform(1, 0, 0, 1, 0, 0)
     if (rico) {
       const k = 2.1 * (canvas.width / 1280)
+      // The rim is soft: half the resolution is enough.
+      edge.scale(0.5, 0.5)
       edge.drawImage(g.canvas, 0, 0, W, H, 0, 0, W, H)
       edge.globalCompositeOperation = 'destination-out'
       edge.drawImage(g.canvas, 0, 0, W, H, -k * 0.75, k, W, H)
@@ -309,7 +311,7 @@ const vida = (() => {
     if (rico) {
       g.globalCompositeOperation = 'lighter'
       g.globalAlpha = 0.8
-      g.drawImage(edge.canvas, 0, 0, W, H, 0, 0, W, H)
+      g.drawImage(edge.canvas, 0, 0, W / 2, H / 2, 0, 0, W, H)
     }
     if (flash > 0) {
       g.globalCompositeOperation = 'source-atop'

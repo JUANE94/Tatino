@@ -56,7 +56,7 @@ const musica = (() => {
   }
   function wanted() {
     if (mode === 'play' || mode === 'pause' || mode === 'gift') {
-      if (chamber || (mode === 'gift' && junction)) return 'sombra'
+      if (lesson || chamber || (mode === 'gift' && junction)) return 'sombra'
       if (route) return route.sea ? 'mar' : 'sombra'
       return ['marcha', 'mar', 'portada', 'marcha'][level]
     }

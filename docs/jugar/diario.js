@@ -157,7 +157,7 @@ const diario = (() => {
         c.fillRect(0, 270, W, 180)
       })
       text('TITANOMAQUIA', W / 2, 32, 22, gold, { track: 2 })
-      text(run.daily ? 'Desafío del ' + dateOf(run.daily) : 'Semilla ' + run.code, W / 2, 49, 11, ivory, { track: 0.4 })
+      text((run.story ? 'Modo Relato  ·  ' : '') + (run.daily ? 'Desafío del ' + dateOf(run.daily) : 'Semilla ' + run.code), W / 2, 49, 11, ivory, { track: 0.4 })
       text(end.text, W / 2, 326, 23, ivory, { room: 330 })
       text(cast[id][0], W / 2, 342, 10.5, a, { track: 1.5 })
       const facts = [
@@ -193,7 +193,7 @@ const diario = (() => {
     return page
   }
   function words() {
-    const title = run.daily ? 'Desafío del ' + dateOf(run.daily) : 'Semilla ' + run.code,
+    const title = run.daily ? 'Desafío del ' + dateOf(run.daily) : (run.story ? 'Modo Relato · ' : '') + 'Semilla ' + run.code,
       name = cast[id][0][0] + cast[id][0].slice(1).toLowerCase()
     return `Titanomaquia · ${title}\n${name} · ${result().short} · ${clock(run.time)} · Combo ×${run.best}\n¿Llegas más lejos? https://${home}`
   }
