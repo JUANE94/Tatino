@@ -24,7 +24,7 @@ const vida = (() => {
     { light: '#ffbdec', deep: '#150a24', top: 'rgb(184,146,186)', side: 'rgb(142,100,150)', dark: '#1c1029', leaf: 'rgb(168,84,132)', dry: 'rgb(214,126,176)', mist: '#dc9fd8', fire: 'violeta' },
     { light: '#ffe0a0', deep: '#0c1216', top: 'rgb(204,170,120)', side: 'rgb(150,122,86)', dark: '#17161c', leaf: 'rgb(124,134,74)', dry: 'rgb(196,162,86)', mist: '#d8b878', fire: 'fuego' },
   ]
-  const look = () => looks[area]
+  const look = () => (biomas.at() && !trial ? biomas.at().look : looks[area])
   const page = (w, h) => {
     const q = document.createElement('canvas')
     q.width = ceil(w)
@@ -141,7 +141,7 @@ const vida = (() => {
   function slab(x, y, w) {
     if (!usable('piedra')) return false
     const ground = y === 590,
-      key = area + '-' + w + '-' + ground
+      key = biomas.slot() + '-' + w + '-' + ground
     if (!slabs.has(key)) {
       const q = page((w + 64) * K, 245 * K)
       onto(q.getContext('2d'), () => carve(w, ground))
@@ -152,7 +152,7 @@ const vida = (() => {
   }
   function column(x, top, w, h, broken, dim = 0) {
     const r = look(),
-      key = ['col', area, w, h, broken].join('-')
+      key = ['col', biomas.slot(), w, h, broken].join('-')
     if (!slabs.has(key)) {
       const q = page(w * 2 * K, (h + w) * K)
       onto(q.getContext('2d'), () => {
@@ -184,14 +184,14 @@ const vida = (() => {
     shafts = {}
   function depth(menu) {
     const r = look()
-    if (!menu && area !== 1 && usable('piedra') && zone().w > 1280)
+    if (!menu && (area !== 1 || biomas.at()) && usable('piedra') && zone().w > 1280)
       for (let i = 0; i < 16; i++) {
         const x = i * 310 + seed(i) * 90 - cam * 0.55
         if (x < -120 || x > 1400) continue
         column(x, 250 + floor(seed(i + 5) * 5) * 34 - viewY * 0.5, 62, 760, i % 3 !== 1)
       }
-    if (!strips[area]) {
-      const q = (strips[area] = page(640, 130))
+    if (!strips[biomas.slot()]) {
+      const q = (strips[biomas.slot()] = page(640, 130))
       onto(q.getContext('2d'), () => {
         c.scale(0.5, 0.5)
         for (let i = 0; i < 46; i++)
@@ -206,7 +206,7 @@ const vida = (() => {
     for (const [y, a, speed] of [[388, 0.5, 0.35], [470, 0.62, -0.55]]) {
       const x = -((((time * speed + cam * 0.6) % 1280) + 1280) % 1280)
       c.globalAlpha = a
-      for (const d of [0, 1280]) c.drawImage(strips[area], x + d, y - viewY * 0.3, 1281, 260)
+      for (const d of [0, 1280]) c.drawImage(strips[biomas.slot()], x + d, y - viewY * 0.3, 1281, 260)
     }
     pop()
   }
@@ -398,8 +398,8 @@ const vida = (() => {
     if (last) {
       puff(x, y + 26, 5, 0, 84)
       for (let i = 0; i < 9; i++) add('alma', x + chance(-26, 26), y + chance(-30, 30), chance(-9, 9), chance(-10, 2), 96, chance(2.6, 4.6), look().light, { path: [], late: 12 + i * 2.6 })
-      const own = [drops, petals, embers][area]
-      own(x, y, 16, [jade, violet, sun][area])
+      const own = [drops, petals, embers][biomas.flavor()]
+      own(x, y, 16, [jade, violet, sun][biomas.flavor()])
     }
   }
 
@@ -754,10 +754,10 @@ const vida = (() => {
   let odd = false
   // Shafts of light: they join the final glow, so they need no layer of their own.
   function beams(g) {
-    if (!shafts[area]) {
+    if (!shafts[biomas.slot()]) {
       const r = look()
-      shafts[area] = page(110, 160)
-      onto(shafts[area].getContext('2d'), () => {
+      shafts[biomas.slot()] = page(110, 160)
+      onto(shafts[biomas.slot()].getContext('2d'), () => {
         c.scale(0.25, 0.25)
         for (let i = 0; i < 7; i++) paint(new Path2D(`M${300 + i * 6} 0H${360 - i * 6}L${230 - i * 12} 640H${10 + i * 12}Z`), grad(0, 0, 0, 640, r.light + '2a', r.light + '00'))
       })
@@ -767,7 +767,7 @@ const vida = (() => {
     g.globalCompositeOperation = 'lighter'
     for (let i = 0; i < 3; i++) {
       g.globalAlpha = (0.16 + 0.08 * sin(time * 0.011 + i * 1.7)) / 0.34
-      g.drawImage(shafts[area], i * 330 - 40 - cam * 0.12 + 26 * sin(time * 0.006 + i * 2), -10, 440, 640)
+      g.drawImage(shafts[biomas.slot()], i * 330 - 40 - cam * 0.12 + 26 * sin(time * 0.006 + i * 2), -10, 440, 640)
     }
     g.restore()
   }

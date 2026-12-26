@@ -44,6 +44,8 @@ const reino = (() => {
       for (let i = 0; i < 6; i++) {
         const x = 60 + i * 120,
           j = seed(i * 7 + realmsSeed(r))
+        if (mundo.middle(kind, x, j, r, i)) continue
+        if (kind === 'gold') column(x - 34, 60 + j * 50, 22, r, i % 3 === 1)
         if (kind === 'ruin' || kind === 'cave' || kind === 'coast') column(x - 34 + j * 20, 62 + j * 66, 22, r, i % 3 !== 1)
         if (kind === 'forge') {
           column(x - 30, 40, 30, r)
@@ -99,27 +101,32 @@ const reino = (() => {
   function journey() {
     const cam = route.camera,
       eye = cam + 240,
-      first = route.sea ? 6 : 3,
+      up = route.lift || 0,
+      stages = arena.stages(),
       mix = [1, clamp((eye - 740) / 150), clamp((eye - 1540) / 150)]
-    for (let i = 0; i < 3; i++) {
-      if (!mix[i] || mix[i + 1] === 1) continue
-      const r = arena.realms[first + i],
+    for (let i = 0; i < stages.length; i++) {
+      if (!mix[i] || (mix[i + 1] === 1 && stages[i + 1])) continue
+      const r = stages[i],
         start = [0, 740, 1540][i]
       c.save()
       c.globalAlpha = mix[i]
-      arena.backdrop(r, -90 * clamp((eye - start) / 900))
+      arena.backdrop(r, -90 * clamp((eye - start) / 900), -6 - 39 * clamp(1 + up / 420))
       const x = -((cam * 0.42) % 720)
-      for (const u of [x, x + 720]) if (u < 486) c.drawImage(middle(r), arena.snap(u), 0, 720, 240)
+      for (const u of [x, x + 720]) if (u < 486) c.drawImage(middle(r), arena.snap(u), arena.snap(-up * 0.4), 720, 240)
       luz.fog(r, cam)
-      c.fillStyle = fade(0, 150, 0, 270, r.veil + '00', r.veil + 'b0')
-      c.fillRect(-8, 150, 496, 128)
+      if (up > -200) {
+        c.fillStyle = fade(0, 150 - up, 0, 270 - up, r.veil + '00', r.veil + 'b0')
+        c.fillRect(-8, 150 - up, 496, 128)
+      }
       c.restore()
     }
     arena.motes(arena.zone(eye), cam)
   }
   function river() {
+    if (route.lift < -60) return
     const left = route.camera - 10,
-      sea = route.sea
+      sea = route.sea || route.deep === 'agua'
+    if (route.deep === 'nubes') return mundo.clouds(left)
     const wave = (y, k) => {
       const p = new Path2D()
       p.moveTo(left, 290)
@@ -152,11 +159,12 @@ const reino = (() => {
 
   // The threshold keeps one socket for each guardian.
   function gate() {
-    if (route.camera < gateX - 540) return
+    if (route.side || route.camera < gateX - 540) return
     const live = remaining().length,
       sea = route.sea,
-      aura = live ? (sea ? '#a45bff' : '#ff5a3c') : '#66ffdf',
-      r = arena.realms[sea ? 8 : 5]
+      sky = !!route.first,
+      aura = live ? (sea ? '#a45bff' : sky ? '#6f8cff' : '#ff5a3c') : '#66ffdf',
+      r = arena.stages()[2]
     glow(gateX, 160, 110, aura, 0.65)
     at(gateX, 223, U, U, 0, () => {
       art('M-128 0V-160Q-128 -292 0 -292Q128 -292 128 -160V0Z', r.stone[2], ink, 7)
@@ -178,6 +186,7 @@ const reino = (() => {
         art(`M${d * 82} -158H${d * 136}V-174H${d * 82}Z`, gold, ink, 4)
         if (sea)
           at(d * 109, -182, 0.7, 0.7, 0, () => art('M-4 6V-24Q-24 -26 -22 -56Q-14 -42 -4 -42V-62H4V-42Q14 -42 22 -56Q24 -26 4 -24V6Z', gold, ink, 4))
+        else if (sky) at(d * 109, -182, 0.8, 0.8, 0, () => art('M8 -66L-22 -24H-4L-14 8L22 -36H4L20 -66Z', gold, ink, 4))
         else flame(d * 109, -174, 30)
       }
       route.guards.forEach((g, i) => {
@@ -188,7 +197,7 @@ const reino = (() => {
         if (!g.hp) star(x, y, 26)
       })
     })
-    pantallas.text(sea ? 'POSEIDÓN' : 'ARES', gateX, 103, 13, gold, { track: 2 })
+    pantallas.text(sea ? 'POSEIDÓN' : sky ? 'ZEUS' : 'ARES', gateX, 103, 13, gold, { track: 2 })
   }
   function flame(x, y, h) {
     const w = 4 * sin(tick * 0.21 + x)
@@ -238,7 +247,7 @@ const reino = (() => {
   function items() {
     for (const { x, y, open, type } of route.chests)
       if (x > route.camera - 25 && x < route.camera + 505 && !(type === 'secret' && route.hidden)) chest(x, y, open, type === 'secret')
-    if (route.hidden) {
+    if (route.hidden && !route.side) {
       glow(962, 101, 26, '#5cfde5', 0.55)
       at(962, 101 + sin(tick * 0.05) * 1.5, U, U, 0, () => {
         art('M-26 -34L18 -38L28 -10L22 32L-20 36L-30 4Z', '#2c4150', ink, 4)
@@ -439,14 +448,14 @@ const reino = (() => {
       c.restore()
     }
     for (const e of route.enemies) {
-      if (!e.hp || e.x < route.camera - 58 || e.x > route.camera + 538) continue
+      if (!e.hp || e.x < route.camera - 58 || e.x > route.camera + 538 || abs(e.y - (route.lift || 0) - 135) > 220) continue
       criaturas.behind(e)
       creature(e)
       criaturas.front(e)
       const elite = !!e.trait,
-        color = e.trait?.color || { shade: '#78ffe1', wing: '#fd9bff', crab: '#ff9a62', jelly: '#dc8bff' }[e.kind],
+        color = e.trait?.color || { shade: '#78ffe1', wing: '#fd9bff', crab: '#ff9a62', jelly: '#dc8bff', satyr: '#d6ff7a', golem: '#a9ecff', spark: '#ffd05c' }[e.kind],
         x = e.x
-      if (e.swing && !route.sea) arena.strike(e, color, elite ? 63 : 46, min(11, e.swing), 0)
+      if (e.swing && !route.sea && !mundo.own.includes(e.kind) && e.kind !== 'crab' && e.kind !== 'jelly') arena.strike(e, color, elite ? 63 : 46, min(11, e.swing), 0)
       let top = e.y - heights[e.kind]
       if (e.hp < e.max || elite || e.elite) {
         bar(x, top, 32, e.hp / e.max, color)
@@ -658,5 +667,5 @@ const reino = (() => {
     halo(x, y, 24 * scale, color + '99', 12)
     at(x, y, 0.42 * scale, 0.42 * scale, 0, () => (emblems[shape] || emblems.echo)(color))
   }
-  return { middle, journey, river, gate, shrine, items, enemies, creature, champion, chamberSky, merchant, coin, emblem }
+  return { middle, journey, river, gate, shrine, items, enemies, creature, kinds, heights, champion, chamberSky, merchant, coin, emblem }
 })()

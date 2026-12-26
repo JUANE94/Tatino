@@ -17,12 +17,12 @@ const efectos = (() => {
     was.clear()
     if (mode !== 'play') return
     for (const o of movers()) if (o) was.set(o, [o.x, o.y])
-    view = { route, camera: route?.camera, zoom, center }
+    view = { route, camera: route?.camera, lift: route?.lift, zoom, center }
   }
   function between(k, paint) {
     const back = [],
       mix = (a, b) => a + (b - a) * k,
-      old = { tick, zoom, center, camera: route?.camera, route }
+      old = { tick, zoom, center, camera: route?.camera, lift: route?.lift, route }
     if (mode === 'play') {
       for (const [o, [x, y]] of was) {
         const far = abs(o.x - x) + abs(o.y - y)
@@ -40,6 +40,7 @@ const efectos = (() => {
     if (route) {
       const cam = (view?.route === route ? mix(view.camera, route.camera) : route.camera) + lead,
         dot = canvas.width / 480
+      if (route.lift && view?.route === route) route.lift = Math.round(mix(view.lift, route.lift) * dot) / dot
       route.camera = Math.round(min(worldWidth - 480, max(0, cam)) * dot) / dot
     }
     try {
@@ -52,7 +53,7 @@ const efectos = (() => {
       tick = old.tick
       zoom = old.zoom
       center = old.center
-      if (old.route) old.route.camera = old.camera
+      if (old.route) Object.assign(old.route, { camera: old.camera, lift: old.lift })
     }
   }
 
@@ -70,20 +71,21 @@ const efectos = (() => {
   const names = {
     sea: ['Rompeolas', 'Ciudad Hundida', 'El Palacio'],
     land: ['El Tártaro', 'Las Catacumbas', 'La Forja de Ares'],
+    up: mundo.names,
     duel: ['El atrio de Ares', 'La corte abisal', 'El trono del rayo', 'El Olimpo roto'],
   }
   function watchPlace() {
     if (lesson) return (card = null)
     const zone = hero.x < 810 ? 0 : hero.x < 1610 ? 1 : 2,
       duel = !route && !chamber,
-      here = chamber ? 'c' + chamber.champion.name : route ? (route.sea ? 's' : 't') + zone : 'd' + level
+      here = chamber ? 'c' + chamber.champion.name : route ? (route.side ? 'm' + route.side.name : (route.sea ? 's' : route.first ? 'o' : 't') + zone) : 'd' + level
     if (here === place && run === lastRun) return
     place = here
     lastRun = run
     card = {
       t: 0,
-      over: chamber ? chamber.champion.place : duel ? names.duel[level] : route.sea ? 'El reino de las mareas' : 'El descenso',
-      name: chamber ? chamber.champion.name : duel ? cast[3 + level][0] : names[route.sea ? 'sea' : 'land'][zone],
+      over: chamber ? chamber.champion.place : duel ? names.duel[level] : route.side ? 'Tras la puerta' : route.first ? 'La subida al Olimpo' : route.sea ? 'El reino de las mareas' : 'El descenso',
+      name: chamber ? chamber.champion.name : duel ? cast[3 + level][0] : route.side ? route.side.name : names[route.sea ? 'sea' : route.first ? 'up' : 'land'][zone],
       color: chamber ? chamber.champion.color : duel ? cast[3 + level][1] : arena.realm().hue,
       long: duel || !!chamber,
     }

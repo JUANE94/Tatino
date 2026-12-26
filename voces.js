@@ -18,6 +18,9 @@ const voces = (() => {
     tifon: { length: 2.1, tune: [44, 71, 33], wave: 'sawtooth', mouth: [[260, 1.3], [620, 0.9], [1500, 0.4]], growl: [17, 0.75], air: [700, 180, 1], loud: 3 },
     hidra: { length: 0.9, tune: [190, 270, 120], wave: 'sawtooth', mouth: [[780, 1], [1900, 0.7]], growl: [36, 0.8], air: [5200, 2800, 1.3], loud: 2.04 },
     talos: { length: 1, tune: [66, 74, 49], wave: 'square', mouth: [[410, 1], [1370, 0.9], [2930, 0.6]], growl: [61, 0.8], loud: 2.38 },
+    satyr: { length: 0.55, tune: [210, 330, 180], wave: 'sawtooth', mouth: [[700, 1], [1250, 0.8]], shake: [19, 0.09], growl: [22, 0.5], air: [1400, 700, 0.4], loud: 1.7 },
+    golem: { length: 0.85, tune: [58, 70, 44], wave: 'square', mouth: [[360, 1], [980, 0.7]], growl: [19, 0.9], air: [900, 260, 1.1], loud: 2.6 },
+    spark: { length: 0.4, tune: [660, 990, 1320], wave: 'triangle', mouth: [[1100, 1], [2600, 0.8]], shake: [33, 0.05], air: [5200, 3600, 0.3], loud: 0.9 },
     // Ecos del Olympo
     bestia: { length: 0.46, tune: [96, 142, 74], wave: 'sawtooth', mouth: [[430, 1], [980, 0.5]], growl: [25, 0.7], air: [760, 380, 0.7], loud: 3 },
     polilla: { length: 0.44, tune: [920, 1320, 840], wave: 'triangle', mouth: [[1200, 1], [2500, 0.7]], growl: [38, 0.9], air: [4600, 3300, 0.3], loud: 1.02 },

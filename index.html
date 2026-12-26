@@ -79,6 +79,7 @@
   <script src="retos.js"></script>
   <script src="guia.js"></script>
   <script src="criaturas.js"></script>
+  <script src="mundo.js"></script>
   <script src="furia.js"></script>
   <script src="efectos.js"></script>
   <script>
@@ -322,10 +323,10 @@
     }
     // Both routes share the duels' input, physics and combat clock.
     let route = null
-    const gateX = 2390,
-      worldWidth = 2480
+    const gateX = 2390
+    let worldWidth = 2480 // a world behind a door is shorter
     function enemy(x, y, kind, left, right) {
-      const max = { guard: 88, shade: 36, wing: 27, crab: 54, jelly: 36, nereid: 104 }[kind]
+      const max = { guard: 88, shade: 36, wing: 27, crab: 54, jelly: 36, nereid: 104, satyr: 58, golem: 92, spark: 40 }[kind]
       return {
         x,
         y,
@@ -741,6 +742,7 @@
         timer: 165,
       }
       criaturas.crown()
+      mundo.doors()
       held.clear()
     }
     function shrineOffer() {
@@ -968,6 +970,7 @@
         transition: 0,
       }
       criaturas.crown()
+      mundo.doors()
       platforms.sort((a, b) => a[1] - b[1])
     }
     function heal(n) {
@@ -1192,7 +1195,7 @@
           return
         }
         announce(
-          r.sea ? 'Abismo  ·  −' + (run.story ? 8 : 14) + ' vida. Usa el doble salto' : 'Lava  ·  −' + (run.story ? 8 : 14) + ' vida. Usa el doble salto',
+          (r.deep === 'nubes' ? 'Vacío' : r.sea || r.deep === 'agua' ? 'Abismo' : 'Lava') + '  ·  −' + (run.story ? 8 : 14) + ' vida. Usa el doble salto',
           100,
         )
       }
@@ -1203,7 +1206,8 @@
       }
       const target = Math.min(worldWidth - 480, Math.max(0, h.x - 191))
       r.camera += (target - r.camera) * 0.17
-      if (!r.hint && h.x > 463) {
+      mundo.step(stopped)
+      if (!r.hint && h.x > 463 && !r.first) {
         r.hint = true
         announce(r.sea ? 'Doble salto para cruzar los arrecifes' : 'Salta dos veces para cruzar la lava', 125)
       }
@@ -1215,11 +1219,11 @@
         if (chest.open || (chest.type === 'secret' && r.hidden)) continue
         if (Math.abs(h.x - chest.x) < 20 && Math.abs(h.y - chest.y) < 16) return openChest(chest)
       }
-      if (h.x >= gateX - 18 && h.y === 223) {
+      if (!r.side && h.x >= gateX - 18 && h.y === 223) {
         if (!remaining().length) {
           if (!r.finalShop && run.coins >= 7) {
             r.finalShop = true
-            junction = { final: true, merchant: merchants[r.sea ? 0 : 1] }
+            junction = { final: true, merchant: merchants[r.sea || r.first ? 0 : 1] }
             branchMenu('market')
             return
           }
@@ -1235,11 +1239,11 @@
       for (const e of r.enemies) {
         if (!e.hp) continue
         if (e.inv) e.inv--
-        if (stopped || Math.abs(e.x - h.x) > 340) continue
+        if (stopped || Math.abs(e.x - h.x) > 340 || Math.abs(e.y - h.y) > 260) continue
         const dx = h.x - e.x,
           dy = h.y - e.y
-        if (criaturas.turn(e, dx, dy)) continue
-        if (r.sea) {
+        if (mundo.turn(e, dx, dy) || criaturas.turn(e, dx, dy)) continue
+        if (r.sea || e.kind === 'crab' || e.kind === 'jelly') {
           seaTurn(e, dx, dy)
           continue
         }
@@ -1314,11 +1318,11 @@
           }
         }
         tickMarks()
-        shots = shots.filter((s) => !s.spent && s.y > 0 && s.y < 230 && Math.abs(s.x - h.x) < 390)
+        shots = shots.filter((s) => !s.spent && s.y > (r.lift || 0) && s.y < 230 && Math.abs(s.x - h.x) < 390)
       }
     }
     function breakSeal() {
-      if (route.hidden && Math.abs(hero.x - 962) < hero.reach && Math.abs(hero.y - 119) < 35) {
+      if (route.hidden && !route.side && Math.abs(hero.x - 962) < hero.reach && Math.abs(hero.y - 119) < 35) {
         route.hidden = false
         platforms.unshift([1035, 78, 100])
         burst(962, 99, '#73ffe9', 32)
@@ -1432,9 +1436,12 @@
           sound(380, 0.75, 0.19, 'sine', 1280)
         }
         if (b.kind === 'guard') {
-          const count = ++run.seals
+          run.seals++
+          const count = route.guards.filter((g) => !g.hp).length,
+            god = route.first ? 'Zeus' : 'Ares'
+          if (route.first) heal(12) // the climb is a third journey: its guardians give some strength back
           announce(
-            count === 3 ? '¡Portal abierto!  ·  Avanza hacia Ares' : 'Sello de Ares  ·  ' + count + ' / 3',
+            count === 3 ? '¡Portal abierto!  ·  Avanza hacia ' + god : `Sello de ${god}  ·  ` + count + ' / 3',
           )
           sound(510, 0.7, 0.15, 'sine', 1020)
         }
@@ -1514,6 +1521,7 @@
       resetFight()
       if (!level) startRoute()
       else if (level === 1) startSea()
+      else if (level === 2) mundo.climb()
     }
     function equip() {
       let [, , , max, power, delay, speed, reach] = cast[id]
@@ -1530,6 +1538,7 @@
     }
     function resetFight(arena) {
       route = null
+      worldWidth = 2480
       Object.assign(hero, {
         x: 65,
         y: 223,
@@ -2137,8 +2146,8 @@
       for (const k in wish) if (wish[k]) wish[k]--
       if (wish.dash && !h.rest) dash()
       if (h.dash) echoes.push({ ...h, t: 10 })
-      h.x = Math.max(11, Math.min(route ? worldWidth - 11 : typhonFight() ? 366 : 469, h.x + (h.dash ? 8 * h.dir : move * (h.speed + (divine && id === 2 ? 0.9 : 0)))))
-      h.vy += 0.32
+      h.x = Math.max(11, Math.min(route ? worldWidth - 11 : typhonFight() ? 366 : 469, h.x + (h.dash ? 8 * h.dir : mundo.stride(move) * (h.speed + (divine && id === 2 ? 0.9 : 0)))))
+      mundo.weigh(h)
       for (let [x, y, w] of platforms)
         if (h.x >= x && h.x <= x + w && h.y <= y && h.y + h.vy >= y) {
           if (h.vy > 4) burst(h.x, y - 1, '#eab489', 6)
@@ -2150,8 +2159,8 @@
       if (endTime) return
       if (wish.jump && h.jumps) jump()
       h.y += h.vy
-      if (route && h.y < 68) {
-        h.y = 68
+      if (route && h.y < mundo.ceiling()) {
+        h.y = mundo.ceiling()
         h.vy = 0
       }
       let dx = h.x - b.x
@@ -2235,6 +2244,7 @@
         if (divine && id === LIA) waves.push({ x: h.x, y: h.y, dir: h.dir, t: 26, met: [] })
         musica.swing(h.style)
         beep(195 + h.style * 80)
+        if (route && mundo.knock()) return
         if (route) breakSeal()
         if (foe && Math.abs(dx) < reach && Math.abs(h.y - foe.y) < 44) {
           h.dir = -Math.sign(dx) || h.dir
@@ -2284,7 +2294,7 @@
       else if (route) reino.journey()
       else arena.sky()
       furia.sky()
-      if (level === 1 && !(route && hero.x > 810)) {
+      if (level === 1 && !(route && (route.side || hero.x > 810))) {
         for (let j = 0; j < 90; j++) {
           const u = (((j * 61 - tick * 1.6) % 510) + 510) % 510,
             v = (j * 31 + tick * 4) % 261
@@ -2292,7 +2302,7 @@
         }
       }
       c.save()
-      c.translate(-left, 223 * (1 - zoom))
+      c.translate(-left, 223 * (1 - zoom) - (route?.lift || 0))
       c.scale(zoom, zoom)
       if (route) {
         reino.river()
@@ -2308,6 +2318,7 @@
       if (route) {
         reino.shrine()
         reino.items()
+        mundo.world()
       }
       if (!route && b.lunge) arena.lunge(b)
       materia.matter()
@@ -2351,7 +2362,7 @@
       if (spell) arena.magic(true)
       if (!route && !chamber && !typhon && b.cast && !endTime) arena.strike(b, f, 38, 12 - b.charge, 0)
       if (h.slash && (!endTime || endTime > 35)) arena.strike(h, a, reachNow(), h.slash, h.style)
-      if (level === 1) {
+      if (route ? route.sea : level === 1) {
         c.save()
         if (route) c.translate(route.camera, 0)
         arena.tide()
@@ -2366,8 +2377,14 @@
       efectos.world()
       c.restore()
       c.restore()
-      materia.mirror(left)
-      arena.foreground(route ? arena.zone(route.camera + 240) : undefined)
+      if (!route?.lift) materia.mirror(left)
+      mundo.air()
+      if (!(route?.lift < -120)) {
+        c.save()
+        c.translate(0, -(route?.lift || 0))
+        arena.foreground(route ? arena.zone(route.camera + 240) : undefined)
+        c.restore()
+      }
       luz.bloom()
       efectos.screen()
       pantallas.hud()

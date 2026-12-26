@@ -152,7 +152,7 @@ let viewY = 0,
 const relics = new Set()
 function makeDepths(id, duel) {
   viewY = 0
-  depths = duel ? null : trial ? shelves[id] : passages[id]
+  depths = duel ? null : trial ? shelves[id] : biomas.at() || passages[id]
   document.body.classList.toggle('vertical', !!depths)
 }
 function safeBelow() {
@@ -203,7 +203,7 @@ function explore() {
   if (p.ground) p.layer = p.y < 185 ? 0 : p.y > 730 ? 1 : null
   if (p.messageTime) p.messageTime--
   depths.prizes.forEach(([x, y], i) => {
-    const key = area * 2 + i
+    const key = biomas.key(i)
     if (relics.has(key) || hypot(p.x - x, p.y - 52 - y) > 65) return
     relics.add(key)
     p.guard++
@@ -234,7 +234,7 @@ function depthDetails() {
   if (!depths) return
   for (const [x, y, w, k] of depths.tiles) if (k === 'wind') winds(x, y, w)
   depths.prizes.forEach(([x, y], i) => {
-    if (relics.has(area * 2 + i)) return
+    if (relics.has(biomas.key(i))) return
     push(x, y + 7 * sin(clock * 0.055))
     glow(0, 0, 133, gold, 0.62)
     for (let j = 0; j < 2; j++) {
@@ -316,23 +316,25 @@ function mapChart(big) {
     if (big) for (const [x, y] of trial.layout.hooks) oval(mx(x), my(y), 6, 6, ink, gold, 2)
   } else for (const b of zone().land) tile(...b)
   depths.prizes.forEach(([x, y], i) => {
-    if (!relics.has(area * 2 + i)) star(mx(x), my(y) - (big ? 7 : 2), big ? 15 : 5, gold)
+    if (!relics.has(biomas.key(i))) star(mx(x), my(y) - (big ? 7 : 2), big ? 15 : 5, gold)
   })
+  biomas.chart(mx, my, big)
   const r = big ? 8 : 3.6
   glow(mx(p.x), my(p.y), 4 * r, jade, 0.8)
   oval(mx(p.x), my(p.y), r, r, ice, ink, 1)
   pop()
 }
 function zoneTitle() {
-  return p.layer == null ? zone().name : shelves[area].names[p.layer]
+  return p.layer == null || biomas.at() ? zone().name : shelves[area].names[p.layer]
 }
 function atlas() {
   rect(0, 0, 1280, 720, '#010519d9')
   inset(640, 358, 1170, 646, grad(0, 60, 0, 655, '#11223bee', '#040b1cf7'), '#ba965e', 18)
   text(zone().name, 640, 87, 34, ivory, 'Templo', 3)
-  text(shelves[area].names[0], 640, 136, 21, gold)
+  if (biomas.at()) text(biomas.target(), 640, 136, 21, gold)
+  else text(shelves[area].names[0], 640, 136, 21, gold)
   mapChart(true)
-  text(shelves[area].names[1], 640, 574, 21, gold)
+  if (!biomas.at()) text(shelves[area].names[1], 640, 574, 21, gold)
   text(
     '●  Lía       ✦  Reliquia       ↑  Corriente de salto       ' +
       (touch ? 'Bajar' : teclas.down()) +
@@ -348,6 +350,7 @@ function atlas() {
 function explorationTip() {
   if (criaturas.tip()) return criaturas.tip().text
   if (!depths) return ''
+  if (biomas.tip()) return biomas.tip()
   if (p.messageTime) return 'Reliquia del Lete   ·   Vida restaurada y un escudo más'
   if (currentUnderfoot()) return 'Salta en la corriente para volver a la superficie'
   if (p.ground && p.y === 590 && safeBelow() && (trial ? p.x < 360 : clock < 600))

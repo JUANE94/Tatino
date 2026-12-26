@@ -283,7 +283,7 @@ const pantallas = (() => {
             ...shopGoods().map((g) => ({ ...g, tag: g.cost + ' óbolos', risk: run.coins < g.cost })),
             {
               name: 'Salir',
-              line: junction.final ? (route.sea ? 'Hacia Poseidón' : 'Avanza hacia Ares') : 'Vuelve a elegir',
+              line: junction.final ? (route.sea ? 'Hacia Poseidón' : route.first ? 'Hacia Zeus' : 'Avanza hacia Ares') : 'Vuelve a elegir',
               note: 'sin comprar',
               tag: 'Sin coste',
               icon: 'wing',
@@ -380,6 +380,10 @@ const pantallas = (() => {
           ? chamber.champion.hint
           : typhonFight()
             ? 'Golpea el puño cuando se clave y la cabeza cuando baje a descansar.'
+          : route?.side
+            ? route.side.tip + '. Reúne las tres llamas, abre el cofre y vuelve a la puerta.'
+          : route?.first
+            ? 'Sube cada torre y vence a su guardián. Los tres sellos abren el portal de Zeus.'
           : route?.sea
             ? 'Vence a las nereidas. Busca altura con la marea alta. Tus golpes cortan los disparos.'
             : route
@@ -608,6 +612,7 @@ const pantallas = (() => {
   function journeyHud() {
     const r = route,
       live = remaining()
+    if (r.side) return mundo.chart()
     text(r.sea ? 'Perlas' : 'Sellos', 382, 18, 9.4, ivory, { align: 'right' })
     r.guards.forEach((g, i) => {
       const x = 396 + i * 22
@@ -620,6 +625,7 @@ const pantallas = (() => {
     line(330, 34, 462, 34, gold + 'aa', 1.2)
     if (r.shrine) star(map(r.shrine), 34, 6, '#a9fff4')
     for (const f of r.forks) if (!f.used) reino.coin(map(f.x), 34, 2.8)
+    for (const d of r.doors || []) if (!d.done) disc(map(d.x), 34, 2.6, 2.6, '#c9a4ff', ink, 1)
     for (const g of r.guards) if (g.hp) star(map(g.x), 34, 7, gold)
     disc(map(gateX), 34, 3.4, 3.4, live.length ? '#ff6e52' : '#70ffcf', ink, 1.4)
     disc(map(hero.x), 34, 3.6, 3.6, cast[id][1], ivory, 1.4)
@@ -631,7 +637,7 @@ const pantallas = (() => {
     }
     if (!tideHud()) {
       const k = hero.x < 810 ? 0 : hero.x < 1610 ? 1 : 2
-      text((r.sea ? ['ROMPEOLAS', 'CIUDAD HUNDIDA', 'EL PALACIO'] : ['EL TÁRTARO', 'LAS CATACUMBAS', 'LA FORJA DE ARES'])[k], 240, 258, 9, gold, { track: 1 })
+      text((r.sea ? ['ROMPEOLAS', 'CIUDAD HUNDIDA', 'EL PALACIO'] : r.first ? mundo.names.map((n) => n.toUpperCase()) : ['EL TÁRTARO', 'LAS CATACUMBAS', 'LA FORJA DE ARES'])[k], 240, 258, 9, gold, { track: 1 })
     }
     if (r.timer || !frame) tag(r.notice, 240, hero.y < 111 ? (r.sea ? 170 : 202) : 44)
   }

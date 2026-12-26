@@ -548,6 +548,7 @@ const piezas = (() => {
     return true
   }
   function beast(kind, e) {
+    if (!beasts[kind]) return false
     const [paint, file] = beasts[kind]
     if (!usable(sheets[file])) return false
     paint(e, sheets[file])

@@ -73,7 +73,7 @@ const zones = [
   { name: 'El reloj del cielo', w: 1280, hue: gold, land: [[0, 590, 1280]] },
 ]
 for (const [i, level] of passages.entries()) zones[i].land.push(...level.tiles)
-const zone = () => (trial ? trial.zone : zones[area])
+const zone = () => (trial ? trial.zone : biomas.at() || zones[area])
 const intro = [
   'El encargo',
   'Mi madre recogía las últimas palabras de los muertos. Cuando el río se llevó su voz, encontré un hilo rojo entre sus labios.',
@@ -112,6 +112,7 @@ const whispers = [
     '«Atábamos los nombres a las muñecas con hilo rojo. Cuando empezó el hambre del reloj, tu madre nos enseñó a bordarlos por dentro.»',
   ],
 ]
+whispers.push(...biomas.whispers)
 const life = () => 5 + memories.size + extraLife()
 const endings = [
   [
@@ -204,9 +205,10 @@ function read(lines, then) {
   keys = {}
   note(440, 1)
 }
-function room(i, x) {
+function room(i, x, keep = false) {
   const guard = p?.guard || 0
   area = i
+  biomas.close(keep)
   makeDepths(i, trial ? trial.duel : i === 2)
   clock = 0
   arrival = 155
@@ -257,13 +259,13 @@ function room(i, x) {
     })
   }
   if (!trial && depths) for (const unit of depths.hunters) foe(...unit)
-  if (i === 0) {
+  if (i === 0 && !keep) {
     if (!bells) {
       foe(1380, 590)
       foe(1830, 508, true)
     }
   }
-  if (i === 1) {
+  if (i === 1 && !keep) {
     foe(354, 590)
     foe(877, 403, true)
     foe(1450, 590)
@@ -281,6 +283,7 @@ function room(i, x) {
 function start() {
   trial = null
   relics.clear()
+  biomas.reset()
   memories.clear()
   bells = 0
   cleared = false
@@ -336,13 +339,14 @@ function damage(x, pit = false, idle = false) {
   }
 }
 function target() {
+  if (biomas.at()) return biomas.target()
   if (area === 2) return cleared ? 'Elige el destino del reloj' : ''
   if (area === 1) return bells ? 'Regresa al atrio  •  Oeste' : 'Busca la campana  •  Este'
   return ['Sigue el hilo  •  Este', 'Cruza el abismo  •  Oeste', 'Abre el reloj  •  Atrio'][bells]
 }
 function interact() {
   for (const [id, x, y, name, words] of whispers) {
-    if (area === id && !memories.has(name) && p.ground && p.y === y && abs(p.x - x) < 74) {
+    if (biomas.slot() === id && !biomas.silent(name) && !memories.has(name) && p.ground && p.y === y && abs(p.x - x) < 74) {
       return [
         'Escuchar',
         () => {
@@ -363,6 +367,8 @@ function interact() {
       ]
     }
   }
+  const door = biomas.interact()
+  if (door || biomas.at()) return door
   const near = (x) => abs(p.x - x) < 97 && p.ground && p.y === 590
   if (area === 0) {
     if (near(1170))
@@ -427,7 +433,7 @@ function heroStep() {
   }
   if (pressed.w) p.buffer = 7
   if (d && !p.dash && !p.slash) p.dir = d
-  if (p.buffer && (p.coyote || (memories.size && p.extra)) && !p.dash) {
+  if (p.buffer && (p.coyote || ((memories.size || biomas.swims()) && p.extra)) && !p.dash) {
     if (!p.coyote) {
       p.wing = 31
       p.extra = false
@@ -457,8 +463,8 @@ function heroStep() {
     p.vx = p.dir * 17
     p.vy = 0
   } else {
-    p.vx += (d * 6.45 - p.vx) * 0.37
-    p.vy = min(17, p.vy + 0.75)
+    p.vx += (d * 6.45 - p.vx) * biomas.grip()
+    p.vy = min(biomas.sink(), p.vy + biomas.weight())
     if ((pressed.j || keys.j) && !p.wait) {
       p.chain = p.chainTimer ? (p.chain % 3) + 1 : 1
       p.chainTimer = 43
@@ -469,11 +475,11 @@ function heroStep() {
     }
   }
   p.x = clamp(p.x + p.vx, 25, zone().w - 25)
-  if (p.x < 29 && area === 1 && abs(p.y - 590) < 90) {
+  if (p.x < 29 && !biomas.at() && area === 1 && abs(p.y - 590) < 90) {
     room(0, 1900)
     return
   }
-  if (p.x > 2089 && !area && abs(p.y - 590) < 90) {
+  if (p.x > 2089 && !biomas.at() && !area && abs(p.y - 590) < 90) {
     room(1, 108)
     return
   }
@@ -656,6 +662,7 @@ function update() {
   else heroStep()
   if (scene !== 'play') return
   explore()
+  biomas.step()
   guia.step()
   if (scene !== 'play') return
   foes = foes.filter((e) => e.hp > 0)
@@ -777,7 +784,7 @@ function plant(x, y, h, tint, i) {
 // Platforms are painted once. Flowers and motes on them keep moving.
 const ledges = new Map()
 function ledge(x, y, w) {
-  const k = area + '-' + w + '-' + (y === 590),
+  const k = biomas.slot() + '-' + w + '-' + (y === 590),
     tint = zone().hue
   if (!vida.usable('piedra') && !ledges.has(k)) {
     const layer = document.createElement('canvas')
@@ -876,11 +883,12 @@ function ledge(x, y, w) {
 const still = () => zone().w <= 1280
 const cloths = new Map()
 function backcloth(w, menu) {
-  if (!bg[area].complete || !bg[area].naturalWidth) return bg[area]
+  const picture = biomas.picture()
+  if (!picture.complete || !picture.naturalWidth) return bg[area]
   const duel = !menu && !!trial?.duel,
     dark = !menu && still(),
     wild = !menu && furia.full(),
-    key = [area, w, canvas.width, duel, dark, wild].join()
+    key = [biomas.slot(), w, canvas.width, duel, dark, wild].join()
   if (!cloths.has(key)) {
     if (cloths.size > 5) cloths.clear()
     const page = document.createElement('canvas'),
@@ -891,7 +899,7 @@ function backcloth(w, menu) {
     c = page.getContext('2d')
     c.imageSmoothingQuality = 'high'
     c.scale(page.width / w, page.height / 720)
-    c.drawImage(bg[area], 0, 0, w, 720)
+    c.drawImage(picture, 0, 0, w, 720)
     rect(0, 0, w, 720, grad(0, 0, 0, 720, '#03081d68', '#0b183016', '#14204919', '#071428a5'))
     if (duel) rect(0, 0, w, 720, '#070d2431')
     if (wild) furia.veil(1, w)
@@ -904,7 +912,7 @@ function backcloth(w, menu) {
 function atmosphere(menu = false) {
   const w = menu || area === 2 ? 1280 : 1510
   c.drawImage(backcloth(w, menu), (-cam / (zone().w - 1280 || 1)) * (w - 1280), 0, w, 720)
-  if (!menu) altitudeArt()
+  if (!menu && !biomas.at()) altitudeArt()
   vida.depth(menu)
   for (let i = 0; i < 100; i++) {
     const x =
@@ -1295,16 +1303,16 @@ function world() {
   push(-cam, -viewY)
   if (trial) trialTerrain()
   else {
-    if (!area) {
+    if (!area && !biomas.at()) {
       monument(1170)
       monument(152, true, bells !== 1)
     }
-    if (area === 1) monument(2410, true, !!bells)
+    if (area === 1 && !biomas.at()) monument(2410, true, !!bells)
     if (area === 2 && cleared) {
       monument(640, true)
       glow(640, 444, 180, gold, 0.5)
     }
-    if (area !== 2) {
+    if (area !== 2 && !biomas.at()) {
       const x = area ? 98 : 2020
       glow(x, 490, 103, zone().hue, 0.35)
       text(area ? '‹  Atrio' : 'Jardín  ›', x, 425, 24, ivory, 'Templo', 2)
@@ -1312,7 +1320,7 @@ function world() {
     }
     for (const tile of zone().land) if (tile[1] > viewY - 200 && tile[1] < viewY + 784) ledge(...tile)
     for (const [id, x, y, name] of whispers) {
-      if (id !== area || memories.has(name)) continue
+      if (id !== biomas.slot() || memories.has(name) || biomas.silent(name)) continue
       push(x, y - 48 + sin(time * 0.053) * 6)
       glow(0, 0, 66, ice, 0.7)
       art('M0 -33C-34 -11 -21 19 0 25C21 19 34 -11 0 -33Z', '#124450ef', ice, 2)
@@ -1321,12 +1329,13 @@ function world() {
       pop()
     }
   }
+  biomas.world()
   depthDetails()
   vida.matter()
   for (const e of foes)
     if (abs(e.y - viewY - 360) < 550 && abs(e.x - cam - 640) < 760) {
       criaturas.behind(e)
-      vida.body(e.x - 90, e.y - 122, 180, 132, () => monster(e), e.hit / 14, 0.4)
+      vida.body(e.x - 90, e.y - 122, 180, 132, () => biomas.creature(e) || monster(e), e.hit / 14, 0.4)
       criaturas.front(e)
     }
   if (trial) trialActors()
@@ -1357,6 +1366,7 @@ function world() {
   vida.lights()
   furia.roar(boss)
   pop()
+  biomas.air()
   foreground()
   vida.shine()
   pop()
@@ -1552,7 +1562,7 @@ function tap(k) {
     return
   }
   if (scene === 'dead') {
-    if (ok) room(area, [930, 108, 170][area])
+    if (ok) biomas.at() ? biomas.begin(biomas.at().n) : room(area, [930, 108, 170][area])
     return
   }
   if (scene === 'pause') {

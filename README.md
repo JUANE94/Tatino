@@ -2,7 +2,7 @@
 
 **Tres dioses. Una sola vida.** Elige a Atlas, Cronos o Prometeo y enfréntate a Ares, Poseidón y Zeus. Cada intento cambia el recorrido. ¿Aceptarías una maldición para golpear más fuerte?
 
-**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V26 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v26.zip)** · Incluye Ecos del Olympo
+**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V27 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v27.zip)** · Incluye Ecos del Olympo
 
 Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en la portada. Puedes jugar sin conexión.
 
@@ -15,6 +15,16 @@ El portal y las victorias no te curan automáticamente. Las franjas rojas antici
 Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni conexión. Conserva los archivos `.js` y las carpetas `arte`, `musica` y `lete` junto a `index.html`, o ejecuta `python3 build.py` para reunir los dos juegos en un único `Titanomaquia.html`.
 
 La web del juego está en `docs/`. Tras cambiar el juego o el tráiler, ejecuta `python3 web.py` para actualizar la copia que sirve GitHub Pages.
+
+## V27 · Mundos por explorar
+
+- **La subida al Olimpo:** un tercer recorrido entre Poseidón y Zeus, con tres biomas: el Jardín de las Hespérides, la Cumbre Helada y la Ciudad de Helios. Se sube en vertical y hay un guardián en lo alto de cada torre.
+- **Mundos tras las puertas:** cada recorrido tiene dos puertas opcionales, que se abren con un golpe. Hay siete mundos y en una partida no se repite ninguno. Dentro se reúnen tres llamas para abrir un cofre con una reliquia.
+- **Cada bioma se juega distinto:** corrientes de aire, hielo que resbala, plataformas con engranajes, agua, suelo que arde, oscuridad y conchas que te lanzan.
+- **Tres criaturas nuevas:** el sátiro embiste, el gólem lanza una onda por el suelo y el autómata dispara y cambia de sitio.
+- **Lugares ocultos en Ecos del Olympo:** la Cumbre de Escarcha, las Grutas de Nácar, el Palacio de la Luna y la Fragua Dormida, con dos criaturas propias. Sus puertas están en las rutas altas y profundas de la historia. Tres voces despiertan en cada uno un recuerdo, que da un punto de vida.
+
+Los recorridos anteriores y sus semillas no cambian. `mundo.js` y `lete/biomas.js` contienen lo nuevo, `herramientas/biomas.py` prepara los fondos, y `tests/mundo.py` y `lete/tests/biomas.py` lo comprueban.
 
 ## V26 · A tu gusto
 

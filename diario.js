@@ -36,7 +36,7 @@ const diario = (() => {
       god = cast[3 + level][0],
       proper = god[0] + god.slice(1).toLowerCase()
     if (won) return { won, rank: level === 3 ? 8 : 6, text: level === 3 ? 'Tifón ha caído' : 'Olimpo caído', short: level === 3 ? 'Vencí a Tifón' : 'Vencí a Zeus' }
-    const where = chamber ? 'ante ' + (chamber.champion === champions[0] ? 'la Hidra' : 'Talos') : route ? (route.sea ? 'en el reino de las mareas' : 'en el Tártaro') : 'ante ' + proper
+    const where = chamber ? 'ante ' + (chamber.champion === champions[0] ? 'la Hidra' : 'Talos') : route ? (route.side || route.first ? mundo.where() : route.sea ? 'en el reino de las mareas' : 'en el Tártaro') : 'ante ' + proper
     return { won, rank: level * 2 + (route || chamber ? 0 : 1), text: 'Caíste ' + where, short: 'Caí ' + where }
   }
   const better = (a, b) => !b || a.rank > b.rank || (a.rank === b.rank && (a.rank === 6 || a.rank === 8 ? a.time < b.time : a.kills > b.kills || (a.kills === b.kills && a.time > b.time)))

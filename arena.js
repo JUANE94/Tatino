@@ -22,6 +22,10 @@ const arena = (() => {
     { file: 'palacio', light: '#eec8ff', mist: '#43359c', hue: '#e3b1ff', stone: ['#b9a0d0', '#4a3672', '#171031'], leaf: '#8b52b8', deep: '#0b0422', veil: '#12062e', kind: 'reef' },
     // Olympus broken by Typhon
     { file: 'zeus', light: '#ffae78', mist: '#a8322c', hue: '#ff9a55', stone: ['#a3606a', '#43233a', '#170a18'], leaf: '#7d3440', deep: '#150410', veil: '#33051a' },
+    // The climb to Olympus
+    { file: 'jardin', light: '#ffd6f2', mist: '#b04f9e', hue: '#ffd36b', stone: ['#b892b4', '#573660', '#1d1029'], leaf: '#6f9a4a', deep: '#120620', veil: '#1b0a2c', kind: 'garden' },
+    { file: 'hielo', light: '#ffffff', mist: '#a9c4ee', hue: '#a9ecff', stone: ['#dbe8fb', '#6d86b8', '#223056'], leaf: '#9fc4e6', deep: '#0b1230', veil: '#101a3c', kind: 'ice' },
+    { file: 'oro', light: '#ffeab0', mist: '#8f7a34', hue: '#ffd05c', stone: ['#d9b26c', '#6b5334', '#1b1a1e'], leaf: '#8a8a3f', deep: '#0b1110', veil: '#0d1614', kind: 'gold' },
   ]
   const pictures = {}
   function picture(file) {
@@ -36,7 +40,12 @@ const arena = (() => {
   const loaded = () =>
     Promise.all([...Object.values(pictures).map((i) => i.decode().catch(() => {})), document.fonts.load('600 20px Templo').catch(() => {})])
   const ready = (r) => r.image.complete && r.image.naturalWidth > 0
-  const zone = (x) => realms[(route.sea ? 6 : 3) + (x < 810 ? 0 : x < 1610 ? 1 : 2)]
+  // The realms of the present route, from the first to the last
+  const stages = () => {
+    const first = route.first ?? (route.sea ? 6 : 3)
+    return route.side ? [realms[route.side.realm]] : realms.slice(first, first + 3)
+  }
+  const zone = (x) => (route.side ? stages()[0] : stages()[x < 810 ? 0 : x < 1610 ? 1 : 2])
   let borrowed = null
   function realm() {
     if (borrowed) return borrowed
@@ -268,7 +277,7 @@ const arena = (() => {
       }
     })
   }
-  function backdrop(r, x) {
+  function backdrop(r, x, y = -6) {
     if (!ready(r)) {
       c.fillStyle = fade(0, 0, 0, 270, r.stone[1], r.deep)
       c.fillRect(-20, -20, 520, 310)
@@ -294,10 +303,10 @@ const arena = (() => {
         furia.veil(1, level)
       })
     }
-    c.drawImage(page, snap(x), snap(-6), page.width / dot, page.height / dot)
+    c.drawImage(page, snap(x), snap(y), page.width / dot, page.height / dot)
   }
   function motes(r, scroll = 0) {
-    const calm = r.kind ? !['ruin', 'forge'].includes(r.kind) : level > 0
+    const calm = r.kind ? !['ruin', 'forge', 'gold', 'ice'].includes(r.kind) : level > 0
     at(0, 0, U, U, 0, () => {
       for (let i = 0; i < 70; i++) {
         const x = ((((i * 339.7 + tick * (0.05 + (i % 4) * 0.12) - scroll * (1 + (i % 3) * 0.6)) % 1400) + 1400) % 1400) - 65,
@@ -315,7 +324,7 @@ const arena = (() => {
   // Paint every layer of a journey before it starts, so entering a new zone never stalls.
   function prepare() {
     measure()
-    const list = route ? realms.slice(route.sea ? 6 : 3, route.sea ? 9 : 6) : [realm()]
+    const list = route ? stages() : [realm()]
     for (const r of list) {
       foreground(r)
       backdrop(r, 0)
@@ -1030,5 +1039,5 @@ const arena = (() => {
     c.restore()
   }
   const kit = { U, ink, ivory, gold, FACE, seed, art, ink2, at, disc, line, fade, glow, star, halo, foliage, bloom, sheet, pose, legs, cape, bob, eye, fist }
-  return { picture, measure, prepare, snap, kit, realms, realm, zone, within, loaded, cover, backdrop, motes, sky, platform, foreground, fighter, strike, shot, lunge, flames, bolt, tide, clock, phoenix, magic, thread, crescent }
+  return { picture, measure, prepare, snap, kit, realms, realm, stages, zone, within, loaded, cover, backdrop, motes, sky, platform, foreground, fighter, strike, shot, lunge, flames, bolt, tide, clock, phoenix, magic, thread, crescent }
 })()

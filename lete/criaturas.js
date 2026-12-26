@@ -12,7 +12,7 @@ const criaturas = (() => {
   // The strongest of its kind in each zone. In the story they only wait on the high and deep paths.
   function crown() {
     if (boss || foes.length < 3) return
-    const chosen = trial ? [foes[2], foes[foes.length - 1]] : area ? [foes[0], foes[1]] : [foes[1]]
+    const chosen = trial ? [foes[2], foes[foes.length - 1]] : biomas.at() ? [foes[foes.length - 1]] : area ? [foes[0], foes[1]] : [foes[1]]
     for (const e of chosen) {
       e.elite = true
       e.hp = e.max = trial ? (e.fly ? 6 : 9) : e.fly ? 4 : 6

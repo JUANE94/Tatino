@@ -280,7 +280,7 @@ const materia = (() => {
       }
     }
     const deep = route && h.y > 236
-    if (deep && !last?.deep) splash(h.x, 236, route.sea ? '#a9fff4' : '#ffb04d')
+    if (deep && !last?.deep) splash(h.x, 236, route.sea || route.deep === 'agua' ? '#a9fff4' : route.deep === 'nubes' ? '#ffffff' : '#ffb04d')
     last = { air, vy: h.vy, dash: h.dash, deep }
     const b = boss
     if (!route && b.hp && level < 3) {

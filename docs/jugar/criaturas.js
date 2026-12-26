@@ -4,7 +4,7 @@ const criaturas = (() => {
   const { ivory, gold, at, disc, line, fade, glow, star } = arena.kit
   const { sin, cos, min, max, abs, sign, hypot, PI } = Math
   const clamp = (n, a, b) => max(a, min(b, n))
-  const hues = { shade: '#78ffe1', wing: '#fd9bff', crab: '#ff9a62', jelly: '#dc8bff', guard: '#ffd36b', nereid: '#8dffcf' }
+  const hues = { shade: '#78ffe1', wing: '#fd9bff', crab: '#ff9a62', jelly: '#dc8bff', guard: '#ffd36b', satyr: '#d6ff7a', golem: '#a9ecff', spark: '#ffd05c', nereid: '#8dffcf' }
   const plans = { shade: 'leap', wing: 'dive', crab: 'lob', jelly: 'zap', guard: 'ward', nereid: 'song' }
   // Frames of warning, and of the action itself
   const times = { leap: [30, 24], dive: [38, 50], lob: [34, 12], zap: [48, 12], ward: [14, 96], song: [64, 10] }
@@ -21,7 +21,7 @@ const criaturas = (() => {
   // Two of the ordinary creatures of each route are elites.
   function crown() {
     const pool = route.enemies.filter((e) => !e.trait && e.x > 500)
-    let n = (run.seed ^ (route.sea ? 0x5bd1e995 : 0x1b873593)) >>> 0
+    let n = (run.seed ^ (route.sea ? 0x5bd1e995 : route.first ? 0x27d4eb2f : 0x1b873593)) >>> 0
     for (let i = 0; i < 2 && pool.length; i++) {
       n = (Math.imul(n ^ (n >>> 15), 2246822519) + 374761393) >>> 0
       const e = pool.splice(n % pool.length, 1)[0]

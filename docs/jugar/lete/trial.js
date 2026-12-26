@@ -212,6 +212,7 @@ function quitTrial() {
   ascent = null
   document.body.classList.remove('blessed')
   trial = null
+  biomas.close()
   makeDepths(0, true)
   boss = null
   area = cam = 0
