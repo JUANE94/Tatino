@@ -57,7 +57,22 @@ const divino = (() => {
           arena.fighter(1, { ...p, x, t: 1 })
         }
       if (id === 2) for (let i = -2; i < 3; i++) tongue(h.x + i * 9, h.y + 1, 54 - abs(i) * 11 + 5 * sin(tick * 0.3 + i * 2), 7, '#18b8b4', '#bffff2')
+      if (id === LIA)
+        at(h.x, h.y - 30, 1, 1, tick * 0.02, () => {
+          for (let i = 0; i < 6; i++) {
+            c.rotate(PI / 3)
+            art('M-5 -22Q-16 -46 0 -62Q8 -44 5 -22Z', i % 2 ? '#ff8fb055' : '#fff0dc44')
+          }
+        })
     } else {
+      for (const w of waves) arena.crescent(w)
+      if (id === LIA)
+        for (let i = 0; i < 10; i++) {
+          const t = (tick * 0.014 + i / 10) % 1
+          c.globalAlpha = k * sin(t * PI)
+          at(h.x + sin(i * 3 + t * 4) * 38, h.y - 60 + t * 58, 1, 1, t * 6 + i, () => art('M0 -4Q4 0 0 4Q-3 0 0 -4Z', '#ffb7c9'))
+        }
+      c.globalAlpha = k
       if (id === 0) {
         const step = (tick * 0.02) % 1
         for (let i = 0; i < 7; i++) {

@@ -62,6 +62,9 @@
     <button data-k="u">Divina</button><button data-k="l">Poder</button><button data-k="k">Esquiva</button><button data-k=" ">Salto</button
     ><button data-k="j">Golpe</button>
   </nav>
+  <script>
+    const LIA = 7 // her place in every list of characters
+  </script>
   <script src="mandos.js"></script>
   <script src="movimiento.js"></script>
   <script src="arena.js"></script>
@@ -73,6 +76,7 @@
   <script src="musica.js"></script>
   <script src="divino.js"></script>
   <script src="diario.js"></script>
+  <script src="retos.js"></script>
   <script src="guia.js"></script>
   <script src="efectos.js"></script>
   <script>
@@ -90,6 +94,7 @@
       ['POSEIDÓN', '#53daff'],
       ['ZEUS', '#ffe270'],
       ['TIFÓN', '#ff8a4a'],
+      ['LÍA', '#ff8fb0', 'Hoja del alba', 100, 13, 17, 2.7, 61],
     ]
     let mode = 'title',
       tick = 0,
@@ -143,6 +148,7 @@
       { name: 'Tiempo detenido', duration: 120, hint: 'Detiene al dios y sus ataques durante 2 s' },
       { name: 'Fénix celeste', duration: 80, hint: 'Invoca un fénix que persigue al dios' },
     ]
+    powers[LIA] = { name: 'Hilo rojo', duration: 80, hint: 'Ata al enemigo, lo corta tres veces y te devuelve vida' }
     const recharge = 480
     let spell = null,
       cooldown = 0
@@ -152,9 +158,11 @@
       { name: 'Tres instantes', hint: 'Dos copias tuyas repiten cada golpe' },
       { name: 'Llama viva', hint: 'Más rápido, y tu fuego quema a quien se acerque' },
     ]
+    forms[LIA] = { name: 'Velo del alba', hint: 'Cada tajo lanza una hoja de luz que atraviesa a los enemigos' }
     const divineTime = 360
     let divine = null,
-      twins = []
+      twins = [],
+      waves = []
     function gainGlory(n) {
       if (divine) return
       const old = run.glory
@@ -165,6 +173,7 @@
       if (divine || run.glory < 100 || endTime || mode !== 'play') return
       divine = { t: 0 }
       twins = []
+      waves = []
       run.glory = 0
       run.forms++
       hero.inv = Math.max(hero.inv, 45)
@@ -180,6 +189,16 @@
     function advanceDivine() {
       for (const w of twins) if (!--w.t && w.foe.hp && !endTime) damageEnemy(w.foe, 5, false, true)
       twins = twins.filter((w) => w.t > 0)
+      for (const w of waves) {
+        w.t--
+        w.x += w.dir * 7
+        for (const e of route ? route.enemies : [boss])
+          if (!endTime && e.hp && (e.open ?? true) && !w.met.includes(e) && Math.abs(e.x - w.x) < 20 && Math.abs(e.y - w.y) < 44) {
+            w.met.push(e)
+            damageEnemy(e, 9, false, true)
+          }
+      }
+      waves = waves.filter((w) => w.t > 0)
       if (!divine) return
       if (++divine.t >= divineTime) {
         divine = null
@@ -568,6 +587,7 @@
     function newRun(seed) {
       chamber = junction = divine = lesson = null
       twins = []
+      waves = []
       if (daily && seed === undefined) daily = diario.today()
       const code = seed ?? (daily ? diario.seedOf(daily) : sharedSeed()) ?? crypto.getRandomValues(new Uint32Array(1))[0]
       let state = code >>> 0
@@ -1009,14 +1029,14 @@
       ['Revancha', '+15 si golpeas', 'al salir de esquiva', '', () => (hero.riposte = true), 'echo'],
     ]
     function powerDuration() {
-      return powers[id].duration + (hero.eclipse && id !== 2 ? 42 : 0)
+      return powers[id].duration + (hero.eclipse && id < 2 ? 42 : 0)
     }
     function offer(source) {
       const pool = relics.filter((r) => !run.items.includes(r))
       const eclipse = pool.find((r) => r[0] === 'Eclipse')
       if (eclipse) {
-        eclipse[1] = id === 2 ? '+24 de daño' : 'Poder activo'
-        eclipse[2] = id === 2 ? 'con el fénix' : '0,7 s más'
+        eclipse[1] = id >= 2 ? '+24 de daño' : 'Poder activo'
+        eclipse[2] = id === LIA ? 'con el hilo' : id === 2 ? 'con el fénix' : '0,7 s más'
       }
       const safe = pool.filter((r) => !r[3]),
         risk = pool.filter((r) => r[3])
@@ -1278,7 +1298,7 @@
       cooldown = powerTime()
       hero.chargeHits = route ? 3 : 0
       burst(hero.x, hero.y - 18, cast[id][1], 18)
-      const tone = [96, 392, 523][id]
+      const tone = { 0: 96, 1: 392, 2: 523, [LIA]: 440 }[id]
       sound(tone, 1, 0.2, 'triangle', tone * 2)
       sound(tone * 1.5, 1.2, 0.11, 'sine', tone * 3)
       if (id === 1) boss.run = false
@@ -1377,6 +1397,12 @@
         damageEnemy(s.foe, 36)
         sound(110, 0.85, 0.4, 'triangle', 24)
       }
+      if (id === LIA && [26, 42, 60].includes(age)) {
+        const last = age === 60
+        damageEnemy(s.foe, last ? 24 : 9, false, !last)
+        sound(last ? 990 : 740, 0.4, 0.14, 'triangle', last ? 220 : 330)
+        if (last) heal(5)
+      }
       if (id === 1 && age % 30 === 0) sound(860, 0.14, 0.08, 'sine', 430)
       if (id === 2) {
         if (age <= 54) {
@@ -1405,7 +1431,7 @@
       if (mode === 'menu') {
         newRun(replaySeed)
         id = n
-        focus = n
+        focus = retos.place(n)
         level = practice ? 1 : 0
         equip()
       } else if (mode === 'gift') {
@@ -1433,7 +1459,10 @@
       hero = { max, hp: max, power, delay, speed, reach }
     }
     // The first game starts in the guided room.
-    function choose(n) {
+    function choose(place) {
+      if (mode !== 'menu') return select(place)
+      const n = retos.order[place]
+      if (n === LIA && !practice && !retos.lia()) return beep(150)
       if (mode === 'menu' && !learned && !practice) guia.start(n, true)
       else select(n)
     }
@@ -1463,6 +1492,7 @@
       let max = 190 + level * 65
       boss = { x: 390, y: 223, max, hp: max, inv: 0, dir: -1 }
       spell = null
+      waves = []
       cooldown = 0
       zoom = 1
       center = 240
@@ -1641,16 +1671,20 @@
       const { seed } = run
       practice = run.practice
       daily = run.daily
-      show('menu', id)
+      show('menu', retos.place(id))
       select(id, seed)
     }
     function abandon() {
       chamber = junction = route = lesson = null
       practice = false
-      show('menu', id)
+      show('menu', retos.place(id))
     }
     function enterTitans() {
       show('menu', 1)
+      beep(440)
+    }
+    function openFeats() {
+      show('feats', 16)
       beep(440)
     }
     function leaveMenu() {
@@ -1742,9 +1776,11 @@
       show('title', 1)
       window.focus()
       audio?.resume()
+      retos.look4lia()
     }
     window.addEventListener('message', (e) => {
       if (!ecos || e.source !== ecos.contentWindow) return
+      if (e.data === 'titanomaquia:lia') retos.welcome()
       if (e.data === 'titanomaquia:volver') closeEcos()
       if (e.data === 'titanomaquia:pantalla') mandos.fill()
     })
@@ -1776,6 +1812,7 @@
       if (mode === 'pause') resume()
       else if (mode === 'controls') closeControls()
       else if (mode === 'menu') leaveMenu()
+      else if (mode === 'feats') enterTitans()
       else if (mode === 'lost' || mode === 'win') abandon()
     }
     function wake() {
@@ -1800,7 +1837,7 @@
       if (k === 'escape' || k === 'p') return mode === 'pause' || k === 'escape' ? back() : undefined
       if (k === 't' && mode === 'menu') return togglePractice()
       if (k === 'r' && (mode === 'lost' || mode === 'win')) return replay()
-      if ('123'.includes(k) && k.length === 1 && (mode === 'menu' || mode === 'gift')) return choose(+k - 1)
+      if (k.length === 1 && (mode === 'menu' ? '1234' : mode === 'gift' ? '123' : '').includes(k)) return choose(+k - 1)
       if (k === 'Enter') {
         // A jump that was still being pressed must not choose a reward.
         if (mode === 'gift' && performance.now() - opened < 350) return
@@ -2063,6 +2100,7 @@
       }
       if (h.wind && !--h.wind) {
         h.slash = 11
+        if (divine && id === LIA) waves.push({ x: h.x, y: h.y, dir: h.dir, t: 26, met: [] })
         musica.swing(h.style)
         beep(195 + h.style * 80)
         if (route) breakSeal()
@@ -2097,6 +2135,7 @@
     function draw() {
       if (mode === 'title') return pantallas.title()
       if (mode === 'menu') return pantallas.menu()
+      if (mode === 'feats') return pantallas.feats()
       if (mode === 'controls') return pantallas.controls()
       if (mode === 'gift') return pantallas.gift()
       const { glow, disc, star, line } = arena.kit
@@ -2200,6 +2239,7 @@
         c.fillRect(0, 0, 480, 270)
       }
       if (mode !== 'play') pantallas.summary()
+      retos.draw()
     }
     let last = 0,
       elapsed = 0
@@ -2236,8 +2276,12 @@
       if (mode !== 'pause') tick++
       if (mode === 'play') {
         update()
-        if (mode === 'lost' || mode === 'win') diario.finish()
+        if (mode === 'lost' || mode === 'win') {
+          diario.finish()
+          retos.finish()
+        }
       }
+      retos.watch()
       efectos.after()
     }
     function loop(now) {

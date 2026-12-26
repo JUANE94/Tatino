@@ -505,10 +505,46 @@ const piezas = (() => {
     for (const file of Object.keys(rigs)) sheets[file] = picture(file)
   }
   // Both answer false while the sheet is missing, and then the stroke drawing takes its place.
+  // The looks won with the challenges: the same sheet painted again, once, in another material.
+  const suits = new Map()
+  function dressed(n, image) {
+    const look = retos.look(n)
+    if (!look) return image
+    if (!suits.has(n + look)) {
+      const page = document.createElement('canvas'),
+        ctx = page.getContext('2d')
+      page.width = image.naturalWidth
+      page.height = image.naturalHeight
+      const all = () => [0, 0, page.width, page.height],
+        coat = (blend, color, alpha) => {
+          ctx.globalCompositeOperation = blend
+          ctx.globalAlpha = alpha
+          ctx.fillStyle = color
+          ctx.fillRect(...all())
+        }
+      ctx.drawImage(image, 0, 0)
+      if (look === 'marmol') {
+        coat('saturation', '#808080', 0.92)
+        coat('soft-light', '#fff6e4', 0.75)
+        coat('screen', '#59606e', 0.35)
+      } else if (look === 'oro') {
+        coat('color', '#e8a02c', 0.86)
+        coat('soft-light', '#ffe9a8', 0.7)
+      } else {
+        coat('color', '#5a48b8', 0.72)
+        coat('multiply', '#7486d6', 0.8)
+      }
+      ctx.globalAlpha = 1
+      ctx.globalCompositeOperation = 'destination-in'
+      ctx.drawImage(image, 0, 0)
+      suits.set(n + look, page)
+    }
+    return suits.get(n + look)
+  }
   function fighter(n, p) {
     const image = sheets[names[n]]
-    if (!usable(image)) return false
-    fighters[n](p, image)
+    if (!image || !usable(image)) return false
+    fighters[n](p, n < 3 ? dressed(n, image) : image)
     return true
   }
   function beast(kind, e) {

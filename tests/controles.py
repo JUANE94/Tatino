@@ -130,7 +130,8 @@ def gamepad(page):
 
 def touch(page):
     page.touchscreen.tap(230, 200)
-    page.touchscreen.tap(422, 200)
+    page.wait_for_function("mode==='menu'")
+    page.touchscreen.tap(340, 200)
     page.wait_for_function("mode==='play' && document.body.classList.contains('jugando')")
     cdp = page.context.new_cdp_session(page)
 

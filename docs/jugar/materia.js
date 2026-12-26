@@ -273,6 +273,7 @@ const materia = (() => {
         high = h.y - chance(4, 42)
       if (id === 2) embers(reach, high, 2, '#5ff5e4', 5)
       else if (id === 1) add('brasa', reach, high, h.dir * 0.4, chance(-0.4, 0.4), 34, chance(0.7, 1.4), '#cfa4ff')
+      else if (id === LIA) sparks(reach, high, 1, '#ff9dbb', h.dir, 0.5)
       else if (grounded && h.slash === 7) {
         rubble(h.x + h.dir * 30, h.y, 3, 0.7)
         puff(h.x + h.dir * 28, h.y, 2, h.dir * 0.8, 15)

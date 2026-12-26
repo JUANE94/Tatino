@@ -94,6 +94,8 @@ const pantallas = (() => {
   }
   const full = () => mandos.canFill && [mandos.filled() ? 'Salir de completa' : 'Pantalla completa', () => mandos.fill()]
   const sound = () => [muted ? 'Sonido: no' : tunes ? 'Sonido: todo' : 'Sin música', toggleSound]
+  // Four titans
+  const heroes = (y, h, act) => [0, 1, 2, 3].map((i) => ({ x: 20 + i * 112, y, w: 104, h, act: () => act(i) }))
   const cards = (y, h, act) => [0, 1, 2].map((i) => ({ x: 36 + i * 140, y, w: 128, h, act: () => act(i) }))
   function regions() {
     if (mode === 'title')
@@ -104,13 +106,19 @@ const pantallas = (() => {
       ]
     if (mode === 'menu')
       return [
-        ...cards(88, 138, choose),
+        ...heroes(88, 138, choose),
         ...row(243, 19, [
           ['Elegir juego', leaveMenu],
           [story && !daily ? 'Modo: Relato' : 'Modo: Una vida', toggleStory],
           [daily ? 'Salir del desafío' : 'Desafío del día', toggleDaily],
-          [practice ? 'Volver a la campaña' : 'Practicar nivel II', togglePractice],
+          [practice ? 'Salir de práctica' : 'Practicar', togglePractice],
+          [`Retos ${retos.total()} / 12`, openFeats],
         ]),
+      ]
+    if (mode === 'feats')
+      return [
+        ...[0, 1, 2, 3].flatMap((i) => heroes(132 + i * 25, 22, (n) => retos.wear(retos.order[n], i))),
+        ...row(240, 20, [['Volver', enterTitans]]),
       ]
     if (mode === 'gift') return cards(92, 142, select)
     if (mode === 'pause')
@@ -187,6 +195,7 @@ const pantallas = (() => {
     })
     rest.forEach((r, i) => pill(r, i + 2))
     prompts(263, [['Enter', 'Elegir']])
+    retos.draw()
   }
   function menu() {
     arena.sky()
@@ -196,24 +205,60 @@ const pantallas = (() => {
     const seed = sharedSeed() === undefined ? '' : '  ·  Semilla ' + location.hash.slice(1).toUpperCase()
     say(practice ? 'Práctica del nivel II  ·  Elige tu titán' : daily ? diario.headline() : (story ? 'Relato  ·  Más vida, menos daño y dos oportunidades más' : 'Elige tu titán  ·  Una sola vida') + seed, 240, 66, 11, practice ? '#a9fff4' : daily ? gold : ivory, 430)
     regions().forEach((r, i) => {
-      if (i > 2) return pill(r, i)
+      if (i > 3) return pill(r, i)
+      const n = retos.order[i],
+        shut = n === LIA && !practice && !retos.lia()
       const on = focus === i,
         x = r.x + r.w / 2,
-        a = cast[i][1]
+        a = shut ? '#8f96b8' : cast[n][1]
       panel(r.x, r.y, r.w, r.h, on, a)
       clipped(r, () => {
         glow(x, 146, 70, a, on ? 0.75 : 0.45)
         halo(x, 142, 46, a + '88', 24)
         if (i === 1) arena.clock(x, 142, 34, tick)
         if (i === 2) arena.phoenix(x - 14, 112, 1, tick, 0.75)
+        if (i === 3 && !shut) arena.thread(x, 142, 40, tick)
         disc(x, 186, 36, 3, '#05030dbb')
-        arena.fighter(i, { x: x + (i === 1 ? 3 : 0), y: 186, dir: 1, step: 0 }, 1.6 + 0.14 * lift(i, on))
+        if (shut) c.globalAlpha = 0.35
+        arena.fighter(n, { x: x + (i === 1 ? 3 : 0), y: 186, dir: 1, step: 0 }, 1.6 + 0.14 * lift(i, on))
       })
-      text(cast[i][0], x, 203, 14, ivory, { track: 0.6 })
-      say(powers[i].name, x, 216, 9.6, a, 118)
+      text(cast[n][0], x, 203, 14, ivory, { track: 0.6, room: 94 })
+      say(shut ? 'Termina Ecos del Olympo' : powers[n].name, x, 216, 9.6, a, 94)
     })
-    const i = min(2, focus)
-    say(powers[i].hint, 240, 237, 9.2, pale, 300)
+    const n = retos.order[min(3, focus)]
+    say(n === LIA && !practice && !retos.lia() ? 'Lía se une cuando terminas su aventura. En la práctica ya puedes probarla.' : powers[n].hint, 240, 237, 9.2, pale, 400)
+    retos.draw()
+  }
+  // Challenges and the looks they open.
+  function feats() {
+    arena.sky()
+    veil('d8', 'f4')
+    headline('RETOS', 30, 22)
+    say('Cada reto abre un aspecto para ese titán. No cambian el daño. La práctica no cuenta.', 240, 43.5, 9.2, pale, 430)
+    const all = regions()
+    retos.order.forEach((n, i) => {
+      const x = all[i].x + all[i].w / 2,
+        shut = n === LIA && !retos.lia()
+      glow(x, 88, 40, cast[n][1], 0.5)
+      c.save()
+      if (shut) c.globalAlpha = 0.35
+      arena.fighter(n, { x, y: 114, dir: 1, step: 0 }, 0.95)
+      c.restore()
+      text(cast[n][0], x, 61, 10.5, ivory, { track: 0.6 })
+      say(shut ? 'Termina Ecos del Olympo' : retos.record(n), x, 126, 8.2, cast[n][1], 102)
+    })
+    all.forEach((r, i) => {
+      if (i > 15) return pill(r, i)
+      const n = retos.order[i % 4],
+        k = Math.floor(i / 4),
+        open = retos.has(n, k) && !(n === LIA && !retos.lia()),
+        worn = open && retos.look(n) === retos.looks[k].key,
+        x = r.x + r.w / 2
+      panel(r.x, r.y, r.w, r.h, focus === i, open ? gold : '#8f96b8', 5)
+      if (worn) star(r.x + 10, r.y + 11, 9, gold)
+      text(retos.looks[k].name, x, r.y + 9.6, 8.6, open ? (worn ? gold : ivory) : '#a9aec6')
+      say(worn ? 'Puesto' : open ? 'Elegir' : k ? retos.goal(n, k)[0] : 'Bloqueado', x, r.y + 18.4, 7.4, open ? pale : '#a9aec6', 96)
+    })
   }
 
   function giftScreen() {
@@ -399,24 +444,26 @@ const pantallas = (() => {
   // In-game display
   const faces = new Map()
   function face(n) {
-    if (!faces.has(n)) {
+    const key = n + retos.look(n),
+      god = n > 2 && n !== LIA
+    if (!faces.has(key)) {
       const still = spell
       spell = null
       faces.set(
-        n,
+        key,
         sheet(34, 34, 6, () => {
           disc(17, 17, 15.5, 15.5, '#141b34')
           c.save()
           c.clip(new Path2D('M17 1.5a15.5 15.5 0 1 0 .01 0Z'))
           glow(17, 17, 18, cast[n][1], 0.7)
           if (n === 6) divino.face()
-          else arena.fighter(n, { x: n > 2 ? 14 : 16, y: n > 2 ? 57 : 52, dir: 1, step: 0 }, n > 2 ? 1.05 : 1.2)
+          else arena.fighter(n, { x: god ? 14 : 16, y: god ? 57 : 52, dir: 1, step: 0 }, god ? 1.05 : 1.2)
           c.restore()
         }),
       )
       spell = still
     }
-    return faces.get(n)
+    return faces.get(key)
   }
   const trail = { hero: 1, boss: 1 }
   function life(side, name, o, color, picture) {
@@ -574,5 +621,5 @@ const pantallas = (() => {
     }
     if (r.timer || !frame) tag(r.notice, 240, hero.y < 111 ? (r.sea ? 170 : 202) : 44)
   }
-  return { text, say, panel, keycap, tag, regions, title: titleScreen, menu, gift: giftScreen, summary, controls, hud }
+  return { feats, text, say, panel, keycap, tag, regions, title: titleScreen, menu, gift: giftScreen, summary, controls, hud }
 })()

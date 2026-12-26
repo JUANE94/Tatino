@@ -10,6 +10,13 @@ with sync_playwright() as pw:
     page = browser.new_page(viewport={'width': 844, 'height': 390}, has_touch=True, is_mobile=True)
     page.set_default_timeout(6000)
     errors = []
+
+    def tap_region(i):
+        # The middle of an active box, in pixels of the page
+        page.touchscreen.tap(*page.evaluate(
+            '''i => { const r = pantallas.regions()[i], b = canvas.getBoundingClientRect(), k = b.width / 480
+            return [b.x + (r.x + r.w / 2) * k, b.y + (r.y + r.h / 2) * k] }''', i))
+
     page.on('pageerror', lambda error: errors.append(error))
     page.on('requestfailed', lambda request: errors.append(request.url))
     page.add_init_script('window.requestAnimationFrame=()=>{}')
@@ -18,7 +25,7 @@ with sync_playwright() as pw:
     assert page.evaluate((folder / 'crossings.js').read_text(encoding='utf-8')) == [27, 48]
     assert page.evaluate((folder / 'crossings.js').read_text(encoding='utf-8'), True) == [9, 6]
     page.evaluate("mode='menu';route=null;draw()")
-    page.touchscreen.tap(420, 180)
+    tap_region(1)
     assert page.evaluate('id===1 && !!route')
     assert page.evaluate((folder / 'replay.js').read_text(encoding='utf-8'))
     page.evaluate('openChest(route.chests[0]);draw()')
@@ -39,9 +46,9 @@ with sync_playwright() as pw:
     assert page.evaluate('run.seed===91 && route.forks[0].champion.name==="Hidra"')
     assert page.evaluate((folder / 'sea.js').read_text(encoding='utf-8'))
     page.evaluate("held.clear();mode='menu';route=null;draw()")
-    page.touchscreen.tap(618, 364)
+    tap_region(7)
     assert page.evaluate('practice')
-    page.touchscreen.tap(420, 180)
+    tap_region(1)
     assert page.evaluate("mode==='play' && level===1 && route.sea && run.practice")
     assert page.evaluate((folder / 'art.js').read_text(encoding='utf-8'))
     assert page.evaluate((folder / 'arena.js').read_text(encoding='utf-8')) == 9
@@ -50,6 +57,9 @@ with sync_playwright() as pw:
     assert page.evaluate((folder / 'motion.js').read_text(encoding='utf-8'))
     assert page.evaluate((folder / 'materia.js').read_text(encoding='utf-8'))
     assert page.evaluate((folder / 'guide.js').read_text(encoding='utf-8'))
+    page.evaluate("localStorage.removeItem('titanomaquia-retos')")
+    page.reload()
+    assert page.evaluate((folder / 'retos.js').read_text(encoding='utf-8'))
     assert not errors, errors
     browser.close()
     print('Pruebas superadas')

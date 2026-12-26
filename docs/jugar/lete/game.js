@@ -1339,6 +1339,7 @@ function overlay() {
     const [name, a, b] = scene === 'end' ? endings[ending] : dialog
     text(name, 640, 218, 42, ivory, 'Templo', 2)
     words(b, words(a, 298))
+    if (scene === 'end') text('Lía se une a los titanes en El asalto al Olimpo', 640, 508, 18, ivory, 'Georgia')
     text(
       scene === 'end' ? 'Fin   ·   Volver al título' : touch ? 'Toca para continuar' : 'Continuar   ·   E',
       640,
@@ -1462,6 +1463,7 @@ function tap(k) {
     if (ok) {
       ending = choice
       scene = 'end'
+      joinTitans()
       chime()
     }
     return
@@ -1481,6 +1483,13 @@ function tap(k) {
     return
   }
   keys[k] = pressed[k] = true
+}
+// Finishing this story brings Lía to El asalto al Olimpo.
+function joinTitans() {
+  try {
+    localStorage.setItem('titanomaquia-lia', 'si')
+  } catch {}
+  if (mandos.embedded) window.parent.postMessage('titanomaquia:lia', '*')
 }
 // Back to the game selector, when this page was opened from it.
 function leave() {

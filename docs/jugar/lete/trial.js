@@ -258,7 +258,10 @@ function ring(x, y, col, size = 90) {
 function finishTrial() {
   trial.guard = p.guard
   if (scene !== 'play') return
-  if (ascent && !ascent.eclipse) writeAltar(trial.index + 1, trial.duel ? 0 : p.guard)
+  if (ascent && !ascent.eclipse) {
+    writeAltar(trial.index + 1, trial.duel ? 0 : p.guard)
+    if (trial.index === 5) joinTitans()
+  }
   scene = 'victory'
   keys = {}
   shots = []

@@ -311,6 +311,8 @@ const diario = (() => {
     if (e.key === 'Enter' && !e.isTrusted) all[max(0, i)].click()
   }, true)
   return {
+    result,
+    clock,
     today,
     seedOf,
     dateOf,
