@@ -75,7 +75,7 @@ const historia = (() => {
     ['madre', 'La puerta de Helios se mueve con tres agujas, y a cada una encadenó un titán: Cronos, mi hermano, y Atlas y Prometeo, mis sobrinos.'],
     ['lia', 'Nunca me dijiste que tuviéramos familia.'],
     ['madre', 'El reloj quema lo que alguien ama en voz alta. Callarlos fue mi manera de guardarlos.'],
-    ['madre', 'Suéltalos. Rompe los tres sellos de cada prisión y vence a su carcelero. No se acordarán de ti. Tendrás que contárselo tú.'],
+    ['madre', 'Suéltalos. Rompe los tres sellos de cada prisión y vence a su carcelero. Empieza por Atlas, que es quien está más cerca. No se acordarán de ti: tendrás que contárselo tú.'],
   ]
   const calls = [
     [[0, '¿Quién anda ahí abajo? No hagas ruido. Si pierdo la cuenta, se cae el cielo.'], ['lia', '¿Qué cuentas?'], [0, 'No lo sé. Eso es lo que me quitaron.']],
@@ -308,7 +308,7 @@ const historia = (() => {
     if (freed.has(3) && near(gates[3] + 150, 66)) return ['Hablar con Medusa', () => chat(3)]
     if (near(1790, 90))
       return titans() === 3
-        ? ['Abrir el reloj', () => once('consejo', council, () => (arsenal.gather(), save(), room(2, 170)))]
+        ? ['Abrir el reloj', () => once('consejo', council, () => (arsenal.gather(), save(), room(2, 170), viaje.present('Helios', 'El que quema la memoria del mundo', '#ffb35c'), viaje.open(3)))]
         : ['Leer el sello', () => say([['madre', `Tres agujas cierran esta puerta. Aún quedan cadenas: libera a ${[0, 1, 2].filter((n) => !freed.has(n)).map((n) => who[n][0]).join(' y a ').replace(/ y a (?=.* y a )/, ', a ')}.`]])]
   }
   function chat(n) {
@@ -325,7 +325,7 @@ const historia = (() => {
   }
   function target() {
     if (encargos.active()) return encargos.target()
-    if (inRefuge()) return titans() === 3 ? 'Abre el reloj  •  Este' : 'Elige una prisión'
+    if (inRefuge()) return titans() === 3 ? 'Abre el reloj  •  Este' : 'Siguiente prisión  •  ' + who[viaje.nextPrison()][0]
     const n = biomas.count(level())
     return freed.has(level().titan) ? (level().titan === 3 ? 'Jardín en calma' : 'Titán libre') + '  •  Vuelve a la puerta' : n < 3 ? 'Sellos rotos  •  ' + n + ' / 3' : boss ? '' : (level().titan === 3 ? 'Medusa' : 'El carcelero') + ' espera  •  Este'
   }
@@ -398,7 +398,7 @@ const historia = (() => {
     rocks = []
     shake = 10
     note(92, 1.3, 0.34, 'triangle', 0, 40)
-    guia.say(n === 3 ? 'Medusa, la voz del templo' : `${j.name}, carcelero de ${who[n][0]}`, 130)
+    viaje.present(j.name, ['Carcelero de Atlas  •  Bronce que Helios puso a vigilar el cielo', 'Carcelera de Cronos  •  Cada cabeza muerde una hora', 'Carcelera de Prometeo  •  Vuelve con cada amanecer', 'La voz del templo  •  Cuando abra los ojos, dale la espalda'][n], n === 3 ? places[3].hue : who[n][1])
   }
   const wild = (b) => b.hp <= b.max / 2
   function strikeMarks(b, n, gap) {
@@ -571,6 +571,7 @@ const historia = (() => {
     const { n } = prize
     prize = null
     enterRefuge(gates[n] + 40)
+    viaje.bridge(n)
   }
   // Against Helios, unleashed, each titan comes once.
   function helpers() {
@@ -602,9 +603,9 @@ const historia = (() => {
   }
   // Painted pieces of the champions of El asalto al Olimpo: x, y, w, h in the sheet, pivot and scale
   const rigs = {
-    talos: { head: [384, 0, 138, 218, 73, 146, 0.44], torso: [0, 332, 299, 206, 150, 103, 0.4], arm: [0, 0, 142, 328, 70, 44, 0.36], leg: [146, 0, 234, 313, 66, 27, 0.24] },
-    hidra: { head: [0, 512, 324, 208, 126, 140, 0.3], open: [0, 0, 323, 289, 126, 140, 0.3], neck: [328, 512, 386, 94, 2, 47, 0.3], body: [0, 293, 686, 215, 452, 138, 0.3] },
-    sombras: { harpy: [491, 0, 226, 202, 133, 130, 0.425], wing: [185, 0, 302, 208, 276, 50, 0.3125] },
+    talos: { head: [367, 0, 156, 326, 81, 240, 0.4], torso: [527, 0, 317, 264, 159, 140, 0.38], arm: [0, 0, 143, 383, 72, 64, 0.32], leg: [147, 0, 216, 348, 69, 40, 0.222] },
+    hidra: { head: [1015, 0, 328, 204, 129, 139, 0.3], open: [0, 0, 328, 273, 129, 139, 0.3], neck: [0, 277, 407, 98, 3, 49, 0.285], body: [332, 0, 679, 247, 470, 173, 0.303] },
+    sombras: { harpy: [517, 0, 217, 306, 135, 192, 0.33], wing: [168, 0, 345, 274, 319, 62, 0.3] },
   }
   function part(sheet, name, px, py, turn, sx = 1, sy = 1) {
     const [x, y, w, h, u, v, k] = rigs[sheet][name]
@@ -671,7 +672,7 @@ const historia = (() => {
       part('sombras', 'wing', -2, -12, 0.85 + 0.5 * flap, 0.8, 0.8)
       part('sombras', 'harpy', 0, 0, 0)
       part('sombras', 'wing', -6, -4, 0.45 + 0.6 * flap)
-      if (aim) glow(11, -19, 22, rose, 1)
+      if (aim) glow(9, -29, 22, rose, 1)
       pop()
       if (low) for (let i = 0; i < 3; i++) star(26 * cos(time * 0.08 + i * 2.1), -88 + 6 * sin(time * 0.08 + i * 2.1), 7, gold)
     }
@@ -759,6 +760,22 @@ const historia = (() => {
     titan(q.titan, x, 590, 0.46, -1)
     if (!loose) for (const y of [470, 520]) oval(x, y, 52, 13, null, '#8b93ad', 7)
   }
+  // The prologue shows them before their names can be told.
+  let dim = null
+  function shade(n, x, y, k, dir) {
+    if (!images.titanes.naturalWidth) return
+    if (!dim) {
+      dim = Object.assign(document.createElement('canvas'), { width: 1350, height: 440 })
+      const q = dim.getContext('2d')
+      q.drawImage(images.titanes, 0, 0, 1350, 440, 0, 0, 1350, 440)
+      q.globalCompositeOperation = 'source-atop'
+      q.fillStyle = '#080c20a8'
+      q.fillRect(0, 0, 1350, 440)
+    }
+    push(x, y + 2 * sin(time * 0.03 + n), dir * k, k)
+    c.drawImage(dim, n * 450, 0, 450, 440, -225, -400, 450, 440)
+    pop()
+  }
   function home() {
     biomas.gate(110, 590, { area: 0, hue: ice, image: bg[0] }, false, 0.8)
     // The fire of Prometeo's hearth
@@ -769,6 +786,7 @@ const historia = (() => {
     for (let n = 0; n < 3; n++) {
       biomas.gate(gates[n], 590, places[n], false, 1, freed.has(n))
       marco.say(places[n].name, gates[n], 330, 22, places[n].hue)
+      if (n === viaje.nextPrison()) art(`M${gates[n] - 15} ${288 + 6 * sin(time * 0.1)}h30l-15 22Z`, '#ff5470', ink, 4)
       if (!freed.has(n)) continue
       titan(n, gates[n] + 150, 590, 0.42, p.x < gates[n] + 150 ? -1 : 1)
       encargos.sign(n, gates[n] + 150, 372)
@@ -903,9 +921,8 @@ const historia = (() => {
     if (!boss) return null
     return boss.jailer === undefined ? { name: 'Helios', hp: boss.hp, max: boss.max, hue: '#ffc65a' } : boss
   }
-  const chapter = () => (area === 2 ? 3 : level() || inRefuge() ? 2 : area)
   function hud() {
-    marco.marker({ top: life(), power: arsenal.has.arm || arsenal.knows('alba') ? (p.energy || 0) / 100 : null, chapter: chapter(), foe: foe() })
+    marco.marker({ top: life(), power: arsenal.has.arm || arsenal.knows('alba') ? (p.energy || 0) / 100 : null, chapter: viaje.chapter(), foe: foe() })
     arsenal.hud()
     encargos.hud()
   }
@@ -918,7 +935,7 @@ const historia = (() => {
   }
   return {
     places, refuge, gates, freed, told, council, danger: () => ({ rocks, shocks }), save, saved, forget, reset, resume, summary, wake, drop, wave, calm, stats, goal, say, next, interact, enterRefuge, enterLevel,
-    target, step, clear, guard, defeated, finish, claim, jailer, warnings, world, companions, talkScreen, prizeScreen, chart, hud, farewell, wrap, level, inRefuge, titan, titans,
+    target, step, clear, guard, defeated, finish, claim, jailer, warnings, world, companions, talkScreen, prizeScreen, chart, hud, farewell, wrap, level, inRefuge, titan, titans, shade,
     get talk() {
       return talk
     },

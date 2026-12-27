@@ -2,7 +2,7 @@
 
 **Tres dioses. Una sola vida.** Elige a Atlas, Cronos o Prometeo y enfréntate a Ares, Poseidón y Zeus. Cada intento cambia el recorrido. ¿Aceptarías una maldición para golpear más fuerte?
 
-**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V33 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v33.zip)** · Incluye Ecos del Olympo
+**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V34 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v34.zip)** · Incluye Ecos del Olympo
 
 Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en la portada. Puedes jugar sin conexión.
 
@@ -15,6 +15,15 @@ El portal y las victorias no te curan automáticamente. Las franjas rojas antici
 Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni conexión. Conserva los archivos `.js` y las carpetas `arte`, `musica` y `lete` junto a `index.html`, o ejecuta `python3 build.py` para reunir los dos juegos en un único `Titanomaquia.html`.
 
 La web del juego está en `docs/`. Tras cambiar el juego o el tráiler, ejecuta `python3 web.py` para actualizar la copia que sirve GitHub Pages.
+
+## V34 · Un viaje con principio y final
+
+- **Prólogo:** cinco escenas cuentan de quién es el reloj, qué son las sombras y por qué Lía sigue el hilo rojo. Se puede saltar.
+- **Mapa del viaje:** un camino de la orilla del Lete al Olimpo, con lo recorrido, lo que falta, los lugares ocultos y un resumen de la historia. Se abre desde la pausa, desde el mapa de la zona y al continuar una partida.
+- **Cinco capítulos y epílogo:** el hilo avanza en el mapa cada vez que empieza uno. Las prisiones siguen en orden libre, con una recomendada.
+- **La familia habla:** hay una conversación nueva en el Refugio cada vez que un titán vuelve a casa.
+- **Entradas de los jefes:** cada carcelero, Medusa y Helios se presentan con su nombre y su papel.
+- **Enemigos rehechos en los dos juegos:** Talos, la Hidra, Aelo, la sombra, la arpía, el hoplita, la nereida, el cangrejo, la medusa, el sátiro, el gólem y la chispa.
 
 ## V33 · Golpes con todo el cuerpo
 

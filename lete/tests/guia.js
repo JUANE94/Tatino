@@ -47,7 +47,10 @@
   check(scene === 'story' && !trial && learned, 'The room does not end')
   draw()
   tap('e')
-  check(scene === 'story' && dialog === intro, 'The story does not follow the room')
+  check(scene === 'prologo' && viaje.page === 0, 'The story does not follow the room')
+  tap('escape')
+  draw()
+  check(scene === 'viaje', 'The journey does not open')
   tap('e')
   check(scene === 'play' && !trial && p.hp === 5, 'The story does not start')
   scene = 'title'

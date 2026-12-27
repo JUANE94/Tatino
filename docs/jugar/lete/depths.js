@@ -345,7 +345,12 @@ function atlas() {
     ice,
     'Georgia',
   )
-  text(touch ? 'Toca para volver' : teclas.name('tab') + ' o Esc para volver', 640, 651, 18, ivory, 'Georgia')
+  const back = touch ? 'Toca para volver' : teclas.name('tab') + ' o Esc para volver'
+  if (trial) text(back, 640, 651, 18, ivory, 'Georgia')
+  else {
+    text(back, 380, 651, 18, ivory, 'Georgia')
+    marco.pill(touch ? 'Mapa del viaje' : 'A / D   Mapa del viaje', 900, 650, 330, 40, true)
+  }
 }
 function explorationTip() {
   if (criaturas.tip()) return criaturas.tip().text

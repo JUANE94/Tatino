@@ -278,6 +278,7 @@ function room(i, x, keep = false) {
   keys = {}
   late = {}
   arsenal.enter()
+  viaje.clear()
   historia.clear()
   criaturas.clear()
   guia.clear()
@@ -294,10 +295,13 @@ function start() {
   cleared = false
   room(0, 930)
   chime()
-  read(intro, () => {
+  const wake = () => {
     arrival = 155
     scene = 'play'
-  })
+  }
+  // After the prologue the story begins on the map; on its own, with its first page.
+  if (viaje.opened()) viaje.open(undefined, wake)
+  else read(intro, wake)
 }
 function burst(x, y, col, n = 13, v = 6) {
   vida.sparks(x, y, n, col, 0, v / 9)
@@ -404,11 +408,11 @@ function interact() {
           bells = 2
           historia.save()
           chime()
-          read(west, () => room(0, 938))
+          read(west, () => (room(0, 938), viaje.open(2)))
         },
       ]
     if (near(152) && bells === 2) return ['Volver al atrio', () => room(0, 938)]
-    if (near(2020)) return ['Entrar al jardín', () => room(1, 108)]
+    if (near(2020)) return ['Entrar al jardín', () => (room(1, 108), bells || viaje.open(0))]
   }
   if (area === 1) {
     if (near(2410) && !bells)
@@ -419,7 +423,7 @@ function interact() {
           historia.save()
           chime()
           read(touch ? [garden[0], garden[1], garden[2].replace('pulsa K', 'pulsa Velo')] : garden, () =>
-            room(0, 970),
+            (room(0, 970), viaje.open(1)),
           )
         },
       ]
@@ -698,6 +702,7 @@ function update() {
   guia.step()
   arsenal.step()
   historia.step()
+  viaje.step()
   medusa.step()
   encargos.step()
   if (scene !== 'play') return
@@ -1298,6 +1303,7 @@ function world() {
       if (!trial) hud()
       explorationHud()
       furia.title()
+      if (!trial) viaje.hud()
     }
   }
   if (scene === 'map') atlas()
@@ -1355,6 +1361,8 @@ function overlay() {
 }
 function draw() {
   if (scene === 'loading') return
+  if (scene === 'prologo') return viaje.prologue()
+  if (scene === 'viaje') return viaje.map()
   if (guia.back === 'title') marco.title()
   else {
     world()
@@ -1380,6 +1388,8 @@ function tap(k) {
   if (k === 'm' && master) return hush()
   if (scene === 'ajustes') return guia.settingsKey(k)
   if (scene === 'equipo') return arsenal.key(k)
+  if (scene === 'prologo') return ['enter', 'e', 'w', 'j'].includes(k) ? viaje.turn() : k === 'escape' ? viaje.turn(true) : undefined
+  if (scene === 'viaje') return viaje.key(k)
   if (scene === 'charla') return ['enter', 'e', 'w', 'j'].includes(k) ? historia.next() : k === 'escape' ? historia.next(true) : undefined
   if (scene === 'encargo') return encargos.key(k)
   if (scene === 'premio') return ['enter', 'e', 'w', 'j', 'escape'].includes(k) ? historia.claim() : undefined
@@ -1387,7 +1397,8 @@ function tap(k) {
   if (k === 'o') return ['title', 'pause', 'dead', 'invitation'].includes(scene) ? guia.open() : undefined
   if (marco.mine() && ['enter', 'e', 'j', 'a', 'd', 'w', 's', 'escape'].includes(k) && !(scene === 'title' && k === 'escape') && !(scene === 'dead' && k === 'escape')) return marco.key(k)
   if (scene === 'map') {
-    if (['tab', 'escape', 'enter', 'e'].includes(k)) scene = 'play'
+    if (!trial && ['a', 'd', 'g', 'enter'].includes(k)) viaje.open()
+    else if (['tab', 'escape', 'enter', 'e'].includes(k)) scene = 'play'
     return
   }
   const ok = ['enter', 'e', 'w', 'j'].includes(k)
@@ -1434,6 +1445,7 @@ function tap(k) {
     if (ok) {
       ending = choice
       scene = 'end'
+      historia.told.add('fin')
       historia.save()
       joinTitans()
       chime()
@@ -1442,9 +1454,7 @@ function tap(k) {
   }
   if (scene === 'end') {
     if (ok)
-      historia.say(historia.farewell[ending], () => {
-        quitTrial()
-      })
+      historia.say(historia.farewell[ending], () => viaje.open(7, quitTrial))
     return
   }
   if (k === 'escape') {
@@ -1539,6 +1549,7 @@ canvas.onpointerdown = (e) => {
     x = ((e.clientX - box.left) * 1280) / box.width,
     y = ((e.clientY - box.top) * 720) / box.height
   if (scene === 'ajustes') return guia.settingsPointer(x, y)
+  if (scene === 'prologo' || scene === 'viaje') return tap('enter')
   if (scene === 'equipo') return arsenal.pointer(x, y)
   if (scene === 'encargo') return encargos.pointer(x, y)
   if (marco.mine()) return marco.pointer(x, y)
@@ -1551,6 +1562,7 @@ canvas.onpointerdown = (e) => {
     return row && x > 350 && x < 930 ? tap(row[2]) : undefined
   }
   if (trial && scene === 'play' && trial.divine.count && x > 990 && y >= 92 && y < 175) return tap('g')
+  if (scene === 'map' && !trial && y > 588 && x > 640) return tap('d')
   if (scene === 'map' || (scene === 'play' && depths && !boss && x > 845 && x < 1190 && y < 100))
     return tap('tab')
   if (ascent && scene !== 'play') return ascentPointer(x, y)

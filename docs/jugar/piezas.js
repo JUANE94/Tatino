@@ -74,40 +74,56 @@ const piezas = (() => {
       cloud: [236, 593, 258, 104, 128, 56, 0.4],
     },
     hidra: {
-      head: [0, 512, 324, 208, 126, 140, 0.3],
-      open: [0, 0, 323, 289, 126, 140, 0.3],
-      neck: [328, 512, 386, 94, 2, 47, 0.3],
-      body: [0, 293, 686, 215, 452, 138, 0.3],
+      head: [1015, 0, 328, 204, 129, 139, 0.3],
+      open: [0, 0, 328, 273, 129, 139, 0.3],
+      neck: [0, 277, 407, 98, 3, 49, 0.285],
+      body: [332, 0, 679, 247, 470, 173, 0.303],
     },
     talos: {
-      head: [384, 0, 138, 218, 73, 146, 0.44],
-      torso: [0, 332, 299, 206, 150, 103, 0.4],
-      arm: [0, 0, 142, 328, 70, 44, 0.36],
-      leg: [146, 0, 234, 313, 66, 27, 0.24],
+      head: [367, 0, 156, 326, 81, 240, 0.4],
+      torso: [527, 0, 317, 264, 159, 140, 0.38],
+      arm: [0, 0, 143, 383, 72, 64, 0.32],
+      leg: [147, 0, 216, 348, 69, 40, 0.222],
     },
     sombras: {
-      shade: [0, 0, 181, 244, 88, 231, 0.5],
-      claw: [0, 248, 170, 86, 84, 42, 0.2875],
-      harpy: [491, 0, 226, 202, 133, 130, 0.425],
-      wing: [185, 0, 302, 208, 276, 50, 0.3125],
+      shade: [0, 0, 164, 253, 89, 236, 0.48],
+      claw: [738, 0, 170, 91, 78, 45, 0.2875],
+      harpy: [517, 0, 217, 306, 135, 192, 0.33],
+      wing: [168, 0, 345, 274, 319, 62, 0.3],
     },
     guardias: {
-      torso: [576, 0, 159, 190, 81, 16, 0.3],
-      shield: [0, 508, 161, 164, 80, 82, 0.38],
-      head: [354, 318, 151, 168, 76, 82, 0.43],
-      crest: [509, 318, 181, 167, 128, 56, 0.46],
-      leg: [248, 318, 102, 172, 46, 17, 0.19],
-      spear: [165, 508, 223, 50, 80, 24, 0.66],
-      helm: [396, 0, 176, 234, 92, 155, 0.38],
-      staff: [0, 0, 90, 314, 45, 202, 0.36],
-      body: [94, 0, 298, 312, 238, 14, 0.25],
-      hair: [0, 318, 244, 186, 225, 45, 0.28],
+      torso: [621, 0, 156, 200, 78, 15, 0.3],
+      shield: [0, 335, 173, 173, 87, 87, 0.35],
+      head: [1158, 0, 134, 178, 72, 96, 0.42],
+      crest: [1296, 0, 181, 145, 123, 48, 0.44],
+      leg: [1043, 0, 111, 168, 37, 17, 0.19],
+      spear: [177, 335, 248, 68, 67, 34, 0.52],
+      helm: [427, 0, 190, 299, 104, 203, 0.34],
+      staff: [0, 0, 88, 295, 44, 169, 0.4],
+      body: [92, 0, 331, 331, 264, 32, 0.236],
+      hair: [781, 0, 258, 240, 224, 76, 0.26],
     },
     marinos: {
-      shell: [387, 0, 301, 204, 150, 193, 0.3125],
-      pincer: [0, 0, 193, 224, 116, 124, 0.3125],
-      leg: [197, 0, 186, 206, 33, 38, 0.1875],
-      bell: [0, 228, 287, 161, 144, 142, 0.3125],
+      shell: [378, 0, 391, 222, 196, 209, 0.3],
+      pincer: [0, 0, 188, 233, 90, 135, 0.32],
+      leg: [192, 0, 182, 191, 31, 37, 0.19],
+      bell: [773, 0, 294, 198, 147, 166, 0.305],
+    },
+    // Drawn by herramientas/enemigos.js for the creatures of mundo.js
+    montes: {
+      torso: [0, 0, 136, 165, 63, 137, 0.37],
+      head: [140, 0, 267, 256, 117, 174, 0.3],
+      leg: [411, 0, 81, 143, 42, 28, 0.29],
+      hielo_cuerpo: [496, 0, 204, 204, 99, 128, 0.4],
+      hielo_yelmo: [704, 0, 132, 192, 68, 178, 0.36],
+      hielo_brazo: [840, 0, 112, 212, 56, 51, 0.4],
+      hielo_pierna: [956, 0, 93, 93, 44, 18, 0.4],
+      brasa_cuerpo: [1053, 0, 204, 204, 99, 128, 0.4],
+      brasa_yelmo: [1261, 0, 132, 192, 68, 178, 0.36],
+      brasa_brazo: [0, 260, 112, 212, 56, 51, 0.4],
+      brasa_pierna: [116, 260, 93, 93, 44, 18, 0.4],
+      ala: [213, 260, 164, 153, 21, 102, 0.36],
+      nucleo: [381, 260, 168, 192, 84, 96, 0.42],
     },
   }
   const names = ['atlas', 'cronos', 'prometeo', 'dios_ares', 'dios_poseidon', 'dios_zeus'],
@@ -314,7 +330,7 @@ const piezas = (() => {
     glow(0, -56, 74, '#43ffd3', 0.4)
     at(0, -5 + sin(frame * 0.12 + e.left) * 4, 1, 1, hit * 0.24 - up * 0.12, () => {
       sway(image, rig.shade, -4, 0, 0, 130, 1, (q) => -20 * run * q + 13 * sin(3 * q - frame * 0.12 + e.left))
-      eye(23.5, -75, e.wind ? ember : '#7dffe6')
+      if (e.wind) eye(9, -76, ember)
       part(image, rig.claw, 17 + hit * 26, -36 - up * 30, up * -0.9 + hit * 0.3)
     })
   }
@@ -328,7 +344,7 @@ const piezas = (() => {
       part(image, rig.wing, -2, -12, 0.85 + 0.5 * flap, 0.8, 0.8)
       part(image, rig.harpy, 0, 0, 0)
       part(image, rig.wing, -6, -4, 0.45 + 0.6 * flap)
-      if (e.wind) eye(11, -19, ember)
+      if (e.wind) eye(9, -29, ember)
     })
   }
   function hoplite(e, image) {
@@ -346,7 +362,7 @@ const piezas = (() => {
       at(0, -80, 1, 1, 0.02 * sin(tick * 0.05), () => {
         part(...dye(image, rig.crest, a), 4, -33, 0.04 * sin(tick * 0.08))
         part(image, rig.head, 0, 0, 0)
-        eye(11, 3, a)
+        glow(9, 0, 22, a, 0.75)
       })
       // The spear thrusts exactly as far as the attack reaches.
       const push = p.strike ? 40 * sin(p.swing * PI * 0.6) : -26 * p.m.wind
@@ -372,7 +388,7 @@ const piezas = (() => {
         part(image, rig.pincer, 50 + (d > 0 ? 24 * m.hit : 0), -46 - raise, -0.55 * m.wind + 0.05 * sin(frame * 0.07 + d), 0.95, 0.95)
       })
     part(image, rig.shell, 0, -10, 0, 1, 1 + 0.02 * sin(frame * 0.1))
-    for (const x of [-7, 11.5]) eye(x, -24, e.wind ? '#fff0a0' : '#ffcf5a')
+    if (e.wind) glow(0, -26, 44, '#ff6a4a', 0.55)
   }
   function jelly(e, image) {
     const { glow, at, ink2, ink } = arena.kit,
@@ -387,7 +403,7 @@ const piezas = (() => {
     }
     at(0, -46, pulse, 2 - pulse, 0, () => {
       part(image, rigs.marinos.bell, 0, 5, 0)
-      eye(11, -11, e.wind ? ember : '#fff0a0')
+      if (e.wind) glow(4, -20, 32, ember, 0.6)
     })
   }
   function nereid(e, image) {
@@ -402,7 +418,7 @@ const piezas = (() => {
     at(0, -80, 1, 1, 0.04 * sin(tick * 0.05), () => {
       cloth(...dye(image, rig.hair, a), -6, -12, 0.05, 0.08)
       part(image, rig.helm, 0, 0, 0)
-      eye(11.5, -2, a)
+      glow(9, 0, 22, a, 0.75)
     })
     at(33, -42 - up * 16, 1, 1, up * -0.24 + 0.14 + 0.42 * hit, () => {
       part(image, rig.staff, 0, 0, 0)
@@ -573,6 +589,9 @@ const piezas = (() => {
   const figure = (file) => (usable(sheets[file]) ? [sheets[file], rigs[file]] : null)
   // What Lía needs to be drawn, or nothing while it loads
   const lia = () => usable(sheets.heroes) && { image: heroes(LIA), rig: rigs.heroes, part, sway, gaze, foot, swing, breath }
-  return { load, fighter, beast, figure, part, neck, lia }
+  // One piece of a sheet, for the creatures drawn elsewhere
+  const ready = (file) => !!sheets[file] && usable(sheets[file])
+  const piece = (file, name, ...at) => part(sheets[file], rigs[file][name], ...at)
+  return { ready, piece, load, fighter, beast, figure, part, neck, lia }
 })()
 piezas.load(arena.picture)

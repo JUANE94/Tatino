@@ -99,7 +99,7 @@ const marco = (() => {
     rect(108, y, w + 4, 9, ink)
     rect(110, y + 2, w * clamp(k, 0, 1), 5, col)
   }
-  const roman = ['I', 'II', 'III', 'IV']
+  const roman = ['I', 'II', 'III', 'IV', 'V', '✦']
   function badge(n) {
     push(640, 53)
     const d = 'M0 -39L34 0L0 39L-34 0Z'
@@ -183,11 +183,11 @@ const marco = (() => {
         list.push([name, fn, 388, y, big ? 500 : 460, big ? 74 : 60])
         y += big ? 80 : 70
       }
-      if (saved) row('Continuar', historia.resume, true)
+      if (saved) row('Continuar', () => (historia.resume(), viaje.open()), true)
       row(saved ? (sure ? '¿Borrar la partida? Pulsa otra vez' : 'Nueva partida') : 'Empezar la historia', () => {
         if (saved && !sure) return (sure = true)
         sure = false
-        guia.begin(start)
+        guia.begin(viaje.begin)
       }, !saved)
       row(altar.next === 6 ? 'Eclipse' : altar.next ? 'Continuar ascenso' : 'Ascenso', () => guia.begin(openAscent))
       row('Probar los poderes', () => beginTrial(0))
@@ -206,9 +206,9 @@ const marco = (() => {
     const top =
       scene === 'dead'
         ? [['Reintentar', again], ['Habilidades', () => arsenal.open()], ['Volver al título', quitTrial]]
-        : [['Continuar', () => (scene = 'play')], ['Armas y habilidades', () => arsenal.open()], ['Volver al título', quitTrial]]
+        : [['Continuar', () => (scene = 'play')], ['Mapa del viaje', () => viaje.open()], ['Armas y habilidades', () => arsenal.open()], ['Volver al título', quitTrial]]
     const spread = (list, y, w, h) => list.map(([name, fn], i) => [name, fn, 640 + (i - (list.length - 1) / 2) * (w + 24), y, w, h])
-    return [...spread(top, 560, 350, 62), ...spread(low, 636, low.length > 3 ? 280 : 300, 54)]
+    return [...spread(top, 560, top.length > 3 ? 286 : 350, 62), ...spread(low, 636, low.length > 3 ? 280 : 300, 54)]
   }
   const mine = () => scene === 'title' || (!trial && (scene === 'pause' || scene === 'dead'))
   function fresh() {

@@ -24,7 +24,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         result = page.evaluate('i => campaign(i)', i)
         assert result['scene']=='end' and result['ending']==i, result['log'][-6:]
         assert result['bells']==2 and result['cleared']
-        page.evaluate("()=>{draw();tap('e');draw();tap('escape');draw();if(scene!=='title')throw Error(scene)}")
+        page.evaluate("()=>{draw();tap('e');draw();tap('escape');draw();if(scene!=='viaje'||viaje.chapter()!==5)throw Error(scene);tap('e');draw();if(scene!=='title')throw Error(scene)}")
     assert page.evaluate("""()=>{
         start(); tap('e')
         p.x=1510;p.y=476
@@ -75,6 +75,12 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     phone.wait_for_function("scene==='title'", timeout=6000)
     phone.evaluate('learn()')
     phone.touchscreen.tap(286,201)
+    phone.wait_for_function("scene==='prologo'", timeout=4000)
+    for n in range(1, phone.evaluate('viaje.pages')):
+        phone.touchscreen.tap(420,220)
+        phone.wait_for_function(f'viaje.page==={n}', timeout=4000)
+    phone.touchscreen.tap(420,220)
+    phone.wait_for_function("scene==='viaje'", timeout=4000)
     phone.touchscreen.tap(420,220)
     phone.wait_for_function("scene==='play'", timeout=4000)
     phone.locator('[data-k=w]').tap()

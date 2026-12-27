@@ -254,5 +254,5 @@ const biomas = (() => {
     }
   }
   const whispers = places.map((q) => [3 + q.n, ...q.memory, ...q.tale])
-  return { places, every, add, visit, hush, gate, enter, leave, begin, close, reset, slot, flavor, key, picture, grip, weight, sink, swims, step, interact, target, tip, silent, chart, world, air, whispers, count, heard, at: () => here }
+  return { places, every, load, add, visit, hush, gate, enter, leave, begin, close, reset, slot, flavor, key, picture, grip, weight, sink, swims, step, interact, target, tip, silent, chart, world, air, whispers, count, heard, at: () => here }
 })()

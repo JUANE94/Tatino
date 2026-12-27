@@ -30,15 +30,28 @@ function campaign(finalChoice) {
   }
   historia.forget()
   scene = 'title'
+  // The prologue, page by page, and the map where the story begins
   go('e')
-  go('', 85)
-  go('e')
+  for (let i = 0; i < viaje.pages; i++) {
+    if (scene !== 'prologo' || viaje.page !== i) throw Error('no prologue ' + scene)
+    go('', 20)
+    draw()
+    go('e')
+  }
+  const travel = (n) => {
+    if (scene !== 'viaje' || viaje.chapter() !== n) throw Error('no journey ' + [scene, viaje.chapter(), n])
+    go('', 90)
+    draw()
+    go('e')
+  }
+  travel(0)
   go('', 55)
   walk(1490)
   go('dwj', 39)
   walk(1980)
   go('', 17)
   go('e')
+  travel(1)
   go('', 37)
   walk(423)
   go('dwj', 29)
@@ -54,6 +67,7 @@ function campaign(finalChoice) {
   go('e')
   go('', 60)
   go('e')
+  travel(2)
   go('', 32)
   report()
   walk(791, 'a')
@@ -64,6 +78,7 @@ function campaign(finalChoice) {
   go('e')
   go('', 65)
   go('e')
+  travel(3)
   go('', 33)
   report()
   walk(1100, 'd')
@@ -79,6 +94,7 @@ function campaign(finalChoice) {
   go('e')
   if (scene !== 'charla') throw Error('no council ' + scene)
   go(['escape'])
+  travel(4)
   go('', 36)
   report()
   for (let i = 0; boss && i < 3000 && scene === 'play'; i++) {

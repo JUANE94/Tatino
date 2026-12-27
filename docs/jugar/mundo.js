@@ -411,33 +411,19 @@ const mundo = (() => {
   }
 
   // They stand on (0, 0) facing right, about 110 px high.
-  const eye = (x, y, color) => {
-    glow(x, y, 15, color, 0.9)
-    art(`M${x - 8} ${y - 3}L${x + 8} ${y}L${x - 6} ${y + 5}Z`, color)
-  }
+  const put = (name, ...at) => piezas.piece('montes', name, ...at)
   function satyr(e) {
     const s = sin(e.step * 2.1),
       low = e.wind ? 1 : 0,
       rush = e.swing ? 1 : 0
     glow(0, -50, 78, '#c9ff8a', 0.34)
-    for (const d of [-1, 1])
-      at(-6 + d * 9, -34, 1, 1, (e.run || rush ? d * s * 0.55 : 0) + low * 0.12, () => {
-        art('M-11 -8Q-16 12 -4 18L-9 30H9L6 16Q14 4 11 -8Z', d < 0 ? '#3b2a30' : '#5b3d38', ink, 4)
-        art('M-10 27H10L12 36H-12Z', '#e8c98a', ink, 3)
-      })
-    at(-2 + rush * 6, -44 + low * 7, 1, 1, low * 0.42 + rush * 0.62, () => {
-      art('M-22 8Q-32 -26 -14 -42Q8 -50 20 -32Q28 -6 16 12Q-4 20 -22 8Z', fade(0, -46, 0, 14, '#c98a5c', '#7a4a3d', '#3b2a30'), ink, 4)
-      art('M-20 -6Q-30 -30 -14 -42Q-20 -20 -10 8Z', '#5f8a45', ink, 3)
-      art('M-14 -38Q2 -26 18 -32L14 -22Q0 -18 -12 -28Z', '#8fbf5a', ink, 2.4)
-      at(16, -50, 1, 1, low * 0.3, () => {
-        art('M-20 8Q-26 -20 -2 -26Q24 -24 26 -4L34 6Q28 16 14 14Q-4 22 -20 8Z', fade(0, -26, 0, 16, '#e0a878', '#8a5540'), ink, 4)
-        for (const d of [0, 1]) {
-          const horn = d ? 'M4 -22Q0 -52 30 -54Q50 -50 46 -30Q38 -42 28 -38Q16 -34 18 -20Z' : 'M-8 -20Q-18 -48 10 -56Q28 -56 32 -44Q14 -46 8 -36Q4 -28 6 -20Z'
-          art(horn, d ? '#fff0c8' : '#b9a27c', ink, 3.6)
-        }
-        art('M-18 -6L-34 -14L-20 4Z', '#8a5540', ink, 3)
-        art('M8 12Q14 28 24 26Q20 18 24 12Z', '#3b2a30', ink, 3)
-        eye(14, -6, e.wind ? '#ff6a4a' : '#d6ff7a')
+    if (!piezas.ready('montes')) return
+    for (const d of [-1, 1]) put('leg', -6 + d * 10, -33, (e.run || rush ? d * s * 0.55 : 0) + low * 0.12)
+    at(-2 + rush * 6, -40 + low * 6, 1, 1, low * 0.42 + rush * 0.62, () => {
+      put('torso', 0, 10, 0, 1, 1 + 0.02 * sin(tick * 0.06))
+      at(10, -50, 1, 1, low * 0.3 + 0.03 * sin(tick * 0.05), () => {
+        put('head', 0, 0, 0)
+        if (e.wind) glow(12, -8, 24, '#ff6a4a', 0.65)
       })
     })
     if (e.wind) for (let i = 0; i < 3; i++) disc(-26 - i * 9 - (tick % 9), -4 - i * 3, 5 - i, 4 - i, '#d8c7a466')
@@ -445,45 +431,36 @@ const mundo = (() => {
   function golem(e) {
     const up = e.wind ? min(1, (44 - e.wind) / 26) : 0,
       hit = e.swing ? 1 : 0,
-      s = e.run ? sin(e.step * 2) * 5 : 0,
+      s = e.run ? sin(e.step * 2) : 0,
       hot = arena.realm().kind === 'forge',
-      [pale, mid, dark, core] = hot ? ['#e0a06a', '#7a4a3a', '#2c1a1e', '#ffb04d'] : ['#f2f8ff', '#8fb0dc', '#2f4476', '#7de9ff']
-    const body = fade(0, -96, 0, 0, pale, mid, dark)
+      core = hot ? '#ffb04d' : '#7de9ff',
+      kin = hot ? 'brasa_' : 'hielo_'
     glow(0, -54, 92, core, 0.4)
-    for (const d of [-1, 1]) art(`M${d * 8 - 13} ${-30}L${d * 14 - 15} ${s * d - 1}H${d * 14 + 13}L${d * 8 + 12} -30Z`, mid, ink, 4.5)
-    const arm = (x, k, back) =>
-      at(x, -66, 1, 1, back - up * 2.3 * (x > 0 ? 1 : 0.86) + hit * 0.35, () => {
-        art('M-12 -10L12 -12L16 24L10 34L22 46L14 66L-16 64L-20 44L-10 32L-14 20Z', k, ink, 4.5)
-        art('M-8 -4L6 -6L8 20L-6 16ZM-10 44L8 42L6 56L-8 56Z', pale + '88')
-      })
-    arm(-28, mid, 0.18)
-    at(0, hit * 5 - up * 4, 1, 1, 0, () => {
-      art('M-36 -72L-18 -100L22 -98L40 -70L32 -34L8 -22L-22 -26L-38 -46Z', body, ink, 5)
-      art('M-30 -70L-14 -94L4 -92L-6 -66ZM12 -92L32 -70L16 -60Z', pale + 'a0')
-      art('M-8 -62L6 -70L16 -54L4 -42L-10 -48Z', core, ink, 3)
-      glow(3, -56, 26 + 12 * up, core, 0.9)
-      art('M-14 -96L-20 -118L2 -128L22 -116L18 -94Z', body, ink, 4.5)
-      art(hot ? 'M-18 -118L-10 -138L0 -122L12 -140L20 -116Z' : 'M-20 -116L-16 -140L-6 -124L2 -150L10 -124L24 -138L22 -114Z', pale, ink, 3.4)
-      eye(10, -107, e.wind ? '#ff6a4a' : core)
+    if (!piezas.ready('montes')) return
+    const arm = (x, back) => put(kin + 'brazo', x, -72, back - up * 2.3 * (x > 0 ? 1 : 0.86) + hit * 0.35 - s * 0.1 * Math.sign(x), 0.92)
+    for (const d of [-1, 1]) put(kin + 'pierna', d * 16, -30 - max(0, s * d) * 4, 0, d)
+    arm(-38, 0.18)
+    at(0, hit * 5 - up * 4 + Math.abs(s) * 1.5, 1, 1, s * 0.02, () => {
+      put(kin + 'cuerpo', 0, -54)
+      glow(0, -50, 30 + 14 * up, core, 0.6)
+      put(kin + 'yelmo', 3, -90, 0.03 * sin(tick * 0.04))
+      if (e.wind) glow(18, -108, 26, '#ff6a4a', 0.65)
     })
-    arm(30, body, -0.12)
+    arm(40, -0.12)
   }
   function spark(e) {
-    const charge = e.wind ? 1 - e.wind / 40 : 0,
-      hue = e.wind ? '#fff3b0' : '#ffd05c'
+    const charge = e.wind ? 1 - e.wind / 40 : 0
     glow(0, -48, 92 + 36 * charge, '#ffb93d', 0.55)
-    for (let i = 0; i < 3; i++)
-      at(0, -48, 1, 0.34 + 0.3 * i, tick * 0.03 * (i % 2 ? 1 : -1) + i * 1.1, () => {
-        disc(0, 0, 47 - i * 7, 47 - i * 7, null, ink, 7)
-        disc(0, 0, 47 - i * 7, 47 - i * 7, null, i === 1 ? '#a86b40' : gold, 3.4)
-        star(47 - i * 7, 0, 9, ivory)
+    if (!piezas.ready('montes')) return
+    for (const d of [-1, 1]) for (const k of [0, 1]) put('ala', d * 14, -48 + k * 8, d * (0.16 * sin(tick * 0.16 - k) - 0.2 * charge + k * 0.5), d * (1 - k * 0.22), 1 - k * 0.22)
+    for (let i = 0; i < 2; i++)
+      at(0, -48, 1, 0.34 + 0.3 * i, tick * 0.03 * (i ? 1 : -1) + i * 1.1, () => {
+        disc(0, 0, 48 - i * 6, 48 - i * 6, null, ink, 7)
+        disc(0, 0, 48 - i * 6, 48 - i * 6, null, gold, 3.4)
+        star(48 - i * 6, 0, 9, ivory)
       })
-    for (const d of [-1, 1])
-      at(0, -48, d, 1, 0.12 * sin(tick * 0.16), () => art('M14 -8L60 -34L48 -12L70 -8L48 4L58 18L16 10Z', d < 0 ? '#a86b40' : '#f3b84e', ink, 4))
-    disc(0, -48, 23, 23, fade(0, -71, 0, -25, '#fff6d0', '#f0a838', '#7a3a2a'), ink, 4.5)
-    art('M-14 -54H18L12 -42H-10Z', ink)
-    eye(6, -49, e.wind ? '#ff6a4a' : hue)
-    art('M-8 -70L0 -92L8 -70Z', gold, ink, 3)
+    put('nucleo', 0, -48, 0.05 * sin(tick * 0.05), 1 + 0.08 * charge, 1 + 0.08 * charge)
+    if (e.wind) glow(5, -48, 26, '#ff6a4a', 0.65)
     if (e.wind) {
       const a = Math.atan2((hero.y - 18 - (e.y - 18)) / 1, (hero.x - e.x) * e.dir)
       c.save()
