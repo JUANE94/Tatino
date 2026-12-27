@@ -304,7 +304,7 @@ function mapChart(big) {
     h = big ? 370 : 51
   const mx = (x) => (x / zone().w - 0.5) * w
   const my = (y) => ((y - 490) / 2400) * h
-  push(640, big ? 356 : 83)
+  push(big ? 640 : 1008, big ? 356 : 53)
   inset(0, 0, w + 30, h + 12, '#030b1ed9', '#dbc69e78', 9)
   function tile(x, y, width, k) {
     const col = k === 'wind' ? jade : k === 'break' ? rose : y === 590 ? ivory : '#c6c1ae'
@@ -330,7 +330,7 @@ function zoneTitle() {
 function atlas() {
   rect(0, 0, 1280, 720, '#010519d9')
   inset(640, 358, 1170, 646, grad(0, 60, 0, 655, '#11223bee', '#040b1cf7'), '#ba965e', 18)
-  text(zone().name, 640, 87, 34, ivory, 'Templo', 3)
+  marco.headline(zone().name, 640, 87, 42)
   if (biomas.at()) text(biomas.target(), 640, 136, 21, gold)
   else text(shelves[area].names[0], 640, 136, 21, gold)
   mapChart(true)
@@ -363,23 +363,15 @@ function explorationTip() {
   return ''
 }
 function explorationHud() {
-  if (p.guard) {
-    for (let i = 0; i < p.guard; i++) {
-      push(55 + 30 * i, trial ? 106 : 124)
-      art('M0 -13L11 -9V0Q9 9 0 14Q-9 9 -11 0V-9Z', ink, gold, 1.8)
-      star(0, 0, 8, gold)
-      pop()
-    }
-  }
   if (!depths) {
     if (boss && clock < 214 && !muted)
-      text('♫   ' + bossSongs[area][1], 640, trial ? 174 : 122, 18, gold, 'Georgia')
+      text('♫   ' + bossSongs[area][1], 640, trial ? 174 : 140, 18, gold, 'Georgia')
     return
   }
-  mapChart(false)
-  text(touch ? 'Mapa' : teclas.name('tab'), 844, 83, 17, ivory, 'Georgia')
+  if (!boss) mapChart(false)
+  if (!boss && !touch) marco.keycap(teclas.name('tab'), 1190, 53, 22)
   if (!trial) {
     const tip = explorationTip()
-    if (tip) hint(tip, 640, arrival > 0 ? 248 : 153, 20)
+    if (tip && !boss) hint(tip, 640, arrival > 0 ? 248 : 170, 20)
   }
 }

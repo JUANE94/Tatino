@@ -46,19 +46,35 @@ const biomas = (() => {
     vents = [],
     told = 0
   const load = (n) => {
-    const q = places[n]
-    if (!q.image) (q.image = new Image()).src = q.art
+    const q = every[n]
+    if (!q.art) q.image = bg[0]
+    else if (!q.image) (q.image = new Image()).src = q.art
     return q.image
   }
   const land = (q) => q.tiles
   for (const [n, q] of places.entries())
     Object.assign(q, { n, w: 2000, land: land(q), prizes: [[q.relic[0], q.relic[1] - 60]], hunters: q.foes })
+  // Hidden places first; the story adds the Refuge and the prisons of the titans.
+  const every = [...places]
+  function add(q) {
+    every.push(Object.assign(q, { n: every.length, land: q.tiles, prizes: q.relic ? [[q.relic[0], q.relic[1] - 60]] : [], hunters: q.foes }))
+  }
+  // A place of the story, without a door to come back through
+  function visit(q, x) {
+    outer = null
+    here = q
+    load(q.n)
+    if (q.refuge) for (const o of every) if (o.titan !== undefined) load(o.n)
+    room(q.area, x, true)
+    told = q.tip ? 330 : 0
+    note(330, 1.2, 0.2, 'triangle', 0, 990)
+  }
   const slot = () => (here ? 3 + here.n : area)
   const flavor = () => (here ? here.flavor : area)
   const key = (i) => (here ? 100 + here.n : area * 2 + i)
   const picture = () => (here ? here.image : bg[area])
   const count = (q) => [0, 1, 2].filter((i) => heard.has(q.n * 3 + i)).length
-  const done = (q) => memories.has(q.tale[0])
+  const done = (q) => !!q.tale && memories.has(q.tale[0])
 
   function enter(n) {
     outer = { area, x: p.x, y: p.y, foes, hp: p.hp }
@@ -66,9 +82,10 @@ const biomas = (() => {
     p.hp = min(life(), outer.hp + 1)
   }
   function begin(n) {
-    here = places[n]
+    here = every[n]
     load(n)
-    room(here.area, 96, true)
+    // Whoever falls before a jailer comes back to its gate.
+    room(here.area, here.titan !== undefined && count(here) === 3 && !historia.freed.has(here.titan) ? 2260 : 96, true)
     told = 330
     note(330, 1.2, 0.2, 'triangle', 0, 990)
   }
@@ -108,9 +125,13 @@ const biomas = (() => {
       vida.sparks(x, y - 50, 34, gold, 0, 1.1)
       note(660 + count(here) * 165, 0.9, 0.24, 'sine', 0, 1320)
       told = count(here) === 3 ? 260 : 150
+      if (here.titan !== undefined) shake = 7
+      arsenal.scatter(x, y - 50, 8)
       if (count(here) === 3) chime()
     })
     if (here.trick !== 'fire') return
+    // The floor rests while a jailer fights.
+    if (boss) return (vents = [])
     if (clock % 170 === 90 && p.ground) for (const d of [0, p.dir * 150]) vents.push({ x: p.x + d, y: p.y, t: 0 })
     for (const v of vents) {
       if (++v.t === 58) {
@@ -122,25 +143,26 @@ const biomas = (() => {
     vents = vents.filter((v) => v.t < 96)
   }
   function interact() {
+    if (here && !outer) return null
     if (here) return p.ground && p.y === 590 && abs(p.x - 96) < 70 ? ['Volver', leave] : null
     if (trial || area > 1) return null
     const q = places.find((q) => q.area === area && p.ground && p.y === q.y && abs(p.x - q.x) < 62)
     return q ? ['Entrar', () => enter(q.n)] : null
   }
-  const target = () => (done(here) ? 'Recuerdo despierto  •  Vuelve a la puerta' : count(here) === 3 ? 'Busca el recuerdo' : 'Voces perdidas  •  ' + count(here) + ' / 3')
-  const tip = () => (!here || !told ? '' : count(here) === 3 && !done(here) ? 'Las tres voces despiertan un recuerdo' : told > 150 || !count(here) ? here.tip : 'Voz perdida  ·  ' + count(here) + ' / 3')
+  const target = () => (!here.tale ? historia.target() : done(here) ? 'Recuerdo despierto  •  Vuelve a la puerta' : count(here) === 3 ? 'Busca el recuerdo' : 'Voces perdidas  •  ' + count(here) + ' / 3')
+  const tip = () => (!here || !told ? '' : count(here) === 3 && !done(here) ? (here.tale ? 'Las tres voces despiertan un recuerdo' : 'Los sellos se rompen: el carcelero espera al este') : told > 150 || !count(here) ? here.tip : (here.tale ? 'Voz perdida  ·  ' : 'Sello roto  ·  ') + count(here) + ' / 3')
   // A hidden memory only appears once its three voices are together.
-  const silent = (name) => !!here && name === here.tale[0] && count(here) < 3
+  const silent = (name) => !!here && name === here.tale?.[0] && count(here) < 3
 
   // ---- Drawing
   const seen = (x, y) => abs(x - cam - 640) < 800 && abs(y - viewY - 360) < 560
-  function gate(x, y, q, back) {
+  function gate(x, y, q, back, size = 1, free = false) {
     if (!seen(x, y)) return
     const hue = back ? ice : q.hue,
       img = back ? bg[q.area] : q.image,
-      over = !back && done(q)
+      over = !back && (free || done(q))
     glow(x, y - 92, 190, hue, over ? 0.3 : 0.62)
-    push(x, y)
+    push(x, y, size)
     art('M-74 0V-128Q-74 -214 0 -214Q74 -214 74 -128V0Z', '#141026', ink, 6)
     push()
     c.beginPath()
@@ -173,8 +195,8 @@ const biomas = (() => {
       for (const q of places) if (q.area === area) gate(q.x, q.y, q)
       return
     }
-    gate(96, 590, here, true)
-    here.voices.forEach(([x, y], i) => {
+    if (here.tale) gate(96, 590, here, true)
+    if (here.tale) here.voices.forEach(([x, y], i) => {
       if (heard.has(here.n * 3 + i) || !seen(x, y)) return
       const v = y - 56 + 7 * sin(time * 0.05 + i)
       glow(x, v, 92, gold, 0.7)
@@ -269,6 +291,7 @@ const biomas = (() => {
     const dot = (x, y, col, s) => {
       oval(mx(x), my(y) - (big ? 7 : 2), big ? 7 * s : 2.6 * s, big ? 7 * s : 2.6 * s, col, ink, 1)
     }
+    if (here && !here.tale) return historia.chart(dot)
     if (!here) for (const q of places) q.area === area && dot(q.x, q.y, done(q) ? '#6b7891' : q.hue, 1)
     else {
       dot(96, 590, ice, 1)
@@ -277,5 +300,5 @@ const biomas = (() => {
     }
   }
   const whispers = places.map((q) => [3 + q.n, ...q.memory, ...q.tale])
-  return { places, enter, leave, begin, close, reset, slot, flavor, key, picture, grip, weight, sink, swims, step, interact, target, tip, silent, chart, world, air, creature, whispers, count, heard, at: () => here }
+  return { places, every, add, visit, gate, enter, leave, begin, close, reset, slot, flavor, key, picture, grip, weight, sink, swims, step, interact, target, tip, silent, chart, world, air, creature, whispers, count, heard, at: () => here }
 })()

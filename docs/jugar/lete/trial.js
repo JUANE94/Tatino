@@ -205,6 +205,7 @@ function beginTrial(index, retry = false) {
   keys = {}
   outfit()
   document.body.classList.add('trial')
+  arsenal.dress()
   document.querySelector('[data-k=e] span').textContent = 'Gancho'
   chime()
 }
@@ -947,25 +948,9 @@ function drawCourier() {
       rect(e.x - 27, e.y - 93, (54 * e.hp) / e.max, 4, rose)
     }
 }
-function inset(x, y, w, h, fill = '#061428de', edge = '#c7a86c99', r = 8) {
-  const a = new Path2D()
-  a.roundRect(x - w / 2, y - h / 2, w, h, r)
-  paint(a, fill, edge, 1.5)
-}
-function trialButton() {
-  inset(388, 609, 513, 78, '#071424d9', gold, 34)
-  glow(388, 609, 169, gold, 0.12)
-  for (const d of [-1, 1]) star(388 + d * 219, 609, 13, gold)
-  text(
-    touch ? 'Probar todos los poderes' : 'T   ·   Probar todos los poderes',
-    388,
-    610,
-    22,
-    ivory,
-    'Templo',
-    1,
-    700,
-  )
+// Every frame of the game is the plate of the shared interface. `fill` only tells whether it is selected.
+function inset(x, y, w, h, fill = '', edge = gold, r = 0) {
+  marco.plate(x, y, w, h, fill === '#21465f', edge)
 }
 function trialTime() {
   let s = floor(trial.seconds)
@@ -973,48 +958,22 @@ function trialTime() {
 }
 function trialHud() {
   const { index, duel, combo, zone, active } = trial
-  rect(0, 0, 1280, 147, grad(0, 0, 0, 147, '#03081bef', '#03081984', '#03091c00'))
-  for (let i = 0; i < full(); i++) {
-    const live = p.hp > i
-    push(44 + i * 31, 39, 0.83)
-    art(
-      'M0 -20Q-24 2 0 17Q24 2 0 -20Z',
-      live ? grad(0, -14, 0, 18, ivory, ice, '#35729d') : ink,
-      live ? ivory : '#6b7891',
-      2,
-    )
-    if (live) star(0, -2, 10)
-    pop()
-  }
-  rect(37, 71, 232, 11, ink)
-  rect(38, 73, p.energy * 2.3, 7, grad(38, 0, 268, 0, '#e56a32', gold, ivory))
-  star(37 + p.energy * 2.3, 76, p.energy >= 100 ? 14 : 6, gold)
-  const name = duel ? arenas[index] : zoneTitle()
-  text(name, 640, 40, 26, ivory, 'Templo', 2)
-  if (duel) {
-    inset(640, 76, 424, 12, ink, '#a97753')
-    rect(431, 73, (418 * boss.hp) / boss.max, 6, boss.hp > boss.max / 2 ? gold : rose)
-    for (const d of [-1, 1]) star(640 + 216 * d, 76, 10)
-  } else {
+  marco.marker({
+    top: full(),
+    power: p.energy / 100,
+    chapter: area,
+    foe: duel ? { name: arenas[index], hp: boss.hp, max: boss.max, hue: ['#5ff2ff', '#e07bff', '#ffc65a'][area] } : null,
+  })
+  if (!duel)
     for (let j = 0; j < 3; j++) {
-      oval(928 + j * 30, 46, 9, 13, ink, gold, 1.4)
-      if (trial.gems.has(j)) star(928 + j * 30, 46, 12, gold)
+      oval(126 + j * 30, 107, 9, 13, ink, gold, 2)
+      if (trial.gems.has(j)) star(126 + j * 30, 107, 12, gold)
     }
-  }
-  inset(1126, 46, 202, 50, '#09162bc4', '#f3d9ae99', 25)
   giftHud()
-  text(
-    ascent ? (touch ? 'Pausa' : teclas.name('escape') + '   ·   Pausa') : touch ? 'Pausa y zonas' : teclas.name('escape') + '   ·   Zonas',
-    1124,
-    47,
-    19,
-    ivory,
-    'Georgia',
-  )
   if (trial.immortal) text('Invulnerable', 1121, 190, 19, ice)
   if (combo >= 2) {
-    text('×' + combo, 108, 149, 43, gold)
-    text('Golpes', 108, 186, 16, ivory, 'Templo', 1.8)
+    text('×' + combo, 78, 172, 48, gold)
+    text('Golpes', 78, 208, 18, ivory, 'Templo', 1.8)
   }
   const tip = trial.ttl
     ? trial.msg
@@ -1084,15 +1043,7 @@ function trialMenu() {
     lost = scene === 'dead'
   rect(0, 0, 1280, 720, '#020619b8')
   inset(640, 359, 1076, 638, grad(0, 53, 0, 654, '#13253df9', '#070d21fb'), '#c69759', 19)
-  text(
-    won ? 'Prueba superada' : lost ? 'El río te reclama' : 'Prueba de poderes',
-    640,
-    106,
-    38,
-    ivory,
-    'Templo',
-    2,
-  )
+  marco.headline(won ? 'Prueba superada' : lost ? 'El río te reclama' : 'Prueba de poderes', 640, 102, 48)
   rule(640, 146, 263)
   if (won || lost) {
     text(

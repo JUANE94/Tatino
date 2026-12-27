@@ -38,7 +38,7 @@ function battleMusic() {
   }
   if (!enemy) return false
   if (!concert) {
-    const [url] = bossSongs[area]
+    const [url] = bossSongs[boss.song ?? area]
     const gain = ac.createGain()
     gain.gain.value = 0
     gain.connect(channels.musica.dry)
@@ -69,7 +69,7 @@ function battleMusic() {
     vol = guia.back === 'pause' || !songs ? 0 : enemy.awe ? 0.3 : loose ? 1.06 : 0.86
   const { media, source } = concert,
     at = media ? (media.paused ? 0 : media.currentTime) : source ? (now - concert.start) % source.buffer.duration : 0
-  if (loose && vol && !enemy.awe && at && !muted) drums.follow(ac, channels.musica.dry, ['mar', 'sombra', 'marcha'][area], at, enemy.hp < enemy.max * 0.22 ? 2 : 1)
+  if (loose && vol && !enemy.awe && at && !muted) drums.follow(ac, channels.musica.dry, ['mar', 'sombra', 'marcha'][boss.song ?? area], at, enemy.hp < enemy.max * 0.22 ? 2 : 1)
   else drums.quiet()
   if (concert.media) concert.media.volume = muted ? 0 : vol * 0.45 * loudness('musica')
   if (concert.volume !== vol) {
@@ -93,7 +93,7 @@ function listen() {
       far = o.x - p.x
     if (!great && abs(far) + abs(o.y - p.y) > 1000) continue
     if (!now.has(o) && o.hp > 0) continue // another zone
-    const name = great ? ['ceto', 'morfeo', 'helios'][area] : o.fly ? 'polilla' : 'bestia',
+    const name = great ? o.voice || ['ceto', 'morfeo', 'helios'][area] : o.fly ? 'polilla' : 'bestia',
       how = { pan: far / 640, loud: great ? 1.2 : 1.1 - abs(far) / 1300, pitch: o.elite ? 0.78 : 1 }
     if ((o.awe || 0) > awe) say(ac, channels.efectos.dry, name, 'rugido', how)
     else if (o.hp <= 0 && hp > 0) say(ac, channels.efectos.dry, name, 'muerte', how)

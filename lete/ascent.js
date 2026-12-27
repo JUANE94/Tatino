@@ -291,7 +291,7 @@ function giftArt() {
 function giftHud() {
   const d = trial.divine
   if (!d.count) {
-    text('Ascenso   ·   1 / 3', 1126, 102, 18, gold)
+    text('Ascenso   ·   1 / 3', 1010, 112, 18, gold)
     return
   }
   const gift = gifts[d.selected],
@@ -382,7 +382,7 @@ function ascentMenu() {
             : altar.next
               ? 'Continúa el ascenso'
               : 'Ascenso'
-  text(heading, x, 141, heading.length > 18 ? 40 : 48, ivory, 'Templo', 1)
+  marco.headline(heading, x, 141, heading.length > 18 ? 44 : 54, 800)
   rule(x, 190, 228)
   let line1, line2, label
   if (confirm) {

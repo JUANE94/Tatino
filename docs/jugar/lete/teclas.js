@@ -8,9 +8,9 @@ const teclas = (() => {
     ['j', 'Cortar', 'X'],
     ['k', 'Velo', 'B'],
     ['e', 'Usar y gancho', 'Y'],
-    ['l', 'Filo del Alba', 'RB'],
+    ['l', 'Poder del arma', 'RB'],
     ['f', 'Usar el don', 'RT'],
-    ['g', 'Cambiar de don', 'LB'],
+    ['g', 'Cambiar de arma o don', 'LB'],
     ['tab', 'Mapa', 'Ver'],
     ['escape', 'Pausa', 'Menú'],
   ]

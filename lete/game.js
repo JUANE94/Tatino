@@ -25,7 +25,7 @@ let scene = 'loading',
   fade = 0,
   shake = 0,
   freeze = 0
-let picked = 0,
+let late = {},
   touch = matchMedia('(pointer:coarse)').matches,
   keys = {},
   pressed = {},
@@ -113,7 +113,7 @@ const whispers = [
   ],
 ]
 whispers.push(...biomas.whispers)
-const life = () => 5 + memories.size + extraLife()
+const life = () => 5 + memories.size + extraLife() + Number(arsenal.knows('corazon'))
 const endings = [
   [
     'El primer olvido',
@@ -249,7 +249,7 @@ function room(i, x, keep = false) {
       y,
       ox: x,
       oy: y,
-      hp: flying ? 2 : 3,
+      hp: (flying ? 2 : 3) + (biomas.at()?.tough || 0),
       fly: flying,
       dir: -1,
       wind: 0,
@@ -274,10 +274,14 @@ function room(i, x, keep = false) {
   }
   criaturas.crown()
   if (i === 2 && !cleared)
-    boss = { x: 990, y: 590, dir: -1, hp: 20, max: 20, hit: 0, stage: 'rest', t: 100, turn: 0, marks: [] }
+    boss = { x: 990, y: 590, dir: -1, hp: 20 + 6 * historia.freed.size, max: 20 + 6 * historia.freed.size, hit: 0, stage: 'rest', t: 100, turn: 0, marks: [] }
   keys = {}
+  late = {}
+  arsenal.enter()
+  historia.clear()
   criaturas.clear()
   guia.clear()
+  marco.reset()
   scene = 'play'
 }
 function start() {
@@ -285,6 +289,7 @@ function start() {
   relics.clear()
   biomas.reset()
   memories.clear()
+  historia.reset()
   bells = 0
   cleared = false
   room(0, 930)
@@ -342,9 +347,11 @@ function target() {
   if (biomas.at()) return biomas.target()
   if (area === 2) return cleared ? 'Elige el destino del reloj' : ''
   if (area === 1) return bells ? 'Regresa al atrio  •  Oeste' : 'Busca la campana  •  Este'
-  return ['Sigue el hilo  •  Este', 'Cruza el abismo  •  Oeste', 'Abre el reloj  •  Atrio'][bells]
+  return ['Sigue el hilo  •  Este', 'Cruza el abismo  •  Oeste', 'Entra en el Refugio  •  Atrio'][bells]
 }
 function interact() {
+  const other = historia.interact() || arsenal.interact()
+  if (other) return other
   for (const [id, x, y, name, words] of whispers) {
     if (biomas.slot() === id && !biomas.silent(name) && !memories.has(name) && p.ground && p.y === y && abs(p.x - x) < 74) {
       return [
@@ -361,7 +368,10 @@ function interact() {
                 ? 'Ganas un punto de vida y las Alas del Sueño. Pulsa salto dos veces para volar.'
                 : 'Has recuperado un recuerdo. Tu vida máxima aumenta en uno.',
             ],
-            () => (scene = 'play'),
+            () => {
+              scene = 'play'
+              historia.save()
+            },
           )
         },
       ]
@@ -373,7 +383,7 @@ function interact() {
   if (area === 0) {
     if (near(1170))
       return bells === 2
-        ? ['Abrir el reloj', () => room(2, 170)]
+        ? ['Entrar al Refugio', () => historia.enterRefuge()]
         : [
             'Leer el sello',
             () =>
@@ -391,6 +401,7 @@ function interact() {
         'Tocar la campana',
         () => {
           bells = 2
+          historia.save()
           chime()
           read(west, () => room(0, 938))
         },
@@ -404,6 +415,7 @@ function interact() {
         'Tocar la campana',
         () => {
           bells = 1
+          historia.save()
           chime()
           read(touch ? [garden[0], garden[1], garden[2].replace('pulsa K', 'pulsa Velo')] : garden, () =>
             room(0, 970),
@@ -422,14 +434,41 @@ function interact() {
       },
     ]
 }
+// Any wound of the story: the weapon, its power, the fire of the titans.
+function harm(e, blow, strong = blow > 2) {
+  if (e.hp <= 0) return
+  e.hp = max(0, e.hp - blow)
+  e.hit = 9
+  shake = max(shake, 5)
+  freeze = max(freeze, 3)
+  vida.hit(e.x, e.y - (e === boss ? 80 : 34), strong ? 3 : 1, !e.hp, strong ? gold : arsenal.arm().hue, p.dir)
+  note(190, 0.17, 0.24, 'triangle', 0, 59)
+  if (e.hp) return
+  burst(e.x, e.y - 50, zone().hue, 35, 9)
+  p.hp = min(life(), p.hp + 1)
+  note(880, 1)
+  if (e !== boss) {
+    criaturas.fallen(e)
+    arsenal.fallen(e)
+  } else if (e.jailer !== undefined) historia.defeated(e)
+  else {
+    cleared = true
+    shots = []
+    chime()
+    freeze = 10
+    arrival = 120
+    boss = null
+  }
+}
 function heroStep() {
   const d = Number(!!keys.d) - Number(!!keys.a)
   for (let k of ['coyote', 'inv', 'wait', 'slash', 'buffer', 'chainTimer', 'wing']) if (p[k]) p[k]--
   if (p.ground) {
     p.coyote = 6
-    p.used = false
+    p.used = p.twice = false
     p.extra = true
     p.wing = 0
+    if (p.plunge) arsenal.slam()
   }
   if (pressed.w) p.buffer = 7
   if (d && !p.dash && !p.slash) p.dir = d
@@ -452,7 +491,10 @@ function heroStep() {
     guia.dashed(p.inv)
     p.dash = 12
     p.dashWait = 29
-    p.used = true
+    p.used = !arsenal.knows('velo') || !!p.twice
+    p.twice = true
+    if (!p.used) p.dashWait = 14
+    p.plunge = false
     p.slash = 0
     p.inv = max(16, p.inv)
     note(640, 0.29, 0.17, 'triangle', 0, 98)
@@ -464,12 +506,17 @@ function heroStep() {
     p.vy = 0
   } else {
     p.vx += (d * 6.45 - p.vx) * biomas.grip()
-    p.vy = min(biomas.sink(), p.vy + biomas.weight())
-    if ((pressed.j || keys.j) && !p.wait) {
+    p.vy = p.plunge ? 24 : min(biomas.sink(), p.vy + biomas.weight())
+    if (pressed.j && keys.s && !p.ground && !p.plunge && arsenal.knows('caida')) {
+      p.plunge = true
+      p.wait = 20
+      p.inv = max(p.inv, 10)
+      note(660, 0.3, 0.14, 'triangle', 0, 120)
+    } else if ((pressed.j || keys.j) && !p.wait) {
       p.chain = p.chainTimer ? (p.chain % 3) + 1 : 1
       p.chainTimer = 43
       p.slash = 17
-      p.wait = 25
+      p.wait = arsenal.arm().wait
       p.hit = new Set()
       note(715, 0.126, 0.112, 'triangle', 0, 68)
     }
@@ -490,13 +537,13 @@ function heroStep() {
     p.vy = max(0, p.vy)
   }
   p.ground = false
-  for (const [x, y, w] of zone().land) {
+  for (const [x, y, w, kind] of zone().land) {
     if (p.vy >= 0 && prev <= y && p.y >= y && p.x > x - 8 && p.x < x + w + 8) {
       if (p.vy > 9) burst(p.x, y, zone().hue, 7, 3)
       p.y = y
       p.vy = 0
       p.ground = true
-      if (p.x > x + 25 && p.x < x + w - 25) p.safe = [p.x, y]
+      if (kind !== 'move' && p.x > x + 25 && p.x < x + w - 25) p.safe = [p.x, y]
     }
   }
   if (p.ground) p.step += abs(p.vx) * 0.042
@@ -509,34 +556,16 @@ function heroStep() {
         e.hp <= 0 ||
         p.hit.has(e) ||
         dx < -27 ||
-        dx > (e === boss ? 158 : 129) ||
+        dx > (e === boss ? 158 : 129) + arsenal.arm().reach ||
         abs(dy) > (e === boss ? 110 : 74)
       )
         continue
       p.hit.add(e)
-      const blow = (p.chain === 3 ? 2 : 1) + guia.answer(e.x, e.y - 50)
-      if (e !== boss && !criaturas.shield(e, p.chain === 3 ? 3 : blow)) continue
-      e.hp = max(0, e.hp - blow)
-      e.hit = 9
-      shake = 5
-      freeze = 3
-      vida.hit(e.x, e.y - (e === boss ? 80 : 34), p.chain === 3 ? 3 : 1, !e.hp, p.chain === 3 ? gold : ice, p.dir)
-      note(190, 0.17, 0.24, 'triangle', 0, 59)
+      const blow = arsenal.cut(p.chain) + guia.answer(e.x, e.y - 50)
+      if (e !== boss && !criaturas.shield(e, p.chain === 3 || arsenal.has.arm === 1 ? 3 : blow)) continue
       if (e !== boss) e.x += p.dir * 14
-      if (e.hp === 0) {
-        burst(e.x, e.y - 50, zone().hue, 35, 9)
-        p.hp = min(life(), p.hp + 1)
-        note(880, 1)
-        if (e !== boss) criaturas.fallen(e)
-        if (e === boss) {
-          cleared = true
-          shots = []
-          chime()
-          freeze = 10
-          arrival = 120
-          boss = null
-        }
-      }
+      harm(e, blow, p.chain === 3)
+      arsenal.struck(e, p.chain === 3)
     }
   }
   if (pressed.e && scene === 'play') interact()?.[1]()
@@ -596,6 +625,7 @@ function rouse(b) {
   return true
 }
 function bossStep(b) {
+  if (b.jailer !== undefined) return historia.guard(b)
   if (rouse(b)) return
   if (b.hit) b.hit--
   b.t--
@@ -651,8 +681,12 @@ function update() {
     freeze--
     if (pressed.w) p.buffer = 7
     if (trial) for (const k of ['j', 'e', 'k', 'l', 'f', 'g']) if (pressed[k]) trial.queued[k] = true
+    // What is pressed while a blow stops the image is not lost.
+    if (!trial) for (const k of ['j', 'k', 'l', 'e', 'g']) if (pressed[k]) late[k] = true
     return
   }
+  if (!trial) Object.assign(pressed, late)
+  late = {}
   clock++
   fade = max(0, fade - 0.033)
   if (arrival) arrival--
@@ -664,11 +698,15 @@ function update() {
   explore()
   biomas.step()
   guia.step()
+  arsenal.step()
+  historia.step()
+  if (scene !== 'play') return
+  historia.finish()
   if (scene !== 'play') return
   foes = foes.filter((e) => e.hp > 0)
   const slowed = asleep() && clock % 3 !== 0
-  if (!slowed) for (const e of foes) if (scene === 'play' && (!trial || trial.active)) trial?.lesson ? guia.sentinel(e) : monsterStep(e)
-  if (!slowed && boss && scene === 'play') trial ? trialBoss(boss) : bossStep(boss)
+  if (!slowed) for (const e of foes) if (scene === 'play' && (!trial || trial.active) && !arsenal.holds(e)) trial?.lesson ? guia.sentinel(e) : monsterStep(e)
+  if (!slowed && boss && scene === 'play' && !arsenal.holds(boss)) trial ? trialBoss(boss) : bossStep(boss)
   for (const s of shots) {
     if (trial && returnShot(s)) continue
     if (slowed) continue
@@ -1085,16 +1123,17 @@ function lia(x, y, d, s, q) {
   star(-17, -6, 5)
   pop()
   push(14, -34, 1, 1, atk ? -1.55 + 3.1 * out(((17 - atk) / 17) * 1.15) : 0.29 + 0.13 * sin(time * 0.05))
-  art('M-6 -2L9 -6L42 -5Q66 -6 74 -23Q69 -2 48 2H8L-5 3Z', ivory, ink, 2.4)
-  art('M10 -6L7 6M2 0L28 -1', null, gold, 3)
+  arsenal.blade(!trial && (q === p || scene === 'charla') && scene !== 'title' ? arsenal.has.arm : 0)
   oval(0, 0, 7, 7, '#435875', ink, 2.5)
   pop()
   if (atk) {
     push(3, -45, 1, 1, -1.34 + (17 - atk) * 0.149)
     c.globalAlpha *= min(1, atk / 6)
-    art('M40 -101C155 -106 169 62 34 85C145 36 137 -68 40 -101', ice + 'ac')
+    const hue = trial ? ice : arsenal.arm().hue
+    if (!trial && arsenal.arm().reach > 20) c.scale(1.34, 1.1)
+    art('M40 -101C155 -106 169 62 34 85C145 36 137 -68 40 -101', hue + 'ac')
     art('M14 -100C146 -125 197 61 19 88C163 43 143 -106 14 -100', ivory)
-    art('M58 -116C164 -92 175 32 97 70C165 15 150 -76 58 -116', ice)
+    art('M58 -116C164 -92 175 32 97 70C165 15 150 -76 58 -116', hue)
     star(126, 0, 18)
     pop()
   }
@@ -1209,18 +1248,8 @@ function forPad(str) {
     .join('')
     .replace(/^   ·   /, '')
 }
-function text(str, x, y, size, color = ivory, font = 'Templo', tracking = 0, weight = 600) {
-  push()
-  c.textAlign = 'center'
-  c.textBaseline = 'middle'
-  c.font = weight + ' ' + size + 'px ' + font
-  c.letterSpacing = tracking + 'px'
-  c.shadowColor = '#030717'
-  c.shadowBlur = 6
-  c.shadowOffsetY = 2
-  c.fillStyle = color
-  c.fillText(mandos.device === 'mando' ? forPad(String(str)) : str, x, y)
-  pop()
+function text(str, x, y, size, color = ivory, font = 'Templo', tracking = 0) {
+  marco.say(str, x, y, size, color, { face: font, track: tracking })
 }
 function rule(x, y, r) {
   for (const d of [-1, 1]) {
@@ -1232,43 +1261,13 @@ function rule(x, y, r) {
   star(x, y, 10, gold)
 }
 function hint(str, x, y, size = 19) {
-  const w = 30 + str.length * size * 0.57
-  push(x, y)
-  const a = new Path2D()
-  a.roundRect(-w / 2, -21, w, 42, 18)
-  paint(a, '#030e20e6', '#daba8099', 1)
-  pop()
+  c.font = `600 ${size}px Georgia, serif`
+  marco.plate(x, y, c.measureText(str).width + 54, 42, false, gold, 11)
   text(str, x, y + 1, size, ivory, 'Georgia')
 }
+// Over the shared marker: the goal, what can be done here and the first tips
 function hud() {
-  rect(0, 0, 1280, 143, grad(0, 0, 0, 143, '#030919cf', '#040f2000'))
-  for (let i = 0; i < life(); i++) {
-    const live = i < p.hp
-    push(58 + i * 38, 50)
-    if (live) glow(0, 0, 32, ice, 0.28)
-    art(
-      'M0 -20Q-24 2 0 17Q24 2 0 -20Z',
-      live ? grad(0, -14, 0, 18, ivory, ice, '#35729d') : ink,
-      live ? ivory : '#6b7891',
-      2,
-    )
-    if (live) star(0, -1, 10, '#fffef3')
-    pop()
-  }
-  for (let i = 0; i < 2; i++) {
-    oval(116 + i * 36, 87, 9, 9, ink, gold, 1.3)
-    if (i < bells) star(116 + i * 36, 87, 10, gold)
-  }
-  line(50, 87, 99, 87, gold)
-  line(169, 87, 218, 87, gold)
-  if (boss) {
-    text('Helios, guardián del reloj', 640, 42, 23, ivory, 'Templo', 2)
-    rect(437, 68, 406, 9, ink)
-    rect(440, 70, (400 * boss.hp) / 20, 5, gold)
-    star(435, 72, 11)
-    star(845, 72, 11)
-  } else text(target(), 949, 53, 18, ivory, 'Templo', 1.25)
-  for (const x of [1223, 1233]) rect(x, 39, 4, 22, ivory)
+  if (!boss) text(target(), depths ? 1008 : 1010, depths ? 101 : 53, 19, ivory, 'Georgia')
   const action = interact()
   if (action)
     hint((touch ? 'Usar' : teclas.name('e')) + '   ·   ' + action[0], clamp(p.x - cam, 175, 1105), p.y - viewY - 152)
@@ -1288,8 +1287,8 @@ function hud() {
   if (arrival > 0 && !boss) {
     push()
     c.globalAlpha = min(1, arrival / 28)
-    text(cleared ? 'Se ha detenido el reloj' : zoneTitle(), 640, 164, 34, ivory, 'Templo', 4)
-    rule(640, 199, 164)
+    marco.headline(cleared && area === 2 ? 'Se ha detenido el reloj' : zoneTitle(), 640, 150, 50)
+    rule(640, 192, 190)
     pop()
   }
   if (p.inv > 54) rect(0, 0, 1280, 720, 'rgba(249,35,65,' + (p.inv - 54) * 0.008 + ')')
@@ -1330,6 +1329,8 @@ function world() {
     }
   }
   biomas.world()
+  historia.world()
+  arsenal.world()
   depthDetails()
   vida.matter()
   for (const e of foes)
@@ -1340,8 +1341,12 @@ function world() {
     }
   if (trial) trialActors()
   else if (boss) furia.aura(boss)
-  if (!trial && boss) judgement(boss)
-  if (!trial && boss) vida.body(boss.x - 190, boss.y - 330, 380, 340, () => warden(boss), boss.hit / 32)
+  const jailed = !trial && boss?.jailer !== undefined
+  if (jailed) {
+    historia.warnings(boss)
+    vida.body(boss.x - 300, boss.y - 370, 600, 390, () => historia.jailer(boss), boss.hit / 32)
+  } else if (!trial && boss) judgement(boss)
+  if (!trial && boss && !jailed) vida.body(boss.x - 190, boss.y - 330, 380, 340, () => warden(boss), boss.hit / 32)
   for (const a of shades) {
     push()
     c.globalAlpha = a.t * 0.031
@@ -1373,53 +1378,14 @@ function world() {
   if (scene === 'play') {
     if (trial?.lesson) guia.lessonHud()
     else {
-      trial ? trialHud() : hud()
+      trial ? trialHud() : historia.hud()
+      if (!trial) hud()
       explorationHud()
       furia.title()
     }
   }
   if (scene === 'map') atlas()
   if (fade > 0 && scene === 'play') rect(0, 0, 1280, 720, 'rgba(3,8,20,' + fade + ')')
-}
-function title() {
-  atmosphere(true)
-  rect(0, 0, 890, 720, grad(0, 0, 890, 0, '#030b1cdf', '#041331aa', '#04153100'))
-  push(0, 30)
-  ledge(654, 590, 785)
-  for (let i = 0; i < 8; i++) foliage(998 + i * 33, 590, 1.1 + seed(i), ink, '#35647c', i)
-  glow(854, 508, 155, ice, 0.31)
-  vida.body(640, 390, 430, 215, () => lia(854, 590, -1, 1.7))
-  pop()
-  foreground()
-  push(0, -62)
-  text('TITANOMAQUIA', 388, 195, 23, gold, 'Templo', 8)
-  text('Ecos del Olympo', 388, 284, 72, ivory, 'Templo', 1, 600)
-  rule(388, 344, 260)
-  text('Una voz aún recuerda tu nombre.', 388, 397, 25, '#d4f1f0', 'Georgia', 0.5, 400)
-  pop()
-  inset(388, 519, 513, 66, '#092840ed', ice, 33)
-  text(
-    (touch ? '' : 'H   ·   ') + (altar.next === 6 ? 'Eclipse' : altar.next ? 'Continuar ascenso' : 'Ascenso'),
-    388,
-    519,
-    24,
-    ivory,
-    'Templo',
-    2,
-  )
-  for (const d of [-1, 1]) star(388 + d * 219, 519, 12, ice)
-  trialButton()
-  if (!touch) star(picked === 0 ? 136 : 84, [412, 519, 612, 44, 44][picked], picked > 2 ? 0 : 21, gold)
-  if (mandos.embedded) {
-    inset(172, 44, 268, 48, '#071429e0', picked === 4 ? gold : ice, 24)
-    text('Elegir juego' + (touch ? '' : '   ·   Esc'), 172, 44, 20, ivory, 'Georgia')
-  }
-  guia.button(picked === 3)
-  const hot = sin(time * 0.04)
-  glow(388, 412, 140, gold, 0.09 + 0.025 * hot)
-  text('Descender', 388, 412, 29, ivory, 'Templo', 3)
-  for (const d of [-1, 1]) star(388 + d * (148 + hot * 4), 412, 12, gold)
-  text((touch ? 'Campaña' : 'Campaña   ·   Intro') + (relato ? '   ·   Modo Relato' : ''), 388, 450, 17, '#cfe1e0', 'Georgia', 1, 400)
 }
 function words(s, y) {
   c.font = '400 25px Georgia'
@@ -1441,17 +1407,15 @@ function words(s, y) {
 }
 function overlay() {
   rect(0, 0, 1280, 720, '#030819ab')
-  const panel = new Path2D()
-  panel.roundRect(168, 116, 944, 488, 12)
-  paint(panel, grad(0, 116, 0, 604, '#0e2035f9', '#060c1df7'), '#d7bd85a3', 1.4)
+  marco.plate(640, 360, 980, 500, false, gold, 26)
   rule(640, 155, 232)
   if (scene === 'story' || scene === 'end') {
     const [name, a, b] = scene === 'end' ? endings[ending] : dialog
-    text(name, 640, 218, 42, ivory, 'Templo', 2)
+    marco.headline(name, 640, 214, 50, 880)
     words(b, words(a, 298))
     if (scene === 'end') text('Lía se une a los titanes en El asalto al Olimpo', 640, 508, 18, ivory, 'Georgia')
     text(
-      scene === 'end' ? 'Fin   ·   Volver al título' : touch ? 'Toca para continuar' : 'Continuar   ·   E',
+      scene === 'end' ? 'Continuar' : touch ? 'Toca para continuar' : 'Continuar   ·   E',
       640,
       546,
       20,
@@ -1460,7 +1424,7 @@ function overlay() {
       2,
     )
   } else if (scene === 'choose') {
-    text('El precio del alba', 640, 228, 42)
+    marco.headline('El precio del alba', 640, 222, 50)
     words(
       'Puedo romper el reloj y devolver los recuerdos a los muertos, o pagar con los míos para que vuelva a salir el sol.',
       309,
@@ -1471,54 +1435,22 @@ function overlay() {
       if (i === choice) rule(x, 488, 147)
     }
     text(touch ? 'Toca tu elección' : 'A / D   Elegir         E   Confirmar', 640, 544, 19, ivory, 'Georgia')
-  } else {
-    const dead = scene === 'dead'
-    text(dead ? 'El río te reclama' : 'Pausa', 640, 221, 42)
-    if (dead) words('Las campanas guardan las voces que has recuperado. El río te devuelve a la orilla.', 324)
-    else {
-      text(
-        touch
-          ? '◀ ▶   Mover      Salto   Saltar      Corte   Atacar'
-          : teclas.line(['ad', 'Mover'], ['w', 'Saltar'], ['j', 'Atacar']),
-        640,
-        303,
-        23,
-        ivory,
-        'Georgia',
-      )
-      text(
-        touch
-          ? 'Usar   Interactuar      Velo   Esquivar'
-          : teclas.line(['e', 'Interactuar'], ['k', 'Velo']) + '      M   Sonido',
-        640,
-        355,
-        23,
-        ivory,
-        'Georgia',
-      )
-      text(
-        bells ? 'Velo disponible' : 'La campana del jardín desbloquea el Velo',
-        640,
-        423,
-        21,
-        ice,
-        'Georgia',
-      )
-    }
-    if (!dead) text(touch ? 'Volver al título' : 'Q   ·   Volver al título', 640, 481, 20, ice, 'Georgia')
-    text((dead ? 'Reintentar' : 'Continuar') + (touch ? '' : '   ·   Intro'), 640, 534, 25, gold)
   }
 }
 function draw() {
   if (scene === 'loading') return
-  if (guia.back === 'title') title()
+  if (guia.back === 'title') marco.title()
   else {
     world()
-    if (scene === 'ajustes') {
-    } else if (trial?.lesson && scene !== 'play') guia.lessonMenu()
+    if (scene === 'ajustes' || scene === 'equipo') {
+    } else if (scene === 'charla') historia.talkScreen()
+    else if (scene === 'premio') historia.prizeScreen()
+    else if (marco.mine()) marco.pause()
+    else if (trial?.lesson && scene !== 'play') guia.lessonMenu()
     else if (scene !== 'play' && scene !== 'map') ascent ? ascentMenu() : trial ? trialMenu() : overlay()
   }
   if (scene === 'ajustes') guia.settings()
+  else if (scene === 'equipo') arsenal.screen()
   else if (scene !== 'title') guia.overlay()
 }
 function hush() {
@@ -1530,8 +1462,12 @@ function tap(k) {
   if (scene === 'loading') return
   if (k === 'm' && master) return hush()
   if (scene === 'ajustes') return guia.settingsKey(k)
+  if (scene === 'equipo') return arsenal.key(k)
+  if (scene === 'charla') return ['enter', 'e', 'w', 'j'].includes(k) ? historia.next() : k === 'escape' ? historia.next(true) : undefined
+  if (scene === 'premio') return ['enter', 'e', 'w', 'j', 'escape'].includes(k) ? historia.claim() : undefined
   if (k === 'x') return guia.opinable() ? guia.giveOpinion() : undefined
   if (k === 'o') return ['title', 'pause', 'dead', 'invitation'].includes(scene) ? guia.open() : undefined
+  if (marco.mine() && ['enter', 'e', 'j', 'a', 'd', 'w', 's', 'escape'].includes(k) && !(scene === 'title' && k === 'escape') && !(scene === 'dead' && k === 'escape')) return marco.key(k)
   if (scene === 'map') {
     if (['tab', 'escape', 'enter', 'e'].includes(k)) scene = 'play'
     return
@@ -1551,7 +1487,6 @@ function tap(k) {
     if (k === 'escape') return leave()
     if (k === 'h') return guia.begin(openAscent)
     if (k === 't') return beginTrial(0)
-    if (ok) guia.begin(start)
     return
   }
   if (scene === 'story') {
@@ -1562,7 +1497,7 @@ function tap(k) {
     return
   }
   if (scene === 'dead') {
-    if (ok) biomas.at() ? biomas.begin(biomas.at().n) : room(area, [930, 108, 170][area])
+    if (k === 'q') quitTrial()
     return
   }
   if (scene === 'pause') {
@@ -1581,21 +1516,22 @@ function tap(k) {
     if (ok) {
       ending = choice
       scene = 'end'
+      historia.save()
       joinTitans()
       chime()
     }
     return
   }
   if (scene === 'end') {
-    if (ok) {
-      scene = 'title'
-      area = cam = 0
-      keys = {}
-    }
+    if (ok)
+      historia.say(historia.farewell[ending], () => {
+        quitTrial()
+      })
     return
   }
   if (k === 'escape') {
     scene = 'pause'
+    marco.reset()
     keys = {}
     pressed = {}
     return
@@ -1628,15 +1564,7 @@ window.addEventListener('keydown', (e) => {
   const chosen = e.isTrusted && (scene === 'play' || (scene === 'map' && teclas.action(key)))
   let k = chosen ? teclas.play(key) : alias(key)
   if (k === null) return e.preventDefault()
-  if (scene === 'title') {
-    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]
-    if (step) {
-      const n = mandos.embedded ? 5 : 4
-      picked = (picked + step + n) % n
-      return e.preventDefault()
-    }
-    if (k === 'enter') k = ['enter', 'h', 't', 'o', 'escape'][picked]
-  }
+  if (e.key === ' ' && scene !== 'play') k = 'enter'
   if (k === 'f' && scene !== 'play' && !e.repeat) return mandos.fill()
   if (
     [
@@ -1693,28 +1621,27 @@ canvas.onpointerdown = (e) => {
     x = ((e.clientX - box.left) * 1280) / box.width,
     y = ((e.clientY - box.top) * 720) / box.height
   if (scene === 'ajustes') return guia.settingsPointer(x, y)
+  if (scene === 'equipo') return arsenal.pointer(x, y)
+  if (marco.mine()) return marco.pointer(x, y)
   if (guia.onButton(x, y)) return tap('o')
+  if (scene === 'play' && marco.onPause(x, y)) return tap('escape')
+  if (scene === 'play' && !trial && arsenal.onHud(x, y)) return tap('g')
   if (guia.opinable() && x > 956 && x < 1180 && y > 54 && y < 114) return tap('x')
   if (trial?.lesson && scene === 'pause') {
     const row = guia.pauseRows[floor((y - 295) / 78)]
     return row && x > 350 && x < 930 ? tap(row[2]) : undefined
   }
-  if (scene === 'title' && mandos.embedded && x < 320 && y < 80) return leave()
-  if (scene === 'title' && x >= 110 && x <= 666 && y >= 480 && y < 560) return tap('h')
   if (trial && scene === 'play' && trial.divine.count && x > 990 && y >= 92 && y < 175) return tap('g')
-  if (scene === 'title' && x >= 110 && x <= 666 && y >= 550 && y <= 671) return tap('t')
-  if (scene === 'map' || (scene === 'play' && depths && x > 465 && x < 885 && y > 46 && y < 120))
+  if (scene === 'map' || (scene === 'play' && depths && !boss && x > 845 && x < 1190 && y < 100))
     return tap('tab')
   if (ascent && scene !== 'play') return ascentPointer(x, y)
   if (trial && scene !== 'play') return trialPointer(x, y)
-  if (scene === 'pause' && y > 454 && y < 513) return tap('q')
   if (scene === 'choose') {
     if (y > 395 && y < 520) {
       choice = x < 640 ? 0 : 1
       tap('e')
     }
   } else if (scene !== 'play') tap('enter')
-  else if (x > (trial ? 1010 : 1170) && y < 99) tap('escape')
   else tap('e')
 }
 mandos.setup({
@@ -1828,7 +1755,7 @@ function frame(t) {
     delta -= 1000 / 60
   }
   touch = mandos.device === 'tactil'
-  if (touch && trial) updateTouch()
+  if (touch) trial ? updateTouch() : arsenal.touchState()
   between(delta / (1000 / 60), draw)
   music()
   requestAnimationFrame(frame)

@@ -17,6 +17,8 @@
   scene = 'title'
 
   // The room opens once, teaches the eight steps and goes on to the chosen game.
+  historia.forget()
+  marco.reset()
   learned = false
   const next = altar.next
   altar.next = 0
@@ -49,6 +51,7 @@
   tap('e')
   check(scene === 'play' && !trial && p.hp === 5, 'The story does not start')
   scene = 'title'
+  historia.forget()
   tap('enter')
   check(!trial, 'The room opens twice')
   // It can be paused, skipped and left.

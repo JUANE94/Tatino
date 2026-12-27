@@ -547,7 +547,7 @@ const vida = (() => {
     }
     fallen = fallen.filter((f) => f.t < 42)
     for (const s of shots) if (time % 3 === 0) embers(s.x, s.y, 1, s.reflected ? ice : [jade, violet, sun][area], 7)
-    if (boss?.hp > 0) guardian(boss)
+    if (boss?.hp > 0 && boss.jailer === undefined) guardian(boss)
     for (const b of bits) {
       b.t++
       b.x += b.vx

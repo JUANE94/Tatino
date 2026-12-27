@@ -154,7 +154,8 @@ def touch(page):
     page.touchscreen.tap(600, 200)
     lete = page.wait_for_selector('#ecos').content_frame()
     lete.wait_for_function("scene==='title'")
-    page.touchscreen.tap(170, 24)
+    x, y = lete.evaluate('''()=>{const q=marco.items().find(i=>i[0]==='Elegir juego'),b=canvas.getBoundingClientRect();return [b.left+q[2]*b.width/1280,b.top+q[3]*b.height/720]}''')
+    page.touchscreen.tap(x, y)
     page.wait_for_function('!ecos')
 
 

@@ -28,6 +28,8 @@ function campaign(finalChoice) {
     for (let j = 0; j < 320 && scene === 'play' && (key.includes('d') ? p.x < x : p.x > x); j++) go(key)
     report()
   }
+  historia.forget()
+  scene = 'title'
   go('e')
   go('', 85)
   go('e')
@@ -67,6 +69,16 @@ function campaign(finalChoice) {
   walk(1100, 'd')
   go('', 10)
   go('e')
+  go('', 2)
+  // The Refuge: the prisons have their own test, so here the titans are already free.
+  if (!historia.inRefuge() || scene !== 'charla') throw Error('no refuge ' + JSON.stringify([scene, bells, area, p.x, p.y, p.hp, log]))
+  go(['escape'])
+  for (const n of [0, 1, 2]) historia.freed.add(n)
+  walk(1770, 'd')
+  go('', 10)
+  go('e')
+  if (scene !== 'charla') throw Error('no council ' + scene)
+  go(['escape'])
   go('', 36)
   report()
   for (let i = 0; boss && i < 3000 && scene === 'play'; i++) {

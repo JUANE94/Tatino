@@ -55,7 +55,8 @@ const guia = (() => {
     p.keen = false
     p.answer = 90
     p.inv = max(p.inv, 24)
-    if (trial) p.energy = min(100, p.energy + 25)
+    p.energy = min(100, (p.energy || 0) + 25)
+    if (!trial) arsenal.perfect()
     freeze = 8
     halo(p.x, p.y - 45, ice, 150)
     halo(p.x, p.y - 45, gold, 95)
@@ -76,6 +77,7 @@ const guia = (() => {
   }
   // Relato: Lía gets up twice in each zone.
   function lift() {
+    if (!trial && arsenal.lift()) return true
     if (!relato || p.lifts >= 2) {
       falls++
       return false
@@ -260,7 +262,7 @@ const guia = (() => {
   function lessonMenu() {
     rect(0, 0, 1280, 720, '#030819b8')
     inset(640, 372, 720, 420, '#0b1a30f5', '#d7bd85a3', 16)
-    text('Pausa', 640, 222, 42)
+    marco.headline('Pausa', 640, 218, 52)
     rule(640, 264, 210)
     pauseRows.forEach(([name, k], i) => {
       inset(640, 334 + i * 78, 560, 60, '#10253d', i ? '#a9a9bb77' : gold, 28)
@@ -277,7 +279,7 @@ const guia = (() => {
     if (!l.done) text(line(), 640, 116, 23, ice, 'Georgia')
     lessons.forEach((_, i) => star(640 + (i - (lessons.length - 1) / 2) * 34, 174, i < l.at + (l.done ? 1 : 0) ? 13 : i === l.at ? 9 : 5, i < l.at + (l.done ? 1 : 0) ? gold : ice))
     rect(37, 47, 172, 11, ink)
-    rect(38, 49, p.energy * 1.7, 7, grad(38, 0, 208, 0, '#e56a32', gold, ivory))
+    rect(39, 49, p.energy * 1.68, 7, p.energy >= 100 ? ivory : '#d99a3c')
     text('Energía', 123, 78, 17, ivory, 'Georgia')
     inset(1160, 46, 130, 44, '#09162bc4', '#f3d9ae99', 22)
     text(touch ? 'Pausa' : teclas.name('escape') + ' · Pausa', 1160, 47, 17, ivory, 'Georgia')
@@ -403,7 +405,7 @@ const guia = (() => {
   }
   function keysScreen() {
     const n = teclas.actions.length
-    text('Teclas', 640, 92, 40, ivory, 'Templo', 2)
+    marco.headline('Teclas', 640, 90, 48)
     rule(640, 130, 230)
     for (let i = 0; i < n + 2; i++) {
       const [x, y, w, h] = box(i),
@@ -472,7 +474,7 @@ const guia = (() => {
     rect(0, 0, 1280, 720, '#030819b8')
     inset(640, 360, 860, 640, grad(0, 40, 0, 680, '#11243cfa', '#070d21fb'), '#c69759', 18)
     if (keysOpen) return keysScreen()
-    text('Ajustes', 640, 92, 40, ivory, 'Templo', 2)
+    marco.headline('Ajustes', 640, 90, 48)
     rule(640, 130, 230)
     list.forEach((r, i) => {
       const y = 158 + h * (i + 0.5),
@@ -491,21 +493,16 @@ const guia = (() => {
     text(touch ? 'Toca una opción para cambiarla' : '↑ ↓  Elegir      ← →  Cambiar      Esc  Volver', 640, 652, 17, '#c7dded', 'Georgia', 0, 400)
   }
   // The same button in every pause, always in the same corner.
-  const offered = () => ['pause', 'dead', 'invitation'].includes(scene)
-  const onButton = (x, y) => (scene === 'title' ? x > buttonX() - 105 && x < buttonX() + 105 && y < 80 : offered() && x > 100 && x < 324 && y > 54 && y < 114)
-  const buttonX = () => (mandos.embedded ? 428 : 172)
-  function button(selected) {
-    if (scene === 'title') {
-      inset(buttonX(), 44, 210, 48, '#071429e0', selected ? gold : ice, 24)
-      return text((touch ? '' : 'O   ·   ') + 'Ajustes', buttonX(), 44, 20, ivory, 'Georgia')
-    }
+  const offered = () => trial && ['pause', 'dead', 'invitation'].includes(scene)
+  const onButton = (x, y) => (offered() && x > 100 && x < 324 && y > 54 && y < 114)
+  function button() {
     if (!offered()) return
     inset(212, 84, 204, 46, '#071429f0', ice, 23)
     text((touch ? '' : mandos.device === 'mando' ? 'LB   ·   ' : 'O   ·   ') + 'Ajustes', 212, 85, 20, ivory, 'Georgia')
     if (scene === 'dead' && !relato) text('Prueba el modo Relato', 212, 122, 17, gold, 'Georgia')
   }
   function overlay() {
-    if (opinable()) {
+    if (opinable() && !marco.mine()) {
       inset(1068, 84, 204, 46, '#071429f0', gold, 23)
       text((touch || mandos.device === 'mando' ? '' : 'X   ·   ') + 'Enviar opinión', 1068, 85, touch ? 20 : 18, ivory, 'Georgia')
     }
@@ -518,7 +515,7 @@ const guia = (() => {
     button()
   }
   return {
-    begin, school, step, clear, world, overlay, button, onButton, buttonX, dashed, perfect, answer, lift,
+    begin, school, say, step, clear, world, overlay, button, onButton, dashed, perfect, answer, lift,
     opinable, giveOpinion, sentinel, lessonKey, lessonMenu, lessonHud, open, settings, settingsKey, settingsPointer,
     pauseRows,
     get back() {
