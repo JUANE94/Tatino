@@ -939,6 +939,18 @@ function backcloth(w, menu) {
     c.imageSmoothingQuality = 'high'
     c.scale(page.width / w, page.height / 720)
     c.drawImage(picture, 0, 0, w, 720)
+    if (!menu) {
+      // Distance: the painting softens, darkens and sinks in mist, so the figures stand out.
+      const far = document.createElement('canvas')
+      far.width = Math.ceil(page.width / 2.4)
+      far.height = Math.ceil(page.height / 2.4)
+      far.getContext('2d').drawImage(page, 0, 0, far.width, far.height)
+      c.globalAlpha = 0.72
+      c.drawImage(far, 0, 0, w, 720)
+      c.globalAlpha = 1
+      rect(0, 0, w, 720, '#0a122c2e')
+      rect(0, 250, w, 370, grad(0, 250, 0, 620, zone().hue + '00', zone().hue + '3c'))
+    }
     rect(0, 0, w, 720, grad(0, 0, 0, 720, '#03081d68', '#0b183016', '#14204919', '#071428a5'))
     if (duel) rect(0, 0, w, 720, '#070d2431')
     if (wild) furia.veil(1, w)
@@ -991,7 +1003,32 @@ function foreground() {
   const at = (((3100 - cam * 1.2) % 1450) + 1450) % 1450
   for (const d of [-1450, 0]) c.drawImage(hedge(), at + d - 80, 560, 1450, 160)
   for (let i = 1; i < 38; i += 5) plant(((i * 179 + at) % 1450) - 80, 737, 51 + seed(i) * 26, tint, i)
+  for (const d of [-1, 1]) {
+    push(d < 0 ? 0 : 1280, 0, -d, 1)
+    c.drawImage(branches(), 0, 0, 330, 190)
+    pop()
+  }
   if (!still()) vida.vignette()
+}
+// Dark leaves close to the eye, in the corners. Painted small, so they come out of focus.
+let corner = null
+function branches() {
+  if (corner) return corner
+  const screen = c
+  corner = document.createElement('canvas')
+  corner.width = 165
+  corner.height = 95
+  c = corner.getContext('2d')
+  c.scale(0.5, 0.5)
+  const dark = '#040712'
+  art('M-20 -20H300Q236 -2 190 12Q168 4 150 22Q120 40 96 36Q84 66 56 70Q44 104 18 112L-20 170Z', dark, dark, 1)
+  for (let i = 0; i < 9; i++) {
+    push(250 - i * 30, 2 + i * i * 1.5, 1, 1, 0.5 + i * 0.12)
+    art(`M0 0Q18 20 4 ${40 + (i % 3) * 14}Q-16 22 0 0Z`, dark, dark, 1)
+    pop()
+  }
+  c = screen
+  return corner
 }
 function halo(x, y, r, col, n) {
   push(x, y, r / 100, r / 100, time * 0.003)
@@ -1130,99 +1167,11 @@ function lia(x, y, d, s, q) {
   pop()
   pop()
 }
-function monster(e) {
-  const cue = e.wind > 0,
-    col = cue ? rose : '#efbd76'
-  const big = e.elite ? 1.18 : 1
-  push(e.x, e.y, e.dir * big, big)
-  if (e.fly) {
-    push(0, -37)
-    for (const d of [-1, 1]) {
-      push(0, 0, d, 0.84 + 0.45 * sin(clock * 0.182 + e.phase))
-      art('M0 10Q30 -60 65 -52Q67 -34 55 -29L58 -24Q55 -13 38 -9Q51 19 26 25L3 15Z', '#3d274e', ink, 4)
-      art('M6 4Q29 -38 60 -49Q37 -27 43 -24L36 -25L36 -18Q24 -22 6 4', col)
-      oval(26, 7, 9, 10, ink, col)
-      star(26, 7, 6, col)
-      pop()
-    }
-    art('M-16 -23Q0 -13 16 -23L12 12L0 29L-12 12Z', ink, ink, 3)
-    star(0, 0, 15, col)
-    pop()
-  } else {
-    for (const j of [-3, -1, 1, 3]) {
-      push(j * 7, -21, 1, 1, sin(clock * 0.11 + j) * 0.31)
-      art('M-7 0L-4 18L4 21L6 0Z', '#1b1630', ink, 3)
-      pop()
-    }
-    push(0, -32 + sin(clock * 0.1) * 2, cue ? 1.12 : 1, cue ? 0.8 : 1)
-    art('M-42 9Q-41 -50 -3 -46Q19 -44 30 -9L45 -3L32 10Q-4 32 -42 9Z', '#24203a', ink, 4)
-    art('M-44 3Q-47 -42 -3 -50L-9 -40Q19 -44 25 -15L8 -21L-6 -4L-13 -17L-34 7Z', '#705471', ink, 3)
-    art('M-36 -17Q-28 -40 -5 -45M-14 -34Q0 -34 9 -26', null, '#ecc997', 3)
-    art('M21 -18Q42 -19 47 -35Q51 -10 32 -4L41 6L23 10Z', ivory, ink, 3)
-    oval(12, 1, 7, 5, col)
-    star(13, 1, 8)
-    pop()
-  }
-  if (cue) {
-    glow(0, -40, 70, rose, 0.62)
-    star(0, -86, 16 + sin(clock * 0.25) * 5, rose)
-  }
-  pop()
-}
 // Marks on the ground, drawn outside the figure so that none of them is cut off.
 function judgement(b) {
   if (b.stage === 'aim') furia.lane(b.x, clamp(b.x + b.dir * 992, 0, 1280), 486, 590, b.t, 62)
   if (b.stage !== 'stars' && b.stage !== 'fall') return
   for (const x of b.marks) b.stage === 'stars' ? furia.column(x, 36, b.t, 62) : furia.sunbeam(x)
-}
-function warden(b) {
-  const aim = b.stage === 'aim',
-    rush = b.stage === 'rush',
-    strike = b.stage === 'fall'
-  push(b.x, b.y, b.dir, 1)
-  oval(0, 0, 73, 10, '#000418ac')
-  push(0, -114 + sin(time * 0.053) * 6, 1, 1, rush ? 0.54 : aim ? 0.23 : 0)
-  const hue = aim || b.stage === 'stars' ? rose : gold
-  glow(0, -36, 155, hue, 0.45)
-  halo(-10, -50, 89, hue, 36)
-  for (const i of [-1, 1]) {
-    push(0, 0, i, 1)
-    art(
-      'M-7 -7Q-8 -56 49 -49Q61 -89 110 -114Q90 -43 70 -40L86 -42Q73 -17 48 -12L55 -4Q26 10 -7 -7Z',
-      '#273049',
-      ink,
-      5,
-    )
-    art('M36 -28L95 -92L56 -31L74 -36L38 -15', null, '#bd8a55', 3)
-    pop()
-  }
-  art(
-    'M-39 -45Q-38 28 -89 85L-52 72L-69 99L-24 82L-17 105L8 85L29 98L38 75L68 93Q45 57 42 -36Z',
-    '#0a1525',
-    ink,
-    5,
-  )
-  art('M-29 -31L-8 9L-34 83L9 51L19 67L32 46L24 -28Z', '#263e50')
-  art('M-34 -40L6 9L38 -36L37 -11L9 32L-46 -14Z', '#8a4d39', gold, 3)
-  art('M-28 -61L35 -61L25 -16L8 -3L-10 -12Z', '#c4925b', ink, 4)
-  art(
-    'M-34 -42Q-62 -115 -11 -105Q15 -137 42 -129Q26 -119 23 -105Q56 -99 45 -68L23 -79L6 -46L-9 -66L-20 -36Z',
-    grad(-30, -112, 19, -64, ivory, '#a46736', gold),
-    ink,
-    4,
-  )
-  art('M-2 -67L42 -78L31 -45L22 -52L16 -27L4 -38Z', ink)
-  star(20, -59, 13, hue)
-  glow(20, -59, 37, hue, 0.79)
-  push(54, 0, 1, 1, trial ? lance : aim ? -0.28 : rush ? 1.17 : 0.28)
-  line(0, 73, 0, -122, ink, 11)
-  line(0, 73, 0, -122, gold, 4)
-  art('M0 -88Q-32 -118 0 -173Q32 -119 0 -88Z', '#ad6c39', ink, 4)
-  star(0, -127, 32)
-  oval(0, 0, 15, 16, '#40334b', ink, 4)
-  pop()
-  pop()
-  pop()
 }
 // Screen typography, ornaments and prompts
 // Key names change to the matching button while a gamepad is in use.
@@ -1327,7 +1276,7 @@ function world() {
   for (const e of foes)
     if (abs(e.y - viewY - 360) < 550 && abs(e.x - cam - 640) < 760) {
       criaturas.behind(e)
-      vida.body(e.x - 90, e.y - 122, 180, 132, () => biomas.creature(e) || monster(e), e.hit / 14, 0.4)
+      vida.body(e.x - 90, e.y - 122, 180, 132, () => biomas.creature(e) || monster(e), e.hit / 14, biomas.at() && !trial ? 0.4 : 0)
       criaturas.front(e)
     }
   if (trial) trialActors()
@@ -1337,7 +1286,7 @@ function world() {
     historia.warnings(boss)
     vida.body(boss.x - 300, boss.y - 370, 600, 390, () => historia.jailer(boss), boss.hit / 32)
   } else if (!trial && boss) judgement(boss)
-  if (!trial && boss && !jailed) vida.body(boss.x - 190, boss.y - 330, 380, 340, () => warden(boss), boss.hit / 32)
+  if (!trial && boss && !jailed) vida.body(boss.x - 330, boss.y - 430, 660, 450, () => warden(boss), boss.hit / 32)
   for (const a of shades) {
     push()
     c.globalAlpha = a.t * 0.031

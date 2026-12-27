@@ -2,7 +2,7 @@
 
 **Tres dioses. Una sola vida.** Elige a Atlas, Cronos o Prometeo y enfréntate a Ares, Poseidón y Zeus. Cada intento cambia el recorrido. ¿Aceptarías una maldición para golpear más fuerte?
 
-**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V30 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v30.zip)** · Incluye Ecos del Olympo
+**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V31 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v31.zip)** · Incluye Ecos del Olympo
 
 Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en la portada. Puedes jugar sin conexión.
 
@@ -15,6 +15,13 @@ El portal y las victorias no te curan automáticamente. Las franjas rojas antici
 Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni conexión. Conserva los archivos `.js` y las carpetas `arte`, `musica` y `lete` junto a `index.html`, o ejecuta `python3 build.py` para reunir los dos juegos en un único `Titanomaquia.html`.
 
 La web del juego está en `docs/`. Tras cambiar el juego o el tráiler, ejecuta `python3 web.py` para actualizar la copia que sirve GitHub Pages.
+
+## V31 · Criaturas y guardianes nuevos
+
+- **Ceto, Morfeo y Helios:** redibujados con el estilo de los héroes: metal dorado, sombra viva y ojos de luz. Ceto abre las fauces, Morfeo bate cuatro alas y Helios despliega las plumas al atacar.
+- **Polilla y escarabajo:** las criaturas de Ecos del Olympo llevan yelmo y caparazón de escudo, y mueven alas y patas.
+- **Fondos con distancia:** la pintura se suaviza y se hunde en la niebla, con ramas oscuras en primer plano, para que destaque el combate.
+- **Los dioses de El asalto al Olimpo:** Ares, Poseidón y Zeus, sin grano y con colores más limpios.
 
 ## V30 · Sombras vivas y El Jardín de Piedra
 

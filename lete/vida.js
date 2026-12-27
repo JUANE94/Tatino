@@ -658,7 +658,7 @@ const vida = (() => {
       const { x, y } = f.e
       f.e.x = 0
       f.e.y = 28
-      body(-90, -70, 180, 140, () => monster(f.e), 0.7 * (1 - f.t / 14), 0.4)
+      body(-90, -70, 180, 140, () => monster(f.e), 0.7 * (1 - f.t / 14))
       Object.assign(f.e, { x, y })
       pop()
     }

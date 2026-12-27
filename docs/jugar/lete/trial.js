@@ -826,7 +826,7 @@ function trialActors() {
   if (!area) {
     const open =
       a === 'beam' || a === 'charge' ? 1 : a === 'breath' || a === 'bite' ? 0.7 : 0.17 + 0.19 * sin(3 * t)
-    vida.body(b.x - 330, b.y - 300, 760, 640, () => ceto(b.x, b.y, 0.92, open, 1, -0.068 + 0.04 * sin(t * 3)), b.hit / 36)
+    vida.body(b.x - 400, b.y - 380, 830, 740, () => ceto(b.x, b.y, 0.92, open, 1, -0.068 + 0.04 * sin(t * 3)), b.hit / 36)
     if (a === 'breath' || a === 'bite') {
       furia.lane(b.x - 120, 0, 490, 590, b.t, 58)
       star(b.x - 210, 485, 28, rose)
@@ -835,7 +835,7 @@ function trialActors() {
       for (const x of b.marks) a === 'stars' ? furia.column(x, 42, b.t, 58) : furia.geyser(x)
     if (a === 'beam') beam(b.x - 144, 535, -0.018, 65, jade)
   } else if (area === 1) {
-    vida.body(b.x - 330, b.y - 270, 660, 540, () => dream(b.x, b.y, 0.64, 0.88 + 0.1 * sin(t * 4), 0.09 * cos(t * 3)), b.hit / 36)
+    vida.body(b.x - 330, b.y - 290, 660, 560, () => dream(b.x, b.y, 0.64, 0.88 + 0.1 * sin(t * 4), 0.09 * cos(t * 3)), b.hit / 36)
     if (a === 'stars' || a === 'fall') {
       for (const x of b.marks) {
         if (a === 'stars') {
@@ -856,22 +856,9 @@ function trialActors() {
     }
   } else {
     judgement(b)
-    vida.body(b.x - 330, b.y - 370, 660, 390, () => {
-    push(b.x, b.y, b.dir, 1)
+    vida.body(b.x - 330, b.y - 430, 660, 450, () => {
     // Rotate the staff in anticipation of a rush without moving the collision plane.
     lance = a === 'aim' ? -0.33 : a === 'rush' ? 1.26 : 0.26
-    glow(0, -138, 202, gold, 0.33)
-    for (const d of [-1, 1]) {
-      push(0, -128, d * (rage ? 0.87 : 0.65), 0.74)
-      for (let j = 0; j < 8; j++) {
-        push(0, 0, 1 - j * 0.038, 1, -0.65 + 0.22 * j + 0.063 * sin(t * 4 + j * 0.72))
-        art('M24 -12Q147 -69 266 -112Q232 9 44 31Z', grad(200, -91, 162, 20, ivory, gold, '#a94724'), ink, 3)
-        art('M57 5L246 -94Q187 -12 57 5', ivory)
-        pop()
-      }
-      pop()
-    }
-    pop()
     warden(b)
     }, b.hit / 36)
   }

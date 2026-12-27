@@ -336,7 +336,7 @@ function ascentMenu() {
   }
   pop()
   const bob = sin(2 * t) * 9
-  if (area === 0) ceto(231, 330 + bob, 0.7, 0.24 + 0.12 * sin(2 * t), 1, -0.15)
+  if (area === 0) ceto(262, 330 + bob, 0.62, 0.24 + 0.12 * sin(2 * t), 1, -0.15)
   if (area === 1) dream(196, 355 + bob, 0.68, 0.85 + 0.14 * sin(t), 0.1 * sin(t))
   if (area === 2) {
     push(204, 552 + bob, 1.52)
