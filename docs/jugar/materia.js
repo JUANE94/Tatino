@@ -102,6 +102,7 @@ const materia = (() => {
         c.fillRect(min(x, x + s * 14), -4, 14, 50)
       }
     c.globalCompositeOperation = 'source-over'
+    tracery(w, ground, r)
     // Moss, grass and ivy
     const dark = r.deep,
       green = grey(r.leaf, 1.12)
@@ -126,6 +127,29 @@ const materia = (() => {
       })
       if (i % 3 === 0) glow(x, 24, 26, r.hue, 0.16)
     }
+  }
+  // Cut the arcade into the cached slabs, below the walkable edge.
+  function tracery(w, ground, r) {
+    const { art, at, line, fade, glow, star } = arena.kit
+    const n = Math.max(1, Math.round(w / 49)), span = w / n
+    const metal = fade(0, 0, 0, 46, r.light, r.stone[0], r.stone[1], r.light)
+    line(1, 1, w - 1, 1, r.light + 'd0', 2)
+    line(0, 11, w, 11, r.deep, 3)
+    for (let i = 0; i < n; i++) {
+      at((i + 0.5) * span, 12, span / 50, 1, 0, () => {
+        art('M-25 0H25V27H21Q21 15 0 5Q-21 15 -21 27H-25Z', r.stone[2], r.deep, 2)
+        art('M-23 27Q-23 13 0 3Q23 13 23 27M-25 1H25', null, metal, 1.8)
+        art('M-12 29Q-13 18 0 11Q13 18 12 29Z', r.deep, r.stone[0], 1)
+        art('M0 15L4 22L0 28L-4 22Z', r.hue + '99')
+      })
+    }
+    if (ground || w < 90) return
+    at(w / 2, 32, 1, 1, 0, () => {
+      art('M0 -20Q10 -2 43 -10Q35 1 17 0L26 6L10 6L0 28L-10 6L-26 6L-17 0Q-35 1 -43 -10Q-10 -2 0 -20Z', r.deep, metal, 2)
+      art('M0 -13L8 0L0 17L-8 0Z', r.hue, r.stone[0], 2)
+      glow(0, 0, 33, r.hue, 0.5)
+      star(0, 0, 12)
+    })
   }
   // Columns are measured in game units (480 wide).
   function column(x, top, w, r, broken) {

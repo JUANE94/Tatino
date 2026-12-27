@@ -113,9 +113,26 @@ const luz = (() => {
       }
     }))
   }
+  // A low-resolution fan of light, reused by every scene in the same realm.
+  function shafts(r) {
+    return (r.shafts ||= arena.kit.sheet(320, 220, 0.5, () => {
+      const { fade, seed } = arena.kit
+      for (let i = 0; i < 16; i++) {
+        const x = 120 + seed(i + 11) * 160, w = 3 + seed(i * 5) * 19
+        const base = (x - 120) * 1.65
+        c.fillStyle = fade(0, 0, 0, 220, r.light + '00', r.light + '24', r.light + '00')
+        c.fill(new Path2D(`M${x} 0h${w}L${base + w * 2} 220H${base}Z`))
+      }
+    }))
+  }
   function fog(r, scroll = 0) {
     const page = mist(r),
       old = c.globalAlpha
+    if (rich) {
+      const drift = 11 * sin(tick * 0.009) - 30 * sin(scroll * 0.006)
+      c.globalAlpha = old * (0.54 + 0.19 * cos(tick * 0.015))
+      c.drawImage(shafts(r), 64 + drift, -14, 320, 220)
+    }
     for (const [y, h, speed, a, k] of [[146, 88, -0.18, 0.75, 0.4]]) {
       const x = -((((tick * speed + scroll * k) % 480) + 480) % 480)
       c.globalAlpha = old * a

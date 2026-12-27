@@ -2307,6 +2307,7 @@
       if (chamber) reino.chamberSky()
       else if (route) reino.journey()
       else arena.sky()
+      arena.canopy(route ? arena.zone(route.camera + 240) : arena.realm())
       furia.sky()
       if (level === 1 && !(route && (route.side || hero.x > 810))) {
         for (let j = 0; j < 90; j++) {

@@ -10,9 +10,9 @@ const arena = (() => {
     U = 0.375 // The scenery is drawn on a 1280 px wide sheet; the game uses 480 units.
   const seed = (n) => sin(n * 935.38) * 0.5 + 0.5
   const realms = [
-    { file: 'ares', light: '#ffb27a', mist: '#8f2f28', hue: '#ff9a55', stone: ['#b8655a', '#54263a', '#1d0d1c'], leaf: '#7d3440', deep: '#160510', veil: '#20040d' },
-    { file: 'poseidon', light: '#b6f6ff', mist: '#2f86b4', hue: '#7de9ee', stone: ['#70929f', '#283c54', '#10182a'], leaf: '#44748b', deep: '#030914', veil: '#03081d' },
-    { file: 'zeus', light: '#ffe6a0', mist: '#6b4a80', hue: '#ffe08a', stone: ['#c8b0b9', '#4d4068', '#1a1530'], leaf: '#8a6f79', deep: '#0b0719', veil: '#0d0722' },
+    { file: 'atrio', light: '#ffb27a', mist: '#8f2f28', hue: '#ff9a55', stone: ['#b8655a', '#54263a', '#1d0d1c'], leaf: '#7d3440', deep: '#160510', veil: '#20040d' },
+    { file: 'abismo', light: '#b6f6ff', mist: '#2f86b4', hue: '#7de9ee', stone: ['#70929f', '#283c54', '#10182a'], leaf: '#44748b', deep: '#030914', veil: '#03081d' },
+    { file: 'eclipse', light: '#ffe6a0', mist: '#6b4a80', hue: '#ffe08a', stone: ['#c8b0b9', '#4d4068', '#1a1530'], leaf: '#8a6f79', deep: '#0b0719', veil: '#0d0722' },
     // The three stretches of each journey. The side rooms borrow the caves and the forge.
     { file: 'tartaro', light: '#ffa08a', mist: '#84323c', hue: '#ff9168', stone: ['#ad655f', '#4c2338', '#190b1a'], leaf: '#7d3440', deep: '#14040f', veil: '#1c0410', kind: 'ruin' },
     { file: 'catacumbas', light: '#9dffe9', mist: '#1d6a70', hue: '#6df0d4', stone: ['#7d9a9b', '#2c4150', '#101a26'], leaf: '#2f7d76', deep: '#030c14', veil: '#04121b', kind: 'cave' },
@@ -179,7 +179,7 @@ const arena = (() => {
     dot = canvas.width / 480
     slabs = new Map()
     sprigs = new Map()
-    for (const r of realms) r.backdrop = r.wild = r.middle = r.frame = null
+    for (const r of realms) r.backdrop = r.wild = r.middle = r.frame = r.bough = null
   }
   function sheet(width, height, scale, fn) {
     const page = document.createElement('canvas'),
@@ -285,7 +285,14 @@ const arena = (() => {
     }
     r.backdrop ||= sheet(570, 321, dot, () => {
       c.imageSmoothingQuality = 'high'
-      c.drawImage(r.image, 0, 0, 570, 321)
+      // Leave space for the level medallion above the eclipse.
+      const top = r === realms[2] ? 29 : 0
+      if (top) c.drawImage(r.image, 0, 0, r.image.naturalWidth, 1, 0, 0, 570, top)
+      c.drawImage(r.image, 0, top, 570, 321 - top)
+      if (r === realms[1] || r === realms[2]) {
+        c.fillStyle = fade(0, 0, 0, 280, ink + 'b0', r.veil + '30', r.veil + '80')
+        c.fillRect(0, 0, 570, 321)
+      }
       c.fillStyle = fade(0, 6, 0, 276, r.veil + '40', r.veil + '00', r.veil + '18', r.veil + '9c')
       c.fillRect(0, 0, 570, 321)
       // The corners darken with the picture, so no full-screen layer is needed on top.
@@ -343,6 +350,29 @@ const arena = (() => {
     luz.fog(r, hero ? hero.x * 0.3 : 0)
     motes(r)
   }
+  // Silhouettes at the very front. Keep the centre clear for combat.
+  function bough(r) {
+    return (r.bough ||= sheet(98, 94, dot, () => {
+      const edge = r.stone[0] + '88'
+      art('M0 94V0H98Q78 3 65 13Q69 9 68 6Q43 10 34 31L36 21Q19 27 17 42L24 37Q8 54 11 67L6 61Z', r.deep)
+      art('M0 73Q12 21 51 18Q71 16 81 0M5 46Q39 50 42 21Q46 6 55 0', null, r.deep, 2)
+      art('M7 56Q24 19 52 19Q71 17 82 0', null, edge, 0.6)
+      for (const [x, y, a] of [[12,46,2],[16,39,0.2],[26,45,2.4],[36,38,1.3],[43,26,2.5],[53,18,1.2],[66,15,2],[74,9,1.5]]) {
+        at(x, y, 1, 1, a, () => {
+          art('M0 0Q5 -8 17 -5Q12 -4 9 0Q6 4 0 0M0 0L6 7L5 2Z', r.deep)
+          art('M1 0Q7 -4 13 -4', null, edge, 0.5)
+        })
+      }
+      line(21, 46, 21, 65, r.deep, 1)
+      for (const y of [51, 56, 61]) disc(21, y, 1.3, 1.3, r.deep)
+      at(21, 71, 1, 1, 0, () => {
+        art('M0 -10L6 0L3 6L0 14L-3 6L-6 0Z', r.deep, ink, 1)
+        art('M0 -6L3 0L0 7L-3 0Z', r.hue, edge, 0.8)
+        glow(0, 0, 19, r.hue, 0.6)
+        star(0, 0, 5)
+      })
+    }))
+  }
   function foreground(r = realm()) {
     const { deep, leaf } = r
     r.frame ||= sheet(480, 82, dot, () => {
@@ -357,6 +387,17 @@ const arena = (() => {
       }
     })
     c.drawImage(r.frame, 0, 188, 480, 82)
+  }
+  function canopy(r) {
+    if (rich) {
+      const shift = route ? 5 * sin(route.camera / 98) : 0
+      for (const d of [1, -1]) {
+        at((d === 1 ? 0 : 480) - 6 * d + shift, 0, d, 1, 0, () => {
+          c.drawImage(bough(r), 0, 0, 98, 94)
+          glow(21, 71, 24, r.hue, 0.18 + 0.12 * sin(tick * 0.047 + d))
+        })
+      }
+    }
   }
 
   // The six fighters stand on (0, 0), face right and measure about 110 px before scaling.
@@ -1028,5 +1069,5 @@ const arena = (() => {
     c.restore()
   }
   const kit = { U, ink, ivory, gold, FACE, seed, art, ink2, at, disc, line, fade, glow, star, halo, foliage, bloom, sheet, pose, legs, cape, bob, eye, fist }
-  return { picture, measure, prepare, snap, kit, realms, realm, stages, zone, within, loaded, cover, backdrop, motes, sky, platform, foreground, fighter, strike, shot, lunge, flames, bolt, tide, clock, phoenix, magic, thread, crescent }
+  return { picture, measure, prepare, snap, kit, realms, realm, stages, zone, within, loaded, cover, backdrop, motes, sky, platform, foreground, canopy, fighter, strike, shot, lunge, flames, bolt, tide, clock, phoenix, magic, thread, crescent }
 })()
