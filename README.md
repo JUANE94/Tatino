@@ -2,7 +2,7 @@
 
 **Tres dioses. Una sola vida.** Elige a Atlas, Cronos o Prometeo y enfréntate a Ares, Poseidón y Zeus. Cada intento cambia el recorrido. ¿Aceptarías una maldición para golpear más fuerte?
 
-**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V28 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v28.zip)** · Incluye Ecos del Olympo
+**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V29 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v29.zip)** · Incluye Ecos del Olympo
 
 Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en la portada. Puedes jugar sin conexión.
 
@@ -15,6 +15,13 @@ El portal y las victorias no te curan automáticamente. Las franjas rojas antici
 Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni conexión. Conserva los archivos `.js` y las carpetas `arte`, `musica` y `lete` junto a `index.html`, o ejecuta `python3 build.py` para reunir los dos juegos en un único `Titanomaquia.html`.
 
 La web del juego está en `docs/`. Tras cambiar el juego o el tráiler, ejecuta `python3 web.py` para actualizar la copia que sirve GitHub Pages.
+
+## V29 · Cuatro armas, seis encargos
+
+- **Movimientos propios:** en Ecos del Olympo, cada arma tiene sus tres golpes. El Filo termina en estocada, el Mazo gira y hace temblar el suelo, la Guadaña atrae a las criaturas y barre alrededor, y la Antorcha suelta una llamarada.
+- **Encargos:** al liberar a un titán, te pide dos retos cortos en su antigua prisión. Hay estrellas que recoger, una carrera, una llama que cuidar, oleadas, una tormenta y los tres carceleros seguidos.
+- **Recompensas:** tres amuletos y las cuatro armas despiertas.
+- **Corrección:** romper el escudo de una criatura en la historia ya no detiene el juego.
 
 ## V28 · Los tres titanes
 

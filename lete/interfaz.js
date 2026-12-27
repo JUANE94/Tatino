@@ -170,7 +170,7 @@ const marco = (() => {
     shown = '',
     sure = false
   const onTitle = () => scene === 'title' || (scene === 'ajustes' && guia.back === 'title')
-  const again = () => (biomas.at() ? biomas.begin(biomas.at().n) : room(area, [930, 108, 170][area]))
+  const again = () => (encargos.active() ? encargos.retry() : biomas.at() ? biomas.begin(biomas.at().n) : room(area, [930, 108, 170][area]))
   const settings = () => guia.open()
   function items() {
     if (onTitle()) {
@@ -198,6 +198,7 @@ const marco = (() => {
     const low = [
       ['Ajustes', settings],
       ['Enviar opinión', () => guia.giveOpinion()],
+      ...(encargos.active() ? [['Dejar el encargo', () => historia.enterRefuge(historia.gates[encargos.now.quest.titan] + 90)]] : []),
       ...(mandos.canFill ? [['Pantalla completa', () => mandos.fill()]] : []),
     ]
     const top =
@@ -205,7 +206,7 @@ const marco = (() => {
         ? [['Reintentar', again], ['Habilidades', () => arsenal.open()], ['Volver al título', quitTrial]]
         : [['Continuar', () => (scene = 'play')], ['Armas y habilidades', () => arsenal.open()], ['Volver al título', quitTrial]]
     const spread = (list, y, w, h) => list.map(([name, fn], i) => [name, fn, 640 + (i - (list.length - 1) / 2) * (w + 24), y, w, h])
-    return [...spread(top, 560, 350, 62), ...spread(low, 636, 300, 54)]
+    return [...spread(top, 560, 350, 62), ...spread(low, 636, low.length > 3 ? 280 : 300, 54)]
   }
   const mine = () => scene === 'title' || (!trial && (scene === 'pause' || scene === 'dead'))
   function fresh() {
@@ -280,7 +281,7 @@ const marco = (() => {
   }
   function stats(list, y) {
     list.forEach(([value, name], i) => {
-      const x = 640 + (i - (list.length - 1) / 2) * 176
+      const x = 640 + (i - (list.length - 1) / 2) * (list.length > 6 ? 164 : 176)
       say(value, x, y, 36, ivory)
       say(name, x, y + 34, 21, gold, { face: 'Georgia' })
     })

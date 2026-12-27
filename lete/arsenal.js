@@ -22,7 +22,7 @@ const arsenal = (() => {
     ['p1', 7, 1830, -236], ['p2', 7, 940, 1160], ['p3', 7, 1320, 0], ['c1', 8, 1870, -236], ['c2', 8, 1010, 1160], ['c3', 8, 1350, 0],
     ['r1', 9, 325, 235], ['r2', 9, 1180, 1290], ['r3', 9, 1430, -310],
   ]
-  const blank = () => ({ ecos: 0, spent: 0, got: new Set(), arms: new Set([0]), arm: 0, energy: 0, open: new Set() })
+  const blank = () => ({ ecos: 0, spent: 0, got: new Set(), arms: new Set([0]), arm: 0, energy: 0, open: new Set(), woke: new Set() })
   let has = blank(),
     motes = [],
     flames = [],
@@ -35,6 +35,7 @@ const arsenal = (() => {
     msg = '',
     gain = 0
   const arm = () => weapons[has.arm]
+  const awake = (n) => !trial && has.woke.has(n)
   const knows = (id) => !trial && has.got.has(id)
   const cofres = new Image()
   cofres.src = '../arte/cofres.webp'
@@ -53,7 +54,7 @@ const arsenal = (() => {
     waves = []
     stop = 0
     if (trial) return
-    p.energy = has.energy
+    p.energy = has.energy = max(has.energy, encargos.has('p1') ? 50 : 0)
     if (knows('marmol')) p.guard = max(1, p.guard)
     dress()
   }
@@ -93,14 +94,13 @@ const arsenal = (() => {
     has.energy = p.energy
     if (e.hp <= 0) return
     if (has.arm === 1 && e !== boss) {
-      e.x += p.dir * 26
       e.wind = 0
       e.cool = max(e.cool || 0, 40)
     }
     if (has.arm === 2) e.slow = 110
     if (has.arm === 3) e.burn = max(e.burn || 0, third ? 121 : 81)
   }
-  const cut = (chain) => arm().cut[chain - 1] + (chain === 3 && knows('mano') ? (has.arm === 1 ? 2 : 1) : 0)
+  const cut = (chain) => arm().cut[chain - 1] + (chain === 3 && knows('mano') ? (has.arm === 1 ? 2 : 1) : 0) + (chain === 3 && awake(has.arm) ? 1 : 0)
   function change() {
     const list = [...has.arms].sort()
     if (list.length < 2) return
@@ -114,9 +114,9 @@ const arsenal = (() => {
   function power() {
     if (!has.arm && !knows('alba')) return has.arms.size > 1 ? guia.say('Aprende Luz del alba para usar este poder', 90) : undefined
     if ((p.energy || 0) < 100) return guia.say('Golpea para llenar la energía', 60)
-    p.energy = has.energy = 0
-    p.slash = 17
-    p.wait = 24
+    p.energy = has.energy = awake(has.arm) ? 35 : 0
+    golpes.raise()
+    p.wait = 26
     p.hit = new Set(enemies())
     p.inv = max(p.inv, 30)
     shake = 8
@@ -147,6 +147,7 @@ const arsenal = (() => {
     vida.rubble(p.x, p.y, 8)
     note(120, 0.5, 0.32, 'triangle', 0, 38)
   }
+  const tremble = (x) => quakes.push({ x, y: p.y, t: 0, r: 130, n: 1, hit: new Set(p.hit) })
   function perfect() {
     if (knows('instante')) stop = max(stop, 95)
   }
@@ -268,7 +269,8 @@ const arsenal = (() => {
     pop()
   }
   // The weapon in Lía's hand: grip at (0, 0), point to the right
-  function blade(n = has.arm) {
+  function blade(n = has.arm, lit = awake(n)) {
+    if (lit) glow([44, 70, 88, 72][n], -6, [44, 50, 50, 56][n], weapons[n].hue, 0.6 + 0.2 * sin(time * 0.07))
     if (n === 1) {
       art('M-10 -4L58 -7L59 3L-9 5Z', '#7a4a2c', ink, 3)
       art('M8 -5L9 4M20 -6L21 4M32 -6L33 3', null, gold, 2.4)
@@ -452,6 +454,7 @@ const arsenal = (() => {
             push(x - 40, y - 18, 0.95, 0.95, -0.2)
             blade(i)
             pop()
+            if (awake(i)) for (const d of [-1, 1]) star(x + d * (W / 2 - 22), y + 36, 9, gold)
             marco.say(w.name, x, y + 36, 20, has.arm === i ? w.hue : ivory, { room: W - 24 })
             if (has.arm === i) star(x + W / 2 - 20, y - H / 2 + 20, 14, w.hue)
           } else {
@@ -484,7 +487,7 @@ const arsenal = (() => {
     has.arm = n
     dress()
   }
-  const pack = () => ({ ecos: has.ecos + motes.reduce((a, m) => a + m.n, 0), spent: has.spent, got: [...has.got], arms: [...has.arms], arm: has.arm, energy: has.energy, open: [...has.open] })
+  const pack = () => ({ ecos: has.ecos + motes.reduce((a, m) => a + m.n, 0), spent: has.spent, got: [...has.got], arms: [...has.arms], arm: has.arm, energy: has.energy, open: [...has.open], woke: [...has.woke] })
   function unpack(o) {
     has = blank()
     const known = skills.flat().map(([id]) => id)
@@ -495,9 +498,10 @@ const arsenal = (() => {
     if (has.arms.has(o.arm)) has.arm = o.arm
     has.energy = clamp(Number(o.energy) || 0, 0, 100)
     for (const id of o.open) has.open.add(id)
+    for (const n of o.woke || []) if (weapons[n]) has.woke.add(n)
   }
   return {
-    weapons, skills, chests, reset, enter, arm, knows, scatter, gather, fallen, struck, cut, holds, slam, perfect, lift, step, interact, openChest,
+    weapons, skills, chests, awake, tremble, reset, enter, arm, knows, scatter, gather, fallen, struck, cut, holds, slam, perfect, lift, step, interact, openChest,
     blade, world, hud, onHud, touchState, open, key, pointer, screen, summary, give, pack, unpack, eco, dress, earn,
     get has() {
       return has

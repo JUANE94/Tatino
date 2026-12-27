@@ -152,7 +152,7 @@ const historia = (() => {
   let memo
   function save() {
     if (trial) return
-    memo = { v: 1, bells, memories: [...memories], relics: [...relics], heard: [...biomas.heard], freed: [...freed], told: [...told], visits, bag: arsenal.pack() }
+    memo = { v: 1, bells, memories: [...memories], relics: [...relics], heard: [...biomas.heard], freed: [...freed], told: [...told], quests: [...encargos.done], visits, bag: arsenal.pack() }
     keep(slotName, JSON.stringify(memo))
   }
   function saved() {
@@ -171,6 +171,7 @@ const historia = (() => {
     } catch {}
   }
   function reset() {
+    encargos.reset()
     freed.clear()
     told.clear()
     visits = [0, 0, 0]
@@ -192,6 +193,7 @@ const historia = (() => {
     for (const r of o.relics) relics.add(r)
     for (const h of o.heard) biomas.heard.add(h)
     for (const t of o.told) told.add(t)
+    for (const q of encargos.list) if (o.quests?.includes?.(q.id)) encargos.done.add(q.id)
     for (const n of o.freed) if (places[n]) freed.add(n)
     visits = places.map((_, i) => floor(o.visits[i]) || 0)
     arsenal.unpack(o.bag)
@@ -210,9 +212,11 @@ const historia = (() => {
     [freed.size + ' / 3', 'Titanes'],
     [arsenal.has.got.size + ' / 12', 'Habilidades'],
     [arsenal.has.open.size + ' / ' + arsenal.chests.length, 'Cofres'],
+    [encargos.done.size + ' / 6', 'Encargos'],
     [biomas.places.filter((q) => memories.has(q.tale[0])).length + ' / 4', 'Lugares ocultos'],
   ]
   function goal() {
+    if (encargos.active()) return encargos.now.quest.rule
     const q = level()
     if (q) return freed.has(q.titan) ? `${who[q.titan][0]} ya es libre. Vuelve a la puerta cuando quieras.` : `Rompe los tres sellos y vence a ${jailers[q.titan].name} para liberar a ${who[q.titan][0]}.`
     if (biomas.at() && !inRefuge()) return 'Reúne las tres voces perdidas para despertar un recuerdo.'
@@ -262,6 +266,7 @@ const historia = (() => {
   function interact() {
     if (trial || !p.ground || p.y !== 590) return null
     const near = (x, r = 70) => abs(p.x - x) < r
+    if (encargos.active()) return null
     if (level() && near(96)) return ['Volver al Refugio', () => enterRefuge(gates[level().titan])]
     if (!inRefuge()) return null
     if (near(110)) return ['Volver al atrio', () => (arsenal.gather(), room(0, 1050))]
@@ -276,11 +281,19 @@ const historia = (() => {
         : ['Leer el sello', () => say([['madre', `Tres agujas cierran esta puerta. Aún quedan cadenas: libera a ${[0, 1, 2].filter((n) => !freed.has(n)).map((n) => who[n][0]).join(' y a ').replace(/ y a (?=.* y a )/, ', a ')}.`]])]
   }
   function chat(n) {
-    const k = min(visits[n], freed.size - 1)
-    say(chats[n][k], save)
+    const k = min(visits[n], freed.size - 1),
+      quest = encargos.next(n)
+    // What was already said is not repeated before a task.
+    if (quest && told.has('charla' + n + k)) return encargos.offer(n)
+    told.add('charla' + n + k)
     visits[n] = min(2, k + 1)
+    say(chats[n][k], () => {
+      save()
+      encargos.offer(n)
+    })
   }
   function target() {
+    if (encargos.active()) return encargos.target()
     if (inRefuge()) return freed.size === 3 ? 'Abre el reloj  •  Este' : 'Elige una prisión'
     const n = biomas.count(level())
     return freed.has(level().titan) ? 'Titán libre  •  Vuelve a la puerta' : n < 3 ? 'Sellos rotos  •  ' + n + ' / 3' : boss ? '' : 'El carcelero espera  •  Este'
@@ -292,6 +305,7 @@ const historia = (() => {
     rocks = []
     shocks = []
     ghost = prize = null
+    encargos.stop()
   }
   function step() {
     if (trial) return
@@ -320,7 +334,7 @@ const historia = (() => {
     helpers()
     const q = level()
     if (!q) return
-    if (q.trick === 'rocks' && !boss && p.ground && clock % 165 === 120) for (const d of [0, p.dir * 170]) rocks.push({ x: p.x + d, y: p.y, t: 0 })
+    if (q.trick === 'rocks' && !boss && !encargos.active()?.arena && p.ground && clock % 165 === 120) for (const d of [0, p.dir * 170]) rocks.push({ x: p.x + d, y: p.y, t: 0 })
     if (q.trick === 'hours') swing(q)
     if (barred()) p.x = min(p.x, 2470)
     else if (!freed.has(q.titan) && !boss && !prize && p.x > 2580 && p.y > 480) wake(q.titan)
@@ -343,9 +357,11 @@ const historia = (() => {
       t[1] = y
     }
   }
-  function wake(n) {
-    const j = jailers[n]
-    boss = { ...j, jailer: n, max: j.hp, y: n === 2 ? 330 : 590, dir: -1, hit: 0, stage: 'rest', t: 110, turn: 0, marks: [], awe: 60 }
+  // `part`: how much of its life it comes with
+  function wake(n, part = 1) {
+    const j = jailers[n],
+      hp = Math.round(j.hp * part)
+    boss = { ...j, hp, jailer: n, max: hp, y: n === 2 ? 330 : 590, dir: -1, hit: 0, stage: 'rest', t: 110, turn: 0, marks: [], awe: 60 }
     shots = []
     rocks = []
     shake = 10
@@ -499,6 +515,7 @@ const historia = (() => {
     freeze = 12
     p.inv = 200
     chime()
+    if (encargos.active()) return encargos.felled(b)
     arsenal.scatter(b.x, b.y - 90, 60)
     vida.puff(b.x, b.y, 8, 0, 110)
     prize = { n, t: 110, x: b.x }
@@ -716,7 +733,9 @@ const historia = (() => {
     for (let n = 0; n < 3; n++) {
       biomas.gate(gates[n], 590, places[n], false, 1, freed.has(n))
       marco.say(places[n].name, gates[n], 330, 22, places[n].hue)
-      if (freed.has(n)) titan(n, gates[n] + 150, 590, 0.42, p.x < gates[n] + 150 ? -1 : 1)
+      if (!freed.has(n)) continue
+      titan(n, gates[n] + 150, 590, 0.42, p.x < gates[n] + 150 ? -1 : 1)
+      encargos.sign(n, gates[n] + 150, 372)
     }
     monument(1790, false, freed.size < 3)
     marco.say('El reloj', 1790, 262, 22, gold)
@@ -817,6 +836,7 @@ const historia = (() => {
       return dot(1790, 590, gold, 1)
     }
     const q = level()
+    if (encargos.active()) return encargos.chart(dot)
     dot(96, 590, ice, 1)
     q.voices.forEach(([x, y], i) => biomas.heard.has(q.n * 3 + i) || dot(x, y, q.hue, 1.2))
     if (!freed.has(q.titan)) dot(3440, 590, rose, 1.2)
@@ -829,9 +849,17 @@ const historia = (() => {
   function hud() {
     marco.marker({ top: life(), power: arsenal.has.arm || arsenal.knows('alba') ? (p.energy || 0) / 100 : null, chapter: chapter(), foe: foe() })
     arsenal.hud()
+    encargos.hud()
+  }
+  // Storm of the tasks
+  const drop = (x, y) => rocks.push({ x, y, t: 0 })
+  const wave = (x, dir) => shocks.push({ x, dir, t: 135 })
+  function calm() {
+    rocks = []
+    shocks = []
   }
   return {
-    places, refuge, gates, freed, told, council, danger: () => ({ rocks, shocks }), save, saved, forget, reset, resume, summary, stats, goal, say, next, interact, enterRefuge, enterLevel,
+    places, refuge, gates, freed, told, council, danger: () => ({ rocks, shocks }), save, saved, forget, reset, resume, summary, wake, drop, wave, calm, stats, goal, say, next, interact, enterRefuge, enterLevel,
     target, step, clear, guard, defeated, finish, claim, jailer, warnings, world, companions, talkScreen, prizeScreen, chart, hud, farewell, wrap, level, inRefuge, titan,
     get talk() {
       return talk

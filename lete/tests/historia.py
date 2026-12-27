@@ -48,7 +48,7 @@ with sync_playwright() as pw:
         if(!i){for(let k=0;k<30&&scene==='play';k++)damage(p.x,true);check(scene==='dead','alive');draw();tap('enter');go(1);check(p.x===2260&&biomas.count(q)===3&&scene==='play','retry');put(2700,590)}
         harm(boss,99);go(1);check(!boss&&historia.prize&&!cleared,'prize');for(let k=0;k<200&&scene==='play';k++)go(1);check(scene==='charla','thanks');draw();tap('escape');check(scene==='premio'&&historia.freed.has(i),'free');draw();tap('enter')
         check(historia.inRefuge()&&arsenal.has.arms.has(i+1)&&arsenal.has.arm===i+1,'weapon');draw()
-        put(historia.gates[i]+150,590);check(interact()[0].startsWith('Hablar'),'talk');for(let k=0;k<4;k++){hit('e');go(1);check(scene==='charla','chat');draw();tap('escape')}out.push([q.name,top,arsenal.has.ecos])})
+        put(historia.gates[i]+150,590);check(interact()[0].startsWith('Hablar'),'talk');hit('e');go(1);check(scene==='charla','chat');draw();tap('escape');check(scene==='encargo','no task');draw();tap('escape');check(scene==='play','task refused');out.push([q.name,top,arsenal.has.ecos])})
       put(1790,590);hit('e');go(1);check(scene==='charla','council');draw();tap('escape');go(2);check(area===2&&boss.max===38,'helios');boss.hp=boss.max/2;const seen=[];p.hp=1;p.guard=0
       for(let k=0;k<900;k++){p.inv=60;go(1);if(boss.held>100)seen[1]=1;if(p.guard>=2)seen[0]=1;if(p.hp>=4)seen[2]=1;if(k%90===0)draw()}check(seen[0]&&seen[1]&&seen[2],'helpers '+seen)
       harm(boss,99);check(cleared,'won');put(640,590);hit('e');go(1);hit('e');check(scene==='end','end');draw();hit('e');check(scene==='charla','farewell');draw();tap('escape');check(scene==='title','title');draw();return out}"""))

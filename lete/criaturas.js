@@ -106,7 +106,8 @@ const criaturas = (() => {
     if (!covered(e) || (p.x - e.x) * e.dir < 0) return n
     if (n >= 3) {
       finish(e)
-      ring(e.x, e.y - 40, gold)
+      if (trial) ring(e.x, e.y - 40, gold)
+      else burst(e.x, e.y - 40, gold, 30, 9)
       return n
     }
     burst(e.x + e.dir * 40, e.y - 40, gold, 8, 5)

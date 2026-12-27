@@ -69,6 +69,7 @@ const biomas = (() => {
     told = q.tip ? 330 : 0
     note(330, 1.2, 0.2, 'triangle', 0, 990)
   }
+  const hush = () => (told = 0)
   const slot = () => (here ? 3 + here.n : area)
   const flavor = () => (here ? here.flavor : area)
   const key = (i) => (here ? 100 + here.n : area * 2 + i)
@@ -131,7 +132,7 @@ const biomas = (() => {
     })
     if (here.trick !== 'fire') return
     // The floor rests while a jailer fights.
-    if (boss) return (vents = [])
+    if (boss || encargos.active()?.arena) return (vents = [])
     if (clock % 170 === 90 && p.ground) for (const d of [0, p.dir * 150]) vents.push({ x: p.x + d, y: p.y, t: 0 })
     for (const v of vents) {
       if (++v.t === 58) {
@@ -300,5 +301,5 @@ const biomas = (() => {
     }
   }
   const whispers = places.map((q) => [3 + q.n, ...q.memory, ...q.tale])
-  return { places, every, add, visit, gate, enter, leave, begin, close, reset, slot, flavor, key, picture, grip, weight, sink, swims, step, interact, target, tip, silent, chart, world, air, creature, whispers, count, heard, at: () => here }
+  return { places, every, add, visit, hush, gate, enter, leave, begin, close, reset, slot, flavor, key, picture, grip, weight, sink, swims, step, interact, target, tip, silent, chart, world, air, creature, whispers, count, heard, at: () => here }
 })()

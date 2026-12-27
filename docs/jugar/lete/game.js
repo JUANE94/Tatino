@@ -113,7 +113,7 @@ const whispers = [
   ],
 ]
 whispers.push(...biomas.whispers)
-const life = () => 5 + memories.size + extraLife() + Number(arsenal.knows('corazon'))
+const life = () => 5 + memories.size + extraLife() + Number(arsenal.knows('corazon')) + Number(encargos.has('a1'))
 const endings = [
   [
     'El primer olvido',
@@ -323,6 +323,7 @@ function damage(x, pit = false, idle = false) {
     p.used = false
     p.floor = null
   }
+  if (!trial) encargos.hurt()
   p.inv = 79
   mandos.buzz(45, 0.8)
   p.vy = -6
@@ -490,7 +491,7 @@ function heroStep() {
   if (pressed.k && bells && !p.used && !p.dash && !p.dashWait) {
     guia.dashed(p.inv)
     p.dash = 12
-    p.dashWait = 29
+    p.dashWait = encargos.has('c1') ? 21 : 29
     p.used = !arsenal.knows('velo') || !!p.twice
     p.twice = true
     if (!p.used) p.dashWait = 14
@@ -514,11 +515,9 @@ function heroStep() {
       note(660, 0.3, 0.14, 'triangle', 0, 120)
     } else if ((pressed.j || keys.j) && !p.wait) {
       p.chain = p.chainTimer ? (p.chain % 3) + 1 : 1
-      p.chainTimer = 43
-      p.slash = 17
       p.wait = arsenal.arm().wait
-      p.hit = new Set()
-      note(715, 0.126, 0.112, 'triangle', 0, 68)
+      p.chainTimer = p.wait + 18
+      golpes.start(p.chain)
     }
   }
   p.x = clamp(p.x + p.vx, 25, zone().w - 25)
@@ -548,22 +547,21 @@ function heroStep() {
   }
   if (p.ground) p.step += abs(p.vx) * 0.042
   if (p.y > (depths ? 1550 : 812)) damage(p.x, true)
-  if (p.slash >= 5 && p.slash <= 15) {
+  golpes.step()
+  if (golpes.swinging()) {
     for (const e of boss ? [boss] : foes) {
       const dx = (e.x - p.x) * p.dir,
         dy = e.y - (e === boss ? 91 : 31) - p.y + 46
       if (
         e.hp <= 0 ||
         p.hit.has(e) ||
-        dx < -27 ||
-        dx > (e === boss ? 158 : 129) + arsenal.arm().reach ||
-        abs(dy) > (e === boss ? 110 : 74)
+        !golpes.reaches(e, dx, dy)
       )
         continue
       p.hit.add(e)
-      const blow = arsenal.cut(p.chain) + guia.answer(e.x, e.y - 50)
+      const blow = (p.again ? 1 : arsenal.cut(p.chain)) + guia.answer(e.x, e.y - 50)
       if (e !== boss && !criaturas.shield(e, p.chain === 3 || arsenal.has.arm === 1 ? 3 : blow)) continue
-      if (e !== boss) e.x += p.dir * 14
+      if (e !== boss) golpes.knock(e, dx)
       harm(e, blow, p.chain === 3)
       arsenal.struck(e, p.chain === 3)
     }
@@ -700,6 +698,7 @@ function update() {
   guia.step()
   arsenal.step()
   historia.step()
+  encargos.step()
   if (scene !== 'play') return
   historia.finish()
   if (scene !== 'play') return
@@ -1072,8 +1071,9 @@ function lia(x, y, d, s, q) {
     air = q && !q.ground,
     atk = q?.slash || 0
   const bob = run ? abs(sin(q.step)) * 4 : 2 * sin(time * 0.066)
-  const pose = q === p && scene !== 'title' ? vida.pose : null
-  push(x, y, pose ? pose.turn * s * (2 - pose.tall) : d * s, pose ? s * pose.tall : s)
+  const pose = q === p && scene !== 'title' ? vida.pose : null,
+    blow = q === p && golpes.mine() ? golpes.pose() : null
+  push(x, y, (pose ? pose.turn * s * (2 - pose.tall) : d * s) * (blow ? blow.turn : 1), (pose ? s * pose.tall : s) * (blow ? blow.drop : 1))
   if (pose) c.rotate(pose.lean * d)
   else if (!air) oval(0, 0, 32, 5, '#03081bc0')
   if (q?.inv && time % 6 < 3) c.globalAlpha *= 0.55
@@ -1085,7 +1085,9 @@ function lia(x, y, d, s, q) {
     art('M-5 9L5 7M-5 12L5 10', null, '#9b7957', 2)
     pop()
   }
-  push(0, -bob)
+  push(blow ? blow.reach * 0.55 : 0, -bob)
+  if (blow) c.rotate(blow.lean)
+  if (q?.plunge) c.rotate(0.3)
   if (q?.dash) c.rotate(0.22)
   if (!pose) ribbon(run || air)
   art(
@@ -1122,18 +1124,16 @@ function lia(x, y, d, s, q) {
   oval(-17, -6, 6, 6, '#a66a42', ink)
   star(-17, -6, 5)
   pop()
-  push(14, -34, 1, 1, atk ? -1.55 + 3.1 * out(((17 - atk) / 17) * 1.15) : 0.29 + 0.13 * sin(time * 0.05))
+  push(14 + (blow ? blow.reach * 0.6 : 0), -34, 1, 1, blow ? blow.angle - blow.lean : q?.plunge ? 1.25 : atk ? -1.55 + 3.1 * out(((17 - atk) / 17) * 1.15) : (trial ? 0.29 : golpes.rest(run)) + (0.13 - 0.05 * Math.sign(arsenal.has.arm)) * sin(time * 0.05))
   arsenal.blade(!trial && (q === p || scene === 'charla') && scene !== 'title' ? arsenal.has.arm : 0)
   oval(0, 0, 7, 7, '#435875', ink, 2.5)
   pop()
-  if (atk) {
+  if (atk && !blow) {
     push(3, -45, 1, 1, -1.34 + (17 - atk) * 0.149)
     c.globalAlpha *= min(1, atk / 6)
-    const hue = trial ? ice : arsenal.arm().hue
-    if (!trial && arsenal.arm().reach > 20) c.scale(1.34, 1.1)
-    art('M40 -101C155 -106 169 62 34 85C145 36 137 -68 40 -101', hue + 'ac')
+    art('M40 -101C155 -106 169 62 34 85C145 36 137 -68 40 -101', ice + 'ac')
     art('M14 -100C146 -125 197 61 19 88C163 43 143 -106 14 -100', ivory)
-    art('M58 -116C164 -92 175 32 97 70C165 15 150 -76 58 -116', hue)
+    art('M58 -116C164 -92 175 32 97 70C165 15 150 -76 58 -116', ice)
     star(126, 0, 18)
     pop()
   }
@@ -1330,6 +1330,7 @@ function world() {
   }
   biomas.world()
   historia.world()
+  encargos.world()
   arsenal.world()
   depthDetails()
   vida.matter()
@@ -1445,6 +1446,7 @@ function draw() {
     if (scene === 'ajustes' || scene === 'equipo') {
     } else if (scene === 'charla') historia.talkScreen()
     else if (scene === 'premio') historia.prizeScreen()
+    else if (scene === 'encargo') encargos.screen()
     else if (marco.mine()) marco.pause()
     else if (trial?.lesson && scene !== 'play') guia.lessonMenu()
     else if (scene !== 'play' && scene !== 'map') ascent ? ascentMenu() : trial ? trialMenu() : overlay()
@@ -1464,6 +1466,7 @@ function tap(k) {
   if (scene === 'ajustes') return guia.settingsKey(k)
   if (scene === 'equipo') return arsenal.key(k)
   if (scene === 'charla') return ['enter', 'e', 'w', 'j'].includes(k) ? historia.next() : k === 'escape' ? historia.next(true) : undefined
+  if (scene === 'encargo') return encargos.key(k)
   if (scene === 'premio') return ['enter', 'e', 'w', 'j', 'escape'].includes(k) ? historia.claim() : undefined
   if (k === 'x') return guia.opinable() ? guia.giveOpinion() : undefined
   if (k === 'o') return ['title', 'pause', 'dead', 'invitation'].includes(scene) ? guia.open() : undefined
@@ -1622,6 +1625,7 @@ canvas.onpointerdown = (e) => {
     y = ((e.clientY - box.top) * 720) / box.height
   if (scene === 'ajustes') return guia.settingsPointer(x, y)
   if (scene === 'equipo') return arsenal.pointer(x, y)
+  if (scene === 'encargo') return encargos.pointer(x, y)
   if (marco.mine()) return marco.pointer(x, y)
   if (guia.onButton(x, y)) return tap('o')
   if (scene === 'play' && marco.onPause(x, y)) return tap('escape')
@@ -1733,6 +1737,8 @@ function setDetail(value) {
 }
 window.addEventListener('resize', resize)
 function frame(t) {
+  // First of all: a mistake in one frame must not stop the ones after it.
+  requestAnimationFrame(frame)
   if (detail === 'auto' && !small && scene === 'play' && t - last < 250) {
     slow = max(0, slow + (t - last > 22 ? 1 : -0.4))
     if (slow > 40) {
@@ -1758,7 +1764,6 @@ function frame(t) {
   if (touch) trial ? updateTouch() : arsenal.touchState()
   between(delta / (1000 / 60), draw)
   music()
-  requestAnimationFrame(frame)
 }
 Promise.all([...bg.map((i) => i.decode()), ...Object.values(vida.images).map((i) => i.decode().catch(() => {})), document.fonts.load('600 23px Templo').catch(() => {})])
   .then(() => {

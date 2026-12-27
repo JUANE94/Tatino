@@ -448,7 +448,8 @@ function trialCombat() {
   trial.waves = trial.waves.filter((w) => w.age < 59)
 }
 function parries(s) {
-  return p.slash >= 12 && p.slash <= 16 && hypot(s.x - p.x - 46 * p.dir, s.y - p.y + 45) < 94
+  const early = trial || !p.move ? p.slash >= 12 && p.slash <= 16 : p.slash < p.move.n && p.slash >= p.move.n - 6 && !p.move.raise
+  return early && p.slash && hypot(s.x - p.x - 46 * p.dir, s.y - p.y + 45) < 94
 }
 function returnShot(s) {
   if (s.reflected) {
@@ -905,8 +906,9 @@ function drawCourier() {
   const spin = p.rope ? p.rope.theta * 0.38 * p.rope.dir : 0
   vida.drawVeil()
   push(p.x, p.y - 50, 1, 1, spin)
-  vida.body(-150, -130, 300, 215, () => lia(0, 50, p.dir, 1, p))
-  if (p.slash) {
+  if (golpes.mine()) vida.body(-178, -166, 356, 256, () => lia(0, 50, p.dir, 1, p))
+  else vida.body(-150, -130, 300, 215, () => lia(0, 50, p.dir, 1, p))
+  if (p.slash && trial) {
     const f = (17 - p.slash) / 17
     push(0, 2, p.dir, 1)
     if (p.chain === 2) arc(0, 0, 0.72, 3, violet, 1.08 - 2.23 * f, u(p.slash / 5))
@@ -927,7 +929,7 @@ function drawCourier() {
     pop()
   }
   pop()
-  if (!trial) return
+  if (!trial) return golpes.world()
   for (const w of trial.waves) {
     push(w.x, w.y, Math.sign(w.vx), 1)
     bloom(0, 0, 164, sun, 0.71)

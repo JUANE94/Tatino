@@ -515,7 +515,7 @@ const vida = (() => {
       }
       if (p.wing && time % 3 === 0) petals(p.x, p.y - 20, 1, violet)
       if (p.solar && time % 2 === 0) embers(p.x + p.dir * 60, p.y - 50, 2, sun, 50)
-      if (p.slash === 13 && p.chain === 3 && p.ground) {
+      if (trial && p.slash === 13 && p.chain === 3 && p.ground) {
         rubble(p.x + p.dir * 70, p.y, 3, 0.6)
         puff(p.x + p.dir * 70, p.y, 2, p.dir * 2, 38)
       }
