@@ -120,14 +120,15 @@ const vida = (() => {
       rect(w - 14, -4, 14, 50, grad(w - 14, 0, w, 0, '#00000000', '#000000aa'))
     }
     c.globalCompositeOperation = 'source-over'
-    for (let i = 0; i < w / 26; i++) {
+    const bare = zonas.bare()
+    if (!bare) for (let i = 0; i < w / 26; i++) {
       const img = tint('piedra', 'hierba' + (floor(seed(i * 7 + w) * 3.99)), r.deep, i % 4 ? r.leaf : r.dry),
         s = 0.42 + seed(i + 45) * 0.36
       push(seed(i + 8 + w * 0.01) * (w - 50) + 25, 3, i % 2 ? s : -s, s)
       c.drawImage(img, 0, 0, 110, 58, -36, -38, 73, 39)
       pop()
     }
-    for (let i = 0; i < w / (ground ? 190 : 78); i++) {
+    if (!bare) for (let i = 0; i < w / (ground ? 190 : 78); i++) {
       const n = floor(seed(i * 5 + w * 0.3) * 4.99),
         [, , iw, ih] = rects.piedra['hiedra' + n],
         s = (0.5 + seed(i + 28) * 0.3) * (ground ? 0.72 : 0.95)
@@ -138,11 +139,12 @@ const vida = (() => {
       c.drawImage(tint('piedra', 'hiedra' + n, r.deep, r.leaf), 0, 0, iw, ih, -iw / 2, -10, iw, ih)
       pop()
     }
+    zonas.trim(w, ground)
   }
   function slab(x, y, w) {
     if (!usable('piedra')) return false
     const ground = y === 590,
-      key = biomas.slot() + '-' + w + '-' + ground
+      key = [biomas.slot(), w, ground, zonas.ready()].join()
     if (!slabs.has(key)) {
       const q = page((w + 64) * K, 245 * K)
       onto(q.getContext('2d'), () => carve(w, ground))
@@ -188,9 +190,10 @@ const vida = (() => {
     if (!menu && (area !== 1 || biomas.at()) && usable('piedra') && zone().w > 1280)
       for (let i = 0; i < 16; i++) {
         const x = i * 310 + seed(i) * 90 - cam * 0.55
-        if (x < -120 || x > 1400) continue
+        if (x < -120 || x > 1400 || zonas.clears(x)) continue
         column(x, 250 + floor(seed(i + 5) * 5) * 34 - viewY * 0.5, 62, 760, i % 3 !== 1)
       }
+    if (!menu) zonas.behind()
     if (!strips[biomas.slot()]) {
       const q = (strips[biomas.slot()] = page(640, 130))
       onto(q.getContext('2d'), () => {
@@ -201,6 +204,9 @@ const vida = (() => {
             glow(0, 0, 60 + seed(i + 60) * 100, r.mist, 0.3)
             pop()
           }
+        // Fades out before the edge of the page
+        c.globalCompositeOperation = 'destination-in'
+        rect(0, 0, 1280, 260, grad(0, 190, 0, 256, '#000000ff', '#00000000'))
       })
     }
     push()
@@ -658,7 +664,7 @@ const vida = (() => {
       const { x, y } = f.e
       f.e.x = 0
       f.e.y = 28
-      body(-90, -70, 180, 140, () => monster(f.e), 0.7 * (1 - f.t / 14))
+      body(-90, zonas.id() ? -156 : -70, 180, zonas.id() ? 226 : 140, () => zonas.creature(f.e) || monster(f.e), 0.7 * (1 - f.t / 14))
       Object.assign(f.e, { x, y })
       pop()
     }

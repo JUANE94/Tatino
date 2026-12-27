@@ -1,10 +1,7 @@
 // Dibuja las criaturas y los guardianes de Ecos del Olympo por piezas, y las empaqueta en arte/bestias.webp.
 //   node herramientas/criaturas.js   (necesita Playwright y Pillow)
 // Enseña las medidas de cada pieza, que se copian en lete/bestias.js: x, y, ancho, alto y eje.
-const { INK, P, grad, rad, clip, soft, spark4, G, BR, render } = require('./trazos')
-const mir=(s,cx=0)=>s+`<g transform="translate(${2*cx} 0) scale(-1 1)">${s}</g>`
-const at=(x,y,r,s,b)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${Array.isArray(s)?s.join(' '):s})">${b}</g>`
-const orb=(x,y,r,c,a=.6)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${rad(x,y,r,c,c+'00')}" opacity="${a}"/>`
+const { INK, P, grad, rad, clip, soft, spark4, mir, at, orb, G, BR, render } = require('./trazos')
 // Eyes of a shadow seen from the front
 const eyes=(y,w,h,hue,gap)=>{const e=`M${gap} ${y+h*.5}Q${gap+w*.45} ${y-h*.55} ${gap+w} ${y-h*.6}Q${gap+w*.85} ${y+h*.55} ${gap+w*.35} ${y+h*.75}Q${gap+w*.1} ${y+h*.75} ${gap} ${y+h*.5}Z`
  return mir(orb(gap+w*.5,y,w*1.5,hue,.6)+`<g ${soft(6)}>${P(e,hue,{s:9,c:hue})}</g>`+P(e,hue,{s:3,c:hue})+P(`M${gap+w*.15} ${y+h*.35}Q${gap+w*.5} ${y-h*.25} ${gap+w*.88} ${y-h*.35}Q${gap+w*.7} ${y+h*.4} ${gap+w*.35} ${y+h*.5}Z`,'#fff',{s:0,x:soft(2)}))}

@@ -912,7 +912,7 @@ function ledge(x, y, w) {
     ledges.set(k, layer)
   }
   if (!vida.slab(x, y, w)) c.drawImage(ledges.get(k), x - 32, y - 42)
-  for (let i = 0; i < w / 95; i++) {
+  if (!zonas.bare()) for (let i = 0; i < w / 95; i++) {
     const a = x + seed(i * 13 + 2) * (w - 27)
     if (i % 3 === 0) foliage(a, y, 0.59, ink, '#44748b', i)
     if (i % 2 === 0) plant(a + 6, y, 22 + seed(i + 9) * 19, tint, i)
@@ -1276,7 +1276,7 @@ function world() {
   for (const e of foes)
     if (abs(e.y - viewY - 360) < 550 && abs(e.x - cam - 640) < 760) {
       criaturas.behind(e)
-      vida.body(e.x - 90, e.y - 122, 180, 132, () => biomas.creature(e) || monster(e), e.hit / 14, biomas.at() && !trial ? 0.4 : 0)
+      vida.body(e.x - 90, e.y - (zonas.id() ? 184 : 122), 180, zonas.id() ? 222 : 132, () => zonas.creature(e) || monster(e), e.hit / 14)
       criaturas.front(e)
     }
   if (trial) trialActors()

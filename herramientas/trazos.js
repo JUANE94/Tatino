@@ -38,6 +38,9 @@ const rivet=(x,y,t,r=7)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${rad(x-2,y
 const spark4=(x,y,r,c,s=5)=>P(`M${x} ${y-r}L${x+r*.24} ${y-r*.24}L${x+r} ${y}L${x+r*.24} ${y+r*.24}L${x} ${y+r}L${x-r*.24} ${y+r*.24}L${x-r} ${y}L${x-r*.24} ${y-r*.24}Z`,grad(x-r,y-r,x+r,y+r,'#fff',c[1],c[0]),{s})
 const wisps=(hue,deep)=>['M196 330Q214 348 246 340Q232 356 206 356Q220 368 236 368Q204 378 184 352Z','M130 318Q112 344 88 346Q102 354 120 350Q108 366 92 370Q128 376 150 342Z'].map(d=>P(d,grad(100,320,230,370,'#05060f',deep),{s:4})+P(d,null,{s:1.6,c:hue,a:.55})).join('')
 const G=['#7a4a18','#d9a04a','#ffeeb4'],BR=['#4a2110','#8f5226','#cf8a45','#ffd9a0']
+const mir=(s,cx=0)=>s+`<g transform="translate(${2*cx} 0) scale(-1 1)">${s}</g>`
+const at=(x,y,r,s,b)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${Array.isArray(s)?s.join(' '):s})">${b}</g>`
+const orb=(x,y,r,c,a=.6)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${rad(x,y,r,c,c+'00')}" opacity="${a}"/>`
 const BLUR = [2, 3, 4, 5, 6, 8, 9].map((n) => `<filter id="b${n}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${n}"/></filter>`).join('')
 const pack = String.raw`
 import sys, json, io
@@ -79,4 +82,4 @@ async function render(sheets) {
   await browser.close()
   console.log(execFileSync(process.env.PYTHON || 'python3', ['-c', pack], { input: JSON.stringify({ base, sheets: job }), maxBuffer: 1e8 }).toString())
 }
-module.exports = { INK, P, grad, rad, clip, soft, lock, shadow, shell, guard, rivet, spark4, wisps, G, BR, render }
+module.exports = { INK, P, grad, rad, clip, soft, lock, shadow, shell, guard, rivet, spark4, wisps, mir, at, orb, G, BR, render }

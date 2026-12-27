@@ -2,7 +2,7 @@
 
 **Tres dioses. Una sola vida.** Elige a Atlas, Cronos o Prometeo y enfréntate a Ares, Poseidón y Zeus. Cada intento cambia el recorrido. ¿Aceptarías una maldición para golpear más fuerte?
 
-**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V31 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v31.zip)** · Incluye Ecos del Olympo
+**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V32 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v32.zip)** · Incluye Ecos del Olympo
 
 Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en la portada. Puedes jugar sin conexión.
 
@@ -15,6 +15,13 @@ El portal y las victorias no te curan automáticamente. Las franjas rojas antici
 Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni conexión. Conserva los archivos `.js` y las carpetas `arte`, `musica` y `lete` junto a `index.html`, o ejecuta `python3 build.py` para reunir los dos juegos en un único `Titanomaquia.html`.
 
 La web del juego está en `docs/`. Tras cambiar el juego o el tráiler, ejecuta `python3 web.py` para actualizar la copia que sirve GitHub Pages.
+
+## V32 · Cada zona, un mundo
+
+- **Un gigante en cada zona:** el reloj de Cronos con engranajes que giran, las manos encadenadas que sostienen el mundo de Atlas, la roca abierta por la lava de Prometeo, el rostro de Medusa, un observatorio helado, una concha con su perla, una luna colgada y un horno con cara.
+- **Suelos propios:** hielo con carámbanos, conchas, lunas e hilo rojo, hierro al rojo, bronce y cadenas, esfera de reloj, basalto con lava, y escamas con musgo.
+- **Objetos propios:** faroles, corales, yunques, relojes de arena, braseros y ánforas en lugar de los mismos adornos.
+- **Colosos y medusas farol:** redibujados con yelmo, sombra viva y ojos de luz, distintos en cada zona.
 
 ## V31 · Criaturas y guardianes nuevos
 

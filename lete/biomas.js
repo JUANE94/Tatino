@@ -192,6 +192,7 @@ const biomas = (() => {
   }
   function world() {
     if (trial) return
+    zonas.world()
     if (!here) {
       for (const q of places) if (q.area === area) gate(q.x, q.y, q)
       return
@@ -238,54 +239,6 @@ const biomas = (() => {
     }
   }
 
-  // Its inhabitants. The stage is on (0, 0), feet down, looking right.
-  function creature(e) {
-    if (!here || trial) return false
-    const wind = e.wind ? 1 : 0,
-      hue = wind ? '#ff7a5c' : here.hue,
-      t = time * 0.06 + e.phase
-    push(e.x, e.y, e.dir || 1, 1)
-    if (e.fly) {
-      // A lantern medusa
-      const b = 1 + 0.08 * sin(t * 2)
-      glow(0, -34, 96, hue, 0.6)
-      for (let i = -3; i <= 3; i++) {
-        c.beginPath()
-        c.moveTo(i * 9, -26)
-        for (let j = 1; j < 6; j++) c.lineTo(i * 10 + 7 * sin(t * 2 + j * 0.9 + i), -26 + j * 7)
-        c.strokeStyle = i % 2 ? here.hue : ivory
-        c.lineWidth = i % 2 ? 4 : 2
-        c.stroke()
-      }
-      push(0, -30, b, 2 - b)
-      art('M-44 6Q-48 -44 0 -52Q48 -44 44 6Q34 -4 26 6Q14 -5 2 6Q-12 -5 -24 6Q-34 -4 -44 6Z', grad(0, -52, 0, 8, ivory, here.hue, here.look.dark), ink, 4)
-      art('M-30 -16Q-22 -42 4 -43Q-14 -32 -18 -12Z', '#ffffff88')
-      for (const d of [-13, 13]) oval(d, -15, 6, 7, ink)
-      for (const d of [-13, 13]) oval(d + 1, -16, 2.6, 3, hue)
-      pop()
-    } else {
-      // A walking colossus of the stone of the place
-      const s = sin(t * 2.4) * (wind ? 0 : 6),
-        up = wind ? min(1, (41 - e.wind) / 20) : 0,
-        r = here.look,
-        body = grad(0, -96, 0, 0, r.top, r.side, r.dark)
-      glow(0, -52, 84, hue, 0.4)
-      for (const d of [-1, 1]) art(`M${d * 9 - 12} -34L${d * 15 - 14} ${min(0, s * d)}H${d * 15 + 13}L${d * 9 + 12} -34Z`, r.side, ink, 4)
-      for (const d of [-1, 1]) {
-        push(d * 31, -68, 1, 1, -up * 2.2 + d * 0.12)
-        art('M-11 -9L10 -11L14 20L9 30L18 44L10 58L-13 56L-17 40L-9 28L-12 16Z', d < 0 ? r.side : body, ink, 4)
-        pop()
-      }
-      art('M-36 -72L-19 -97L20 -96L38 -70L31 -36L8 -24L-21 -28L-36 -46Z', body, ink, 4.5)
-      art('M-9 -64L7 -71L17 -55L4 -42L-11 -49Z', hue, ink, 3)
-      glow(3, -56, 34 + 16 * up, hue, 0.8)
-      art('M-17 -92L-20 -114L-6 -108L2 -128L10 -108L24 -116L19 -90Z', body, ink, 4)
-      art('M0 -104L17 -101L3 -96Z', hue)
-      glow(9, -100, 16, hue, 0.9)
-    }
-    pop()
-    return true
-  }
   // What the map adds: doors outside, voices and the way back inside
   function chart(mx, my, big) {
     if (trial) return
@@ -301,5 +254,5 @@ const biomas = (() => {
     }
   }
   const whispers = places.map((q) => [3 + q.n, ...q.memory, ...q.tale])
-  return { places, every, add, visit, hush, gate, enter, leave, begin, close, reset, slot, flavor, key, picture, grip, weight, sink, swims, step, interact, target, tip, silent, chart, world, air, creature, whispers, count, heard, at: () => here }
+  return { places, every, add, visit, hush, gate, enter, leave, begin, close, reset, slot, flavor, key, picture, grip, weight, sink, swims, step, interact, target, tip, silent, chart, world, air, whispers, count, heard, at: () => here }
 })()
