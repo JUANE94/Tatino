@@ -144,7 +144,7 @@ def touch(page):
     # The picture is not covered by the button that fills the page. Loose files do not let
     # the page read its own pixels, so this is measured in the packed game.
     page.wait_for_function('tick-epopeya.tale.since>45')
-    assert page.evaluate('''()=>{draw();const k=canvas.width/480;let d;try{d=c.getImageData(20*k,20*k,440*k,150*k).data}catch{return document.scripts[0].src.startsWith('file:')}let n=0;for(let i=0;i<d.length;i+=4)n+=d[i];return n/(d.length/4)>40}''')
+    assert page.evaluate('''()=>{draw();const k=canvas.width/480;let d;try{d=c.getImageData(20*k,20*k,440*k,150*k).data}catch{return [...document.scripts].some(s=>s.src.startsWith('file:'))}let n=0;for(let i=0;i<d.length;i+=4)n+=d[i];return n/(d.length/4)>40}''')
     # Any place turns the page; the last one leads to the four titans.
     for i in range(5):
         page.wait_for_function('i=>epopeya.tale.page===i', arg=i)
