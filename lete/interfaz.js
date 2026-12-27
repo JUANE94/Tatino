@@ -270,7 +270,7 @@ const marco = (() => {
     ledge(654, 590, 785)
     for (let i = 0; i < 8; i++) foliage(998 + i * 33, 590, 1.1 + seed(i), ink, '#35647c', i)
     glow(854, 508, 155, ice, 0.31)
-    vida.body(640, 390, 430, 215, () => lia(854, 590, -1, 1.7))
+    vida.body(640, 340, 430, 265, () => lia(854, 590, -1, 1.7))
     historia.companions()
     pop()
     foreground()

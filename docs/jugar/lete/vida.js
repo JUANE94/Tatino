@@ -417,8 +417,9 @@ const vida = (() => {
     alive = new Map(),
     scene0 = ''
   function cloth() {
-    const x = p.x - p.dir * 6 * abs(pose.turn),
-      y = p.y - 58
+    const [nx, ny] = cuerpo.neck(),
+      x = p.x + p.dir * nx * abs(pose.turn),
+      y = p.y + ny
     if (!veil || hypot(veil[0][0].x - x, veil[0][0].y - y) > 160)
       veil = [0, 1].map((j) => [...Array(11)].map((_, i) => ({ x: x - p.dir * i * 9, y: y + i * 3, px: x - p.dir * i * 9, py: y + i * 3 })))
     veil.forEach((rope, j) => {
@@ -457,8 +458,9 @@ const vida = (() => {
   }
   function drawVeil() {
     if (!veil) return
-    const x = p.x - p.dir * 6 * abs(pose.turn),
-      y = p.y - 58
+    const [nx, ny] = cuerpo.neck(),
+      x = p.x + p.dir * nx * abs(pose.turn),
+      y = p.y + ny
     veil.forEach((rope, j) => {
       const ox = x - rope[0].x,
         oy = y + j * 3 - rope[0].y,

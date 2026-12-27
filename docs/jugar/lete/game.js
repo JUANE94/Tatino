@@ -734,6 +734,7 @@ function update() {
   }
   dust = dust.filter((a) => a.t > 0)
   shades = shades.filter((a) => --a.t > 0)
+  cuerpo.step()
   vida.step()
   criaturas.step()
   furia.step()
@@ -1109,9 +1110,6 @@ function ribbon(running) {
 const wardrobe = {
   lia: [777, 0, 246, 291, 154, 218, 0.262],
   crest: [0, 386, 232, 151, 212, 275, 0.262],
-  tunic: [236, 386, 218, 214, 125, 115, 0.27],
-  boot: [458, 386, 101, 134, 35, 23, 0.25],
-  glove: [563, 386, 144, 66, 111, 33, 0.25],
 }
 function piece(name, px, py, turn = 0) {
   if (!vida.usable('heroes')) return
@@ -1120,41 +1118,19 @@ function piece(name, px, py, turn = 0) {
   c.drawImage(vida.images.heroes, x, y, w, h, -u, -v, w, h)
   pop()
 }
-function lia(x, y, d, s, q) {
-  const run = q?.ground && abs(q.vx) > 1,
-    air = q && !q.ground,
-    atk = q?.slash || 0
-  const bob = run ? abs(sin(q.step)) * 4 : 2 * sin(time * 0.066)
-  const pose = q === p && scene !== 'title' ? vida.pose : null,
-    blow = q === p && golpes.mine() ? golpes.pose() : null
-  push(x, y, (pose ? pose.turn * s * (2 - pose.tall) : d * s) * (blow ? blow.turn : 1), (pose ? s * pose.tall : s) * (blow ? blow.drop : 1))
-  if (pose) c.rotate(pose.lean * d)
-  else if (!air) oval(0, 0, 32, 5, '#03081bc0')
-  if (q?.inv && time % 6 < 3) c.globalAlpha *= 0.55
-  for (const a of [-1, 1]) {
-    const lift = run ? 7 * max(0, a * cos(q.step)) : 0,
-      reach = air ? (q.vy < 0 ? (a > 0 ? 0.95 : -0.35) : a > 0 ? -0.3 : 0.55) : 0.15 * a
-    push(6 * a, -23 - lift, 1, 1, run ? a * 0.95 * sin(q.step) : reach)
-    piece('boot', 0, 0)
-    pop()
+function lia(x, y, d, s, q, ghost) {
+  if (!cuerpo.ready()) return
+  const atk = q?.slash || 0,
+    pose = q && q === p && scene !== 'title' ? vida.pose : null,
+    blow = q && q === p && golpes.mine() ? golpes.pose() : null
+  push(x, y, (pose ? pose.turn * s * (2 - pose.tall) : d * s) * (blow ? blow.turn : 1), pose ? s * pose.tall : s)
+  if (pose && !q.ground) c.rotate(pose.lean * d * 0.6)
+  if (!pose && !ghost) {
+    oval(0, 0, 32, 5, '#03081bc0')
+    ribbon(false)
   }
-  push(blow ? blow.reach * 0.55 : 0, -bob)
-  if (blow) c.rotate(blow.lean)
-  if (q?.plunge) c.rotate(0.3)
-  if (q?.dash) c.rotate(0.22)
-  if (!pose) ribbon(run || air)
-  piece('tunic', -1, -36)
-  // Living shadow under a pale helm; the crest follows the movement.
-  const rush = run ? 1 : air ? clamp((q.vy + 2) / 14, 0, 1) : 0
-  push(0, -71, 1, 1, run ? 0.07 : sin(time * 0.055) * 0.03)
-  piece('crest', 0, 0, 0.06 * sin(time * (0.06 + 0.1 * rush)) - 0.16 * rush)
-  piece('lia', 0, 0)
-  glow(9, -11, 14 + 2 * sin(time * 0.09), ice, 0.6)
-  pop()
-  push(14 + (blow ? blow.reach * 0.6 : 0), -34, 1, 1, blow ? blow.angle - blow.lean : q?.plunge ? 1.25 : atk ? -1.55 + 3.1 * out(((17 - atk) / 17) * 1.15) : (trial ? 0.29 : golpes.rest(run)) + (0.13 - 0.05 * Math.sign(arsenal.has.arm)) * sin(time * 0.05))
-  arsenal.blade(!trial && (q === p || scene === 'charla') && scene !== 'title' ? arsenal.has.arm : 0)
-  piece('glove', 0, 0)
-  pop()
+  if (q?.inv && time % 6 < 3) c.globalAlpha *= 0.55
+  cuerpo.figure(q, ghost)
   if (atk && !blow) {
     push(3, -45, 1, 1, -1.34 + (17 - atk) * 0.149)
     c.globalAlpha *= min(1, atk / 6)
@@ -1164,7 +1140,6 @@ function lia(x, y, d, s, q) {
     star(126, 0, 18)
     pop()
   }
-  pop()
   pop()
 }
 // Marks on the ground, drawn outside the figure so that none of them is cut off.
@@ -1290,7 +1265,7 @@ function world() {
   for (const a of shades) {
     push()
     c.globalAlpha = a.t * 0.031
-    lia(a.x, a.y, a.d, 1)
+    lia(a.x, a.y, a.d, 1, null, true)
     pop()
   }
   if (trial) giftArt()

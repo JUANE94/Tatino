@@ -164,7 +164,8 @@ const golpes = (() => {
     const fade = t <= m.s ? 1 : 1 - (t - m.s) / 7
     if (fade <= 0) return
     const k = soft(min(1, (t - m.w) / (m.s - m.w)))
-    push(p.x + p.dir * 8, p.y - 40, p.dir, 1)
+    const [hx, hy] = cuerpo.hub()
+    push(p.x + p.dir * (8 + hx), p.y - 40 + hy, p.dir, 1)
     c.globalAlpha *= fade
     if (m.raise) {
       glow(6, -70, 90, hue, 0.9)
