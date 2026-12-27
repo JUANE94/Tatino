@@ -24,9 +24,11 @@
   practice = false
   mode = 'menu'
   choose(3)
+  epopeya.shown() && epopeya.leave() // the map of the journey
   check(mode === 'menu', 'A locked titan can be chosen')
   practice = true
   choose(3)
+  epopeya.shown() && epopeya.leave() // the map of the journey
   check(mode === 'play' && id === LIA && run.practice, 'Lía is missing from the practice')
   abandon()
   window.dispatchEvent(new MessageEvent('message', { data: 'titanomaquia:lia' }))
@@ -35,6 +37,7 @@
   retos.look4lia()
   check(retos.lia() && JSON.parse(localStorage.getItem(slot)).lia, 'Lía does not join')
   choose(3)
+  epopeya.shown() && epopeya.leave() // the map of the journey
   check(mode === 'play' && id === LIA && !!route, 'Lía cannot be chosen')
   // Her power: three cuts and some life back.
   start(LIA)

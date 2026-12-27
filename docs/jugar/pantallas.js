@@ -96,11 +96,13 @@ const pantallas = (() => {
   const sound = () => [muted ? 'Sonido: no' : tunes ? 'Sonido: todo' : 'Sin música', toggleSound]
   // Four titans
   const heroes = (y, h, act) => [0, 1, 2, 3].map((i) => ({ x: 20 + i * 112, y, w: 104, h, act: () => act(i) }))
+  // Once inside, the map and the story belong to epopeya.js
   const cards = (y, h, act) => [0, 1, 2].map((i) => ({ x: 36 + i * 140, y, w: 128, h, act: () => act(i) }))
   function regions() {
+    if (epopeya.shown()) return epopeya.regions()
     if (mode === 'title')
       return [
-        { x: 24, y: 58, w: 210, h: 162, act: enterTitans },
+        { x: 24, y: 58, w: 210, h: 162, act: epopeya.enter },
         { x: 246, y: 58, w: 210, h: 162, act: openEcos },
         ...row(230, 20, [['Desafío del día', enterDaily], ['Primeros pasos', enterGuide], ['Ajustes', openControls], full() || sound()]),
       ]
@@ -120,11 +122,11 @@ const pantallas = (() => {
         ...[0, 1, 2, 3].flatMap((i) => heroes(132 + i * 25, 22, (n) => retos.wear(retos.order[n], i))),
         ...row(240, 20, [['Volver', enterTitans]]),
       ]
-    if (mode === 'gift') return cards(92, 142, select)
+    if (mode === 'gift') return cards(92, 142, choose)
     if (mode === 'pause')
       return [
         ...row(205, 19, [['Continuar', resume], lesson ? ['Saltar la guía', guia.finish] : ['Repetir intento', replay], ['Salir al menú', abandon]]),
-        ...row(230, 19, [['Ajustes', openControls], ['Enviar opinión', giveOpinion], full(), sound()]),
+        ...row(230, 19, [['Ajustes', openControls], ['Enviar opinión', giveOpinion], full(), sound(), !lesson && ['Mapa del viaje', epopeya.open]]),
       ]
     if (mode === 'lost' || mode === 'win') return row(206, 26, [[run.daily ? 'Intentarlo otra vez' : 'Repetir esta semilla', replay], !run.practice && ['Compartir', diario.show], ['Enviar opinión', giveOpinion], ['Volver al menú', abandon]])
     if (mode === 'controls')
@@ -641,5 +643,5 @@ const pantallas = (() => {
     }
     if (r.timer || !frame) tag(r.notice, 240, hero.y < 111 ? (r.sea ? 170 : 202) : 44)
   }
-  return { feats, text, say, panel, keycap, tag, regions, title: titleScreen, menu, gift: giftScreen, summary, controls, hud }
+  return { feats, face, pill, text, say, panel, keycap, tag, regions, title: titleScreen, menu, gift: giftScreen, summary, controls, hud }
 })()

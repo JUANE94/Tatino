@@ -81,6 +81,7 @@
   <script src="criaturas.js"></script>
   <script src="mundo.js"></script>
   <script src="furia.js"></script>
+  <script src="epopeya.js"></script>
   <script src="efectos.js"></script>
   <script>
     const canvas = document.querySelector('canvas'),
@@ -1530,11 +1531,19 @@
     }
     // The first game starts in the guided room.
     function choose(place) {
-      if (mode !== 'menu') return select(place)
+      if (mode !== 'menu') {
+        const was = level
+        select(place)
+        if (level !== was) epopeya.march()
+        return
+      }
       const n = retos.order[place]
       if (n === LIA && !practice && !retos.lia()) return beep(150)
       if (mode === 'menu' && !learned && !practice) guia.start(n, true)
-      else select(n)
+      else {
+        select(n)
+        epopeya.march()
+      }
     }
     function resetFight(arena) {
       route = null
@@ -1927,7 +1936,8 @@
       }
     }
     function back() {
-      if (mode === 'pause') resume()
+      if (mode === 'prologo' || mode === 'viaje') epopeya.leave()
+      else if (mode === 'pause') resume()
       else if (mode === 'controls') closeControls()
       else if (mode === 'menu') leaveMenu()
       else if (mode === 'feats') enterTitans()
@@ -1958,7 +1968,7 @@
       if (k === 't' && mode === 'menu') return togglePractice()
       if (k === 'r' && (mode === 'lost' || mode === 'win')) return replay()
       if (k.length === 1 && (mode === 'menu' ? '1234' : mode === 'gift' ? '123' : '').includes(k)) return choose(+k - 1)
-      if (k === 'Enter') {
+      if (k === 'Enter' || (epopeya.ready() && (k === ' ' || k === 'j'))) {
         // A jump that was still being pressed must not choose a reward.
         if (mode === 'gift' && performance.now() - opened < 350) return
         pantallas.regions()[focus]?.act()
@@ -2277,6 +2287,7 @@
     // The scene, from back to front. arena.js, reino.js and pantallas.js hold the artwork.
     function draw() {
       if (mode === 'title') return pantallas.title()
+      if (epopeya.shown()) return epopeya.draw()
       if (mode === 'menu') return pantallas.menu()
       if (mode === 'feats') return pantallas.feats()
       if (mode === 'controls') return pantallas.controls()
@@ -2388,6 +2399,7 @@
       luz.bloom()
       efectos.screen()
       pantallas.hud()
+      epopeya.hud()
       if (route?.transition) {
         c.fillStyle = 'rgba(4,6,15,' + (1 - route.transition / 45) + ')'
         c.fillRect(0, 0, 480, 270)
@@ -2436,7 +2448,9 @@
         }
       }
       retos.watch()
+      epopeya.step()
       efectos.after()
+      epopeya.ending()
       musica.listen()
     }
     function loop(now) {

@@ -4,14 +4,15 @@ const piezas = (() => {
   const { sin, cos, max, min, abs, atan2, PI } = Math
   // x, y, width, height on the sheet; the joint inside the piece; units per pixel
   const rigs = {
+    // Drawn by herramientas/enemigos.js
     tifon: {
-      head: [572, 627, 518, 333, 202, 223, 0.25],
-      open: [274, 0, 517, 462, 202, 223, 0.25],
-      neck: [0, 1579, 541, 131, 2, 66, 0.2857],
-      coil: [0, 1338, 755, 237, 377, 228, 0.3636],
-      torso: [0, 627, 568, 390, 284, 196, 0.3158],
-      arm: [0, 0, 270, 623, 135, 611, 0.2632],
-      wing: [0, 1021, 452, 313, 414, 74, 0.5],
+      head: [0, 0, 395, 261, 172, 188, 0.3125],
+      open: [399, 0, 395, 338, 172, 188, 0.3125],
+      neck: [798, 0, 486, 118, 4, 59, 0.2857],
+      coil: [0, 342, 644, 202, 321, 189, 0.433],
+      torso: [648, 342, 505, 384, 252, 230, 0.405],
+      arm: [1157, 342, 223, 476, 121, 465, 0.3655],
+      wing: [0, 822, 437, 338, 398, 123, 0.5556],
     },
     // Drawn by herramientas/personajes.js: helms of living shadow, and what Lía wears
     heroes: {

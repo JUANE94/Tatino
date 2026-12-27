@@ -2,7 +2,7 @@
 
 **Tres dioses. Una sola vida.** Elige a Atlas, Cronos o Prometeo y enfréntate a Ares, Poseidón y Zeus. Cada intento cambia el recorrido. ¿Aceptarías una maldición para golpear más fuerte?
 
-**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V34 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v34.zip)** · Incluye Ecos del Olympo
+**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V35 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v35.zip)** · Incluye Ecos del Olympo
 
 Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en la portada. Puedes jugar sin conexión.
 
@@ -15,6 +15,16 @@ El portal y las victorias no te curan automáticamente. Las franjas rojas antici
 Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni conexión. Conserva los archivos `.js` y las carpetas `arte`, `musica` y `lete` junto a `index.html`, o ejecuta `python3 build.py` para reunir los dos juegos en un único `Titanomaquia.html`.
 
 La web del juego está en `docs/`. Tras cambiar el juego o el tráiler, ejecuta `python3 web.py` para actualizar la copia que sirve GitHub Pages.
+
+## V35 · Una sola historia
+
+- **Prólogo de El asalto al Olimpo:** empieza donde termina Ecos del Olympo y cuenta por qué los titanes suben a por los dioses. Se puede saltar y volver a ver desde el mapa.
+- **Mapa del viaje:** el hilo rojo avanza del Refugio al Tártaro, por el mar y hasta la cima. Sale al empezar cada viaje y se abre desde la pausa.
+- **Titanes y dioses hablan:** al empezar cada tramo y cada combate, con una respuesta propia de cada personaje. El combate no se detiene.
+- **Finales:** uno al vencer a Zeus y otro al vencer a Tifón, con una escena para cada personaje.
+- **Tifón rehecho:** cabezas, armadura, puños y alas con el estilo de los héroes. Sus ataques no cambian.
+
+La práctica y el desafío del día van directos a la partida, sin mapa ni escenas.
 
 ## V34 · Un viaje con principio y final
 

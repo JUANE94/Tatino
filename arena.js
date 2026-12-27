@@ -49,7 +49,7 @@ const arena = (() => {
   let borrowed = null
   function realm() {
     if (borrowed) return borrowed
-    if (['title', 'menu', 'feats', 'controls'].includes(mode) && !route) return realms[practice && mode === 'menu' ? 7 : 3]
+    if (['title', 'menu', 'feats', 'controls', 'prologo'].includes(mode) && !route) return realms[practice && mode === 'menu' ? 7 : 3]
     if (lesson) return realms[3]
     if (chamber) return realms[chamber.champion === champions[0] ? 4 : 5]
     return route ? zone(hero.x) : realms[level === 3 ? 9 : level]

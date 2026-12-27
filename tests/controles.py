@@ -50,6 +50,12 @@ def keyboard(page):
     page.wait_for_function('!mandos.filled()')
     key('ArrowLeft')
     key('Enter')
+    # The first visit tells the story. Escape skips it, and the map opens each journey.
+    assert page.evaluate("mode==='prologo'")
+    key('Escape')
+    assert page.evaluate("mode==='menu'")
+    key('Enter')
+    assert page.evaluate("mode==='viaje' && id===1 && !!route")
     key('Enter')
     assert page.evaluate("mode==='play' && id===1 && !!route")
     # A new key works at once, the freed one stops, and the choice is remembered.
@@ -105,9 +111,13 @@ def gamepad(page):
 
     page.evaluate('padOn=true')
     button(0)
-    assert page.evaluate("mode==='menu' && mandos.device==='mando'")
+    assert page.evaluate("mode==='prologo' && mandos.device==='mando'")
+    button(1)
+    assert page.evaluate("mode==='menu'")
     button(15)
     assert page.evaluate('focus===2')
+    button(0)
+    assert page.evaluate("mode==='viaje' && id===2")
     button(0)
     assert page.evaluate("mode==='play' && id===2 && hero.vy===0"), 'La confirmación no debe saltar'
     x = page.evaluate('hero.x')
@@ -130,8 +140,20 @@ def gamepad(page):
 
 def touch(page):
     page.touchscreen.tap(230, 200)
+    page.wait_for_function("mode==='prologo'")
+    # The picture is not covered by the button that fills the page. Loose files do not let
+    # the page read its own pixels, so this is measured in the packed game.
+    page.wait_for_function('tick-epopeya.tale.since>45')
+    assert page.evaluate('''()=>{draw();const k=canvas.width/480;let d;try{d=c.getImageData(20*k,20*k,440*k,150*k).data}catch{return document.scripts[0].src.startsWith('file:')}let n=0;for(let i=0;i<d.length;i+=4)n+=d[i];return n/(d.length/4)>40}''')
+    # Any place turns the page; the last one leads to the four titans.
+    for i in range(5):
+        page.wait_for_function('i=>epopeya.tale.page===i', arg=i)
+        page.touchscreen.tap(400, 150)
     page.wait_for_function("mode==='menu'")
     page.touchscreen.tap(340, 200)
+    page.wait_for_function("mode==='viaje'")
+    go = page.evaluate('''()=>{const r=pantallas.regions()[0],b=canvas.getBoundingClientRect();return [b.left+(r.x+r.w/2)*b.width/480,b.top+(r.y+r.h/2)*b.height/270]}''')
+    page.touchscreen.tap(*go)
     page.wait_for_function("mode==='play' && document.body.classList.contains('jugando')")
     cdp = page.context.new_cdp_session(page)
 

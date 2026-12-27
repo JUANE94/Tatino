@@ -108,9 +108,9 @@ const divino = (() => {
   const flash = (b) => (!b.hp ? max(0, 0.8 - fading() * 4) : b.inv > 6 ? 0.55 : b.inv > 4 ? 0.25 : 0)
   function head(image, rig, u, v, dir, scale, open, turn = 0, hot = true) {
     at(u, v, dir * scale, scale, dir * turn, () => {
-      if (open) glow(58, 24, 62, '#ff9a3c', 0.85)
+      if (open) glow(34, 24, 46, '#ff9a3c', 0.6)
       piezas.part(image, open ? rig.open : rig.head, 0, 0, 0)
-      glow(21, -11, 24, hot ? '#ffe08a' : '#7a3a3a', hot ? 0.7 + 0.2 * sin(tick * 0.1) : 0.5)
+      glow(21, -11, 24, hot ? '#ffe08a' : '#7a3a3a', hot ? 0.34 + 0.12 * sin(tick * 0.1) : 0.3)
     })
   }
   // Where the great head is: high in the sky, or down on the ground to breathe and rest.
@@ -192,7 +192,7 @@ const divino = (() => {
           if (lift < 1) piezas.part(image, rig.arm, 368, 224 - 260 * lift, 0.05, 0.76, 0.84)
           piezas.part(image, rig.arm, 496, 226, -0.06, 0.76, 0.84)
           piezas.part(image, rig.torso, 434, 142 + beat, 0, 0.98, 1 + 0.012 * beat)
-          glow(434, 135, 52 + b.phase * 8, '#ff9a3c', 0.6 + 0.2 * sin(tick * (0.05 + b.phase * 0.03)))
+          glow(434, 135, 40 + b.phase * 7, '#ff9a3c', 0.3 + 0.14 * sin(tick * (0.05 + b.phase * 0.03)))
           piezas.part(image, rig.coil, 424, 230, 0)
           if (!lowered(b)) greatHead(b, image, rig)
         },
@@ -317,5 +317,10 @@ const divino = (() => {
     if (!found) return star(17, 17, 14, '#ff8a4a')
     head(found[0], found[1], 15, 20, 1, 0.23, false)
   }
-  return { track, size, aura, behind, front, serpent, rock, face, power }
+  // The great head alone, for the end of the story
+  function mask(hot) {
+    const found = sheet()
+    if (found) head(found[0], found[1], 0, 0, 1, 1, hot > 0.45, 0, hot > 0.1)
+  }
+  return { track, size, aura, behind, front, serpent, rock, face, mask, power }
 })()

@@ -72,7 +72,10 @@ const guia = (() => {
     lesson = null
     efectos.sweep()
     show('menu', retos.place(id))
-    if (go) select(id, seed)
+    if (go) {
+      select(id, seed)
+      epopeya.march()
+    }
   }
   // Where to go, drawn in the world.
   function world() {
