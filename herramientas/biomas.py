@@ -38,3 +38,15 @@ out = out + (dawn - out) * np.clip(0.34 - abs(y - 0.45) * 0.9, 0, 1)
 out = out + (np.array([244, 247, 255]) / 255 - out) * snow * 0.85
 out = out + (np.array([206, 220, 248]) / 255 - out) * np.clip((y - 0.72) * 2.1, 0, 0.62)
 save(Image.fromarray((np.clip(out, 0, 1) * 255).astype('uint8')), 'hielo')
+
+# The garden of stone: the same trees turned to marble, under a green moon.
+img = load('jardin')
+a = np.asarray(img, float) / 255
+lum = (a @ [0.32, 0.5, 0.18])[..., None]
+dark, mid, light = (np.array(c) / 255 for c in ([10, 26, 32], [92, 138, 124], [232, 246, 214]))
+t = np.clip(lum * 1.25, 0, 1)
+stone = np.where(t < 0.5, dark + (mid - dark) * t * 2, mid + (light - mid) * (t * 2 - 1))
+out = stone * 0.86 + a * 0.14
+y = np.linspace(0, 1, size[1])[:, None, None]
+out = out * (1 - 0.35 * np.clip(y - 0.6, 0, 1))
+save(Image.fromarray((np.clip(out, 0, 1) * 255).astype('uint8')), 'marmol')

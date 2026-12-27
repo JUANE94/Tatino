@@ -12,12 +12,12 @@ for name in ('mar','jardin','oro'):
     src = src.replace('assets/' + path, url(path, 'image/webp'))
 html=(base/'index.html').read_text().replace('assets/cinzel.ttf',url('cinzel.ttf','font/ttf'))
 html=html.replace('<script src="game.js"></script>', '<script>\n'+src+'\n</script>')
-for file in ('../mandos.js', '../opinion.js', '../voces.js', 'trial-art.js', 'trial.js', 'depths.js', 'score.js', 'ascent.js', 'vida.js', 'criaturas.js', 'furia.js', 'guia.js', 'teclas.js', 'biomas.js', 'interfaz.js', 'arsenal.js', 'historia.js', 'golpes.js', 'encargos.js'):
+for file in ('../mandos.js', '../opinion.js', '../voces.js', 'trial-art.js', 'trial.js', 'depths.js', 'score.js', 'ascent.js', 'vida.js', 'criaturas.js', 'furia.js', 'guia.js', 'teclas.js', 'biomas.js', 'interfaz.js', 'arsenal.js', 'historia.js', 'medusa.js', 'golpes.js', 'encargos.js'):
     html = html.replace(f'<script src="{file}"></script>', '<script>\n'+(base/file).read_text()+'\n</script>')
 for path in ('ceto.mp3', 'morfeo.mp3', 'helios.mp3'):
     assert 'assets/' + path in html
     html = html.replace('assets/' + path, url(path, 'audio/mpeg'))
-for name in ('piedra', 'fuego', 'humo', 'hielo', 'hundida', 'palacio', 'forja', 'catacumbas', 'oro', 'tartaro', 'titanes', 'talos', 'hidra', 'sombras', 'cofres', 'refugio'):
+for name in ('piedra', 'fuego', 'humo', 'hielo', 'hundida', 'palacio', 'forja', 'catacumbas', 'oro', 'tartaro', 'titanes', 'talos', 'hidra', 'sombras', 'cofres', 'refugio', 'heroes', 'medusa', 'marmol'):
     path = '../arte/' + name + '.webp'
     assert path in html
     html = html.replace(path, 'data:image/webp;base64,' + b64encode((base / path).read_bytes()).decode())

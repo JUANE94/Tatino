@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parent.parent
 shots = sys.argv[1] if len(sys.argv) > 1 else None
-READY = "scene==='title' && biomas.every.length===8"
+READY = "scene==='title' && biomas.every.length===9 && vida.usable('heroes')"
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
     page = browser.new_page(viewport={'width': 640, 'height': 360})
@@ -39,7 +39,7 @@ with sync_playwright() as pw:
     print('Historia', page.evaluate("""()=>{const out=[];fresh();room(0,1170);check(interact()?.[0]==='Entrar al Refugio','door');hit('e');check(scene==='charla','first talk');draw()
       let n=0;while(scene==='charla'&&n++<20){hit('e');draw()}check(scene==='play'&&historia.inRefuge()&&n===6,'refuge '+n);draw();tap('tab');draw();tap('tab')
       put(1790,590);check(interact()[0]==='Leer el sello','clock open too soon');hit('e');go(1);check(scene==='charla','seal');draw();tap('escape')
-      historia.places.forEach((q,i)=>{put(historia.gates[i],590);check(interact()?.[0]==='Entrar','gate');hit('e');go(1);check(scene==='charla'&&historia.level()===q,'call');tap('escape');foes=[]
+      historia.places.slice(0,3).forEach((q,i)=>{put(historia.gates[i],590);check(interact()?.[0]==='Entrar','gate');hit('e');go(1);check(scene==='charla'&&historia.level()===q,'call');tap('escape');foes=[]
         put(2465,590);go(3);p.x=2600;go(1);check(p.x<=2470&&!boss,'barred')
         q.voices.forEach(([x,y],k)=>{put(x,y);check(biomas.count(q)===k+1,'seal '+k)});draw()
         put(2700,590);check(boss?.jailer===i,'no jailer');draw();const top=boss.hp

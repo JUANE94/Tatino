@@ -38,22 +38,35 @@ const historia = (() => {
       voices: [[1140, -430], [300, 1160], [2150, 60]], relic: [1490, 1160],
       foes: [[640, 590], [1020, 590], [1410, 590], [2190, 590], [600, 0, 1], [1520, -420, 1], [1930, -70], [860, 780, 1], [600, 1030]],
     },
+    {
+      name: 'El Jardín de Piedra', titan: 3, area: 1, trick: 'gaze', flavor: 1, hue: '#7dff9a', w: 3600, tough: 1,
+      art: '../arte/marmol.webp', tip: 'Cuando se abra el ojo, dale la espalda',
+      look: { light: '#e2ffd6', deep: '#06150f', top: 'rgb(166,186,170)', side: 'rgb(104,126,118)', dark: '#13221f', leaf: 'rgb(74,150,96)', dry: 'rgb(190,214,150)', mist: '#8fc4a4', fire: 'cian' },
+      tiles: [
+        [0, 590, 440], [600, 590, 320], [1080, 590, 340], [1580, 590, 320], [2060, 590, 250], [2400, 590, 1200],
+        [360, 470, 160], [600, 352, 170], [860, 235, 180], [1120, 118, 180], [1400, 0, 190], [1660, -118, 190], [1380, -236, 190], [1110, -352, 210], [1930, 0, 170], [2170, -118, 160],
+        [760, 760, 230], [480, 900, 220], [760, 1030, 240], [1060, 1160, 260], [1380, 1040, 240], [1680, 900, 240, 'wind'], [1380, 1290, 240],
+      ],
+      voices: [[1215, -352], [1500, 1290], [2250, -118]], relic: [590, 900],
+      foes: [[760, 590], [1250, 590], [1740, 590], [1000, 90, 1], [1500, -340, 1], [1480, -236], [1190, 1000, 1], [1490, 1040]],
+    },
   ]
   const refuge = {
-    name: 'El Refugio', refuge: true, area: 0, art: '../arte/refugio.webp', trick: 'home', flavor: 2, hue: '#ffd99a', w: 1960, tip: '',
+    name: 'El Refugio', refuge: true, area: 0, art: '../arte/refugio.webp', trick: 'home', flavor: 2, hue: '#ffd99a', w: 2400, tip: '',
     look: { light: '#ffe2b0', deep: '#120c20', top: 'rgb(196,166,146)', side: 'rgb(132,104,112)', dark: '#1a1226', leaf: 'rgb(120,120,84)', dry: 'rgb(220,164,96)', mist: '#e0a884', fire: 'fuego' },
-    tiles: [[0, 590, 1960]], voices: [], foes: [],
+    tiles: [[0, 590, 2400]], voices: [], foes: [],
   }
   for (const q of [...places, refuge]) biomas.add(q)
-  const gates = [660, 1030, 1400]
+  const gates = [660, 1030, 1400, 2150]
   const who = {
-    0: ['Atlas', '#ffb066'], 1: ['Cronos', '#c9a2ff'], 2: ['Prometeo', '#5ff2dc'],
+    0: ['Atlas', '#ffb066'], 1: ['Cronos', '#c9a2ff'], 2: ['Prometeo', '#5ff2dc'], 3: ['Medusa', '#7dff9a'],
     lia: ['Lía', '#a8ffff'], madre: ['Mnemósine', '#ffe9a8'], helios: ['Helios', '#ffd483'],
   }
   const jailers = [
     { name: 'Talos', hue: '#ff9a51', hp: 36, song: 2, voice: 'talos', x: 3260 },
     { name: 'Hidra', hue: '#63ffd9', hp: 44, song: 1, voice: 'hidra', x: 3180 },
     { name: 'Aelo', hue: '#e07bff', hp: 30, song: 0, voice: 'arpia', x: 3260 },
+    { name: 'Medusa', hue: '#7dff9a', hp: 48, song: 1, voice: 'medusa', x: 3200 },
   ]
   // ---- What they say
   const first = [
@@ -68,6 +81,7 @@ const historia = (() => {
     [[0, '¿Quién anda ahí abajo? No hagas ruido. Si pierdo la cuenta, se cae el cielo.'], ['lia', '¿Qué cuentas?'], [0, 'No lo sé. Eso es lo que me quitaron.']],
     [[1, 'Llegas tarde. O pronto. Aquí es lo mismo: esta torre la construí yo.'], ['lia', '¿Tú hiciste el reloj?'], [1, 'Lo hice para que nadie se perdiera una puesta de sol. Mira en qué lo ha convertido Helios.']],
     [[2, '¡Eh, la del casco! Si vienes a ver cómo me come el pájaro, el espectáculo es al amanecer.'], ['lia', 'Vengo a que hoy no haya función.'], [2, 'Me caes bien. Cuidado con el suelo: está vivo.']],
+    [[3, 'Vete. Todo el que viene a salvarme acaba de adorno.'], ['lia', '¿Quién te hizo esto?'], [3, 'El mismo sol que buscas. Yo cantaba en el templo de tu madre, y él no soportaba que alguien más brillara.'], [3, 'Si sigues, dame la espalda cuando se abra el ojo. No sé cerrarlo sola.']],
   ]
   const thanks = [
     [
@@ -90,6 +104,13 @@ const historia = (() => {
       ['lia', 'Mi madre decía que un nombre dicho junto al fuego dura más.'],
       [2, 'Eso se lo enseñé yo. Coge la antorcha, prima. Vamos a decir unos cuantos.'],
     ],
+    [
+      [3, 'Está... oscuro. Se ha cerrado. ¿Has sido tú?'],
+      ['lia', 'Has sido tú. Yo solo he dejado de tenerte miedo.'],
+      [3, 'Llevaba tanto tiempo sin que nadie se quedara a escucharme que empecé a hablar con las estatuas.'],
+      ['lia', 'En el Refugio hay un fuego torcido y tres que no se callan. Ven.'],
+      [3, 'Entonces llévate mi Égida. A mí me encerraba dentro. A ti te guardará las espaldas.'],
+    ],
   ]
   const chats = [
     [
@@ -106,6 +127,11 @@ const historia = (() => {
       [[2, 'He encendido la hoguera con una sola mano. Lo menciono por si alguien quiere aplaudir.'], ['lia', 'Ha quedado torcida.'], [2, 'Es fuego, prima. Está torcido por naturaleza.']],
       [[2, 'A Atlas le he dicho que descanse. Me ha contestado que está descansando de pie.'], ['lia', 'Déjalo. Creo que es feliz.'], [2, 'Lo sé. Por eso no me callo.']],
       [[2, 'Si mañana no me acuerdo de ti, cuéntame un chiste malo. Me fiaré enseguida.'], ['lia', 'Mañana te vas a acordar.'], [2, 'Dilo otra vez, más cerca del fuego.']],
+    ],
+    [
+      [[3, 'Me siento lejos, por si acaso.'], ['lia', 'Atlas te ha guardado sitio en la primera piedra.'], [3, 'Lo he visto. La ha limpiado con la manga.']],
+      [[3, 'A las serpientes les gusta Prometeo. Dicen que está calentito.'], ['lia', '¿Las serpientes hablan?'], [3, 'Todo el rato. Tú les caes bien porque no gritas.']],
+      [[3, 'He ido a ver a los del jardín. Uno ha movido un dedo.'], ['lia', 'Cuando se pare el reloj, volverán todos.'], [3, 'Pues les debo una disculpa a cuarenta y dos personas. Iré ensayando.']],
     ],
   ]
   const council = [
@@ -139,12 +165,14 @@ const historia = (() => {
     help = 0,
     rocks = [],
     shocks = [],
-    visits = [0, 0, 0],
+    visits = [0, 0, 0, 0],
     ghost = null,
     liaPage = null
   const images = {}
   for (const f of ['titanes', 'talos', 'hidra', 'sombras']) (images[f] = new Image()).src = { titanes: '../arte/titanes.webp', talos: '../arte/talos.webp', hidra: '../arte/hidra.webp', sombras: '../arte/sombras.webp' }[f]
   const level = () => (trial || biomas.at()?.titan === undefined ? null : biomas.at())
+  // Titans already free; Medusa is not one of the three hands of the clock.
+  const titans = (list = freed) => [0, 1, 2].filter((n) => (list.has ? list.has(n) : list.includes(n))).length
   const inRefuge = () => !trial && !!biomas.at()?.refuge
 
   // ---- Saved game
@@ -174,7 +202,7 @@ const historia = (() => {
     encargos.reset()
     freed.clear()
     told.clear()
-    visits = [0, 0, 0]
+    visits = [0, 0, 0, 0]
     help = 0
     arsenal.reset()
   }
@@ -197,19 +225,19 @@ const historia = (() => {
     for (const n of o.freed) if (places[n]) freed.add(n)
     visits = places.map((_, i) => floor(o.visits[i]) || 0)
     arsenal.unpack(o.bag)
-    for (const n of freed) arsenal.has.arms.add(n + 1)
+    for (const n of freed) if (n < 3) arsenal.has.arms.add(n + 1)
     if (bells === 2) biomas.visit(refuge, 330)
     else room(0, bells ? 970 : 930)
     chime()
   }
   const summary = () => {
     const o = saved()
-    return `${o.freed.length} / 3 titanes   ·   ${o.memories.length} recuerdos   ·   ${floor(o.bag.ecos) || 0} ecos`
+    return `${titans(o.freed)} / 3 titanes   ·   ${o.memories.length} recuerdos   ·   ${floor(o.bag.ecos) || 0} ecos`
   }
   const stats = () => [
     [arsenal.has.ecos, 'Ecos'],
     [memories.size + ' / 7', 'Recuerdos'],
-    [freed.size + ' / 3', 'Titanes'],
+    [titans() + ' / 3', 'Titanes'],
     [arsenal.has.got.size + ' / 12', 'Habilidades'],
     [arsenal.has.open.size + ' / ' + arsenal.chests.length, 'Cofres'],
     [encargos.done.size + ' / 6', 'Encargos'],
@@ -218,12 +246,13 @@ const historia = (() => {
   function goal() {
     if (encargos.active()) return encargos.now.quest.rule
     const q = level()
+    if (q?.titan === 3) return freed.has(3) ? 'El jardín está en calma. Vuelve a la puerta cuando quieras.' : 'Rompe los tres sellos y enfréntate a Medusa. Cuando abra los ojos, dale la espalda.'
     if (q) return freed.has(q.titan) ? `${who[q.titan][0]} ya es libre. Vuelve a la puerta cuando quieras.` : `Rompe los tres sellos y vence a ${jailers[q.titan].name} para liberar a ${who[q.titan][0]}.`
     if (biomas.at() && !inRefuge()) return 'Reúne las tres voces perdidas para despertar un recuerdo.'
     if (area === 2) return cleared ? 'Decide el destino del reloj.' : 'Vence a Helios.'
     if (!bells) return 'Busca la campana del jardín, al este. Hay puertas ocultas en las rutas altas y profundas.'
     if (bells === 1) return 'Vuelve al atrio y cruza el abismo del oeste con el Velo.'
-    return freed.size < 3 ? 'Desde el Refugio, tras la puerta del atrio, libera a los tres titanes.' : 'Los titanes son libres. Abre el reloj desde el Refugio.'
+    return titans() < 3 ? 'Desde el Refugio, tras la puerta del atrio, libera a los tres titanes.' : 'Los titanes son libres. Abre el reloj desde el Refugio.'
   }
 
   // ---- Dialogues
@@ -275,13 +304,15 @@ const historia = (() => {
       if (near(gates[n])) return ['Entrar', () => enterLevel(n)]
       if (freed.has(n) && near(gates[n] + 150, 66)) return ['Hablar con ' + who[n][0], () => chat(n)]
     }
+    if (near(gates[3])) return titans() ? ['Entrar', () => enterLevel(3)] : ['Mirar', () => say([['madre', 'Más allá solo hay estatuas. No vayas sola: libera antes a un titán.']])]
+    if (freed.has(3) && near(gates[3] + 150, 66)) return ['Hablar con Medusa', () => chat(3)]
     if (near(1790, 90))
-      return freed.size === 3
+      return titans() === 3
         ? ['Abrir el reloj', () => once('consejo', council, () => (arsenal.gather(), save(), room(2, 170)))]
         : ['Leer el sello', () => say([['madre', `Tres agujas cierran esta puerta. Aún quedan cadenas: libera a ${[0, 1, 2].filter((n) => !freed.has(n)).map((n) => who[n][0]).join(' y a ').replace(/ y a (?=.* y a )/, ', a ')}.`]])]
   }
   function chat(n) {
-    const k = min(visits[n], freed.size - 1),
+    const k = clamp(visits[n], 0, freed.size - 1),
       quest = encargos.next(n)
     // What was already said is not repeated before a task.
     if (quest && told.has('charla' + n + k)) return encargos.offer(n)
@@ -294,14 +325,15 @@ const historia = (() => {
   }
   function target() {
     if (encargos.active()) return encargos.target()
-    if (inRefuge()) return freed.size === 3 ? 'Abre el reloj  •  Este' : 'Elige una prisión'
+    if (inRefuge()) return titans() === 3 ? 'Abre el reloj  •  Este' : 'Elige una prisión'
     const n = biomas.count(level())
-    return freed.has(level().titan) ? 'Titán libre  •  Vuelve a la puerta' : n < 3 ? 'Sellos rotos  •  ' + n + ' / 3' : boss ? '' : 'El carcelero espera  •  Este'
+    return freed.has(level().titan) ? (level().titan === 3 ? 'Jardín en calma' : 'Titán libre') + '  •  Vuelve a la puerta' : n < 3 ? 'Sellos rotos  •  ' + n + ' / 3' : boss ? '' : (level().titan === 3 ? 'Medusa' : 'El carcelero') + ' espera  •  Este'
   }
   const barred = () => level() && !freed.has(level().titan) && biomas.count(level()) < 3
 
   // ---- Every step
   function clear() {
+    medusa.clear()
     rocks = []
     shocks = []
     ghost = prize = null
@@ -366,7 +398,7 @@ const historia = (() => {
     rocks = []
     shake = 10
     note(92, 1.3, 0.34, 'triangle', 0, 40)
-    guia.say(`${j.name}, carcelero de ${who[n][0]}`, 130)
+    guia.say(n === 3 ? 'Medusa, la voz del templo' : `${j.name}, carcelero de ${who[n][0]}`, 130)
   }
   const wild = (b) => b.hp <= b.max / 2
   function strikeMarks(b, n, gap) {
@@ -401,7 +433,7 @@ const historia = (() => {
     b.t--
     const dx = p.x - b.x
     if (b.stage === 'rest' || b.stage === 'low') b.dir = dx < 0 ? -1 : 1
-    ;[talos, hydra, aelo][b.jailer](b, dx)
+    ;[talos, hydra, aelo, medusa.fight][b.jailer](b, dx)
     const idle = b.stage === 'rest'
     if ((b.jailer === 2 ? b.stage === 'dive' : true) && abs(p.x - b.x) < 44 && abs(p.y - b.y) < 86) damage(b.x, false, idle)
   }
@@ -527,7 +559,7 @@ const historia = (() => {
     say(thanks[n], () => {
       freed.add(n)
       arsenal.gather()
-      arsenal.give(n + 1)
+      if (n < 3) arsenal.give(n + 1)
       p.hp = life()
       save()
       scene = 'premio'
@@ -538,11 +570,11 @@ const historia = (() => {
   function claim() {
     const { n } = prize
     prize = null
-    enterRefuge(gates[n] + 60)
+    enterRefuge(gates[n] + 40)
   }
   // Against Helios, unleashed, each titan comes once.
   function helpers() {
-    if (area !== 2 || !boss || boss.jailer !== undefined || !boss.roused || freed.size < 3) return
+    if (area !== 2 || !boss || boss.jailer !== undefined || !boss.roused || titans() < 3) return
     if (boss.awe) return (help = 0)
     help++
     const at = { 30: 0, 330: 1, 630: 2 }[help]
@@ -562,6 +594,7 @@ const historia = (() => {
   // ---- Drawing
   // k: height of the figure in units of the sheet
   function titan(n, x, y, k, dir = 1) {
+    if (n === 3) return medusa.figure(x, y, k * 1.72, dir, { calm: 1 })
     if (!images.titanes.naturalWidth) return
     push(x, y + 1.5 * sin(time * 0.05 + n * 2), dir * k, k)
     c.drawImage(images.titanes, n * 450, 0, 450, 440, -225, -400, 450, 440)
@@ -595,6 +628,7 @@ const historia = (() => {
     }
   }
   function jailer(b) {
+    if (b.jailer === 3) return medusa.draw(b)
     const file = ['talos', 'hidra', 'sombras'][b.jailer]
     push(b.x, b.y, b.dir * [1.55, 1.7, 2.3][b.jailer], [1.55, 1.7, 2.3][b.jailer])
     glow(0, -72, 130, b.wild ? rose : b.hue, 0.45)
@@ -644,6 +678,7 @@ const historia = (() => {
     pop()
   }
   function warnings(b) {
+    if (b.jailer === 3) medusa.warnings(b)
     if (b.stage === 'bite') {
       const k = clamp((48 - b.t) / 48, 0, 1)
       for (let i = 0; i < 6; i++) {
@@ -694,6 +729,7 @@ const historia = (() => {
       art('M-14 0Q0 -8 2 -26Q12 -12 12 0Z', ivory)
       pop()
     }
+    medusa.world()
     if (ghost) {
       alpha(min(1, ghost.t / 25, (121 - ghost.t) / 12) * 0.92)
       titan(ghost.n, ghost.x, 590, 0.46, boss && boss.x < ghost.x ? -1 : 1)
@@ -707,7 +743,7 @@ const historia = (() => {
         rect(2492, 0, 44, 590, grad(2492, 0, 2536, 0, q.hue + '00', q.hue + 'b0', q.hue + '00'))
         for (let i = 0; i < 9; i++) star(2514 + 8 * sin(time * 0.05 + i), 590 - ((time * 1.4 + i * 66) % 590), 13, ivory)
       }
-      if (!freed.has(q.titan) && !prize?.show) {
+      if (q.titan < 3 && !freed.has(q.titan) && !prize?.show) {
         // The prisoner, in chains
         if (!boss || boss.jailer === undefined || boss.hp > 0) captive(q)
       }
@@ -737,14 +773,17 @@ const historia = (() => {
       titan(n, gates[n] + 150, 590, 0.42, p.x < gates[n] + 150 ? -1 : 1)
       encargos.sign(n, gates[n] + 150, 372)
     }
-    monument(1790, false, freed.size < 3)
+    biomas.gate(gates[3], 590, places[3], false, 1, freed.has(3))
+    marco.say(places[3].name, gates[3], 330, 22, places[3].hue)
+    if (freed.has(3)) titan(3, gates[3] + 150, 590, 0.42, p.x < gates[3] + 150 ? -1 : 1)
+    monument(1790, false, titans() < 3)
     marco.say('El reloj', 1790, 262, 22, gold)
     for (let n = 0; n < 3; n++) star(1750 + n * 40, 300, 15, freed.has(n) ? who[n][1] : '#45516a')
   }
   // The titans already free stand by Lía on the title.
   function companions() {
     const list = saved()?.freed || []
-    list.forEach((n, i) => places[n] && titan(n, 1012 + i * 104, 590, 0.46, -1))
+    list.filter((n) => n < 3).forEach((n, i) => titan(n, 1012 + i * 104, 590, 0.46, -1))
   }
   function portrait(id, x, y, lit) {
     alpha(lit ? 1 : 0.42)
@@ -805,9 +844,25 @@ const historia = (() => {
     pop()
     return lines
   }
+  function shieldArt(x, y, k) {
+    push(x, y, k)
+    oval(0, 0, 104, 104, grad(-80, -90, 80, 90, '#fffbd0', '#d9a04a', '#5d3a12'), ink, 9)
+    oval(0, 0, 82, 82, grad(-60, -70, 60, 70, '#e2ffd6', '#3f9a68', '#0b2a22'), ink, 5)
+    for (let i = 0; i < 16; i++) {
+      c.rotate(PI / 8)
+      oval(0, 93, 5, 5, ivory, '#7a4a18', 2)
+    }
+    art('M0 -62C34 -62 50 -34 46 -2C42 34 20 58 0 70C-20 58 -42 34 -46 -2C-50 -34 -34 -62 0 -62Z', '#06140f', ink, 5)
+    for (const d of [-1, 1]) {
+      art(`M${d * 8} 2Q${d * 22} -18 ${d * 38} -14Q${d * 32} 10 ${d * 14} 10Z`, '#7dff9a', '#d8ffc9', 2)
+      glow(d * 23, -3, 26, '#7dff9a', 0.7)
+      for (let i = 0; i < 3; i++) art(`M${d * (8 + i * 12)} -52Q${d * (20 + i * 20)} -84 ${d * (40 + i * 16)} ${-66 + i * 18}Q${d * (30 + i * 12)} ${-58 + i * 12} ${d * (22 + i * 9)} ${-44 + i * 8}Z`, i % 2 ? '#1f6b4b' : '#63c987', ink, 3)
+    }
+    pop()
+  }
   function prizeScreen() {
     const { n } = prize,
-      w = arsenal.weapons[n + 1]
+      w = n < 3 ? arsenal.weapons[n + 1] : { name: 'La Égida', hue: '#7dff9a', line: 'El escudo de quien ya no tiene miedo', power: 'Reflejo', use: 'Golpea un disparo y volverá contra quien lo lanzó' }
     rect(0, 0, 1280, 720, '#060a1ae8')
     glow(640, 350, 420, w.hue, 0.6)
     push(640, 350, 1, 1, time * 0.003)
@@ -818,15 +873,18 @@ const historia = (() => {
     }
     pop()
     titan(n, 230, 560, 0.95)
-    push(570, 370, 2.9, 2.9, -0.42)
-    arsenal.blade(n + 1)
-    pop()
+    if (n === 3) shieldArt(640, 350, 1.25)
+    else {
+      push(570, 370, 2.9, 2.9, -0.42)
+      arsenal.blade(n + 1)
+      pop()
+    }
     marco.say(who[n][0] + ' es libre', 640, 70, 26, w.hue, { track: 2 })
     marco.headline(w.name, 640, 130, 60)
     marco.say(w.line, 1040, 280, 25, ivory, { face: 'Georgia', room: 420 })
     marco.say('Poder: ' + w.power, 1040, 330, 27, w.hue, { room: 420 })
     marco.say(w.use, 1040, 372, 23, ivory, { face: 'Georgia', room: 420 })
-    marco.say('Tres habilidades nuevas en la hoguera', 1040, 432, 23, gold, { face: 'Georgia', room: 430 })
+    marco.say(n === 3 ? 'Siempre va contigo' : 'Tres habilidades nuevas en la hoguera', 1040, 432, 23, gold, { face: 'Georgia', room: 430 })
     marco.pill('Volver al Refugio', 640, 630, 420, 70, true)
   }
   // Seals, doors and the prisoner on the map
@@ -853,14 +911,14 @@ const historia = (() => {
   }
   // Storm of the tasks
   const drop = (x, y) => rocks.push({ x, y, t: 0 })
-  const wave = (x, dir) => shocks.push({ x, dir, t: 135 })
+  const wave = (x, dir, t = 135) => shocks.push({ x, dir, t })
   function calm() {
     rocks = []
     shocks = []
   }
   return {
     places, refuge, gates, freed, told, council, danger: () => ({ rocks, shocks }), save, saved, forget, reset, resume, summary, wake, drop, wave, calm, stats, goal, say, next, interact, enterRefuge, enterLevel,
-    target, step, clear, guard, defeated, finish, claim, jailer, warnings, world, companions, talkScreen, prizeScreen, chart, hud, farewell, wrap, level, inRefuge, titan,
+    target, step, clear, guard, defeated, finish, claim, jailer, warnings, world, companions, talkScreen, prizeScreen, chart, hud, farewell, wrap, level, inRefuge, titan, titans,
     get talk() {
       return talk
     },

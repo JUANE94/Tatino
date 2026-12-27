@@ -2,7 +2,7 @@
 
 **Tres dioses. Una sola vida.** Elige a Atlas, Cronos o Prometeo y enfréntate a Ares, Poseidón y Zeus. Cada intento cambia el recorrido. ¿Aceptarías una maldición para golpear más fuerte?
 
-**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V29 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v29.zip)** · Incluye Ecos del Olympo
+**[Jugar en el navegador](https://juane94.github.io/Tatino/)** · **[Descargar la V30 para navegador](https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v30.zip)** · Incluye Ecos del Olympo
 
 Descomprime el ZIP, abre `index.html` en un navegador moderno y elige juego en la portada. Puedes jugar sin conexión.
 
@@ -15,6 +15,13 @@ El portal y las victorias no te curan automáticamente. Las franjas rojas antici
 Si has clonado el repositorio, también puedes ejecutar `python3 -m http.server 8000` y visitar http://localhost:8000. El juego no requiere dependencias ni conexión. Conserva los archivos `.js` y las carpetas `arte`, `musica` y `lete` junto a `index.html`, o ejecuta `python3 build.py` para reunir los dos juegos en un único `Titanomaquia.html`.
 
 La web del juego está en `docs/`. Tras cambiar el juego o el tráiler, ejecuta `python3 web.py` para actualizar la copia que sirve GitHub Pages.
+
+## V30 · Sombras vivas y El Jardín de Piedra
+
+- **Aspecto nuevo:** Atlas, Cronos, Prometeo y Lía son sombras vivas bajo yelmos griegos, con ojos afilados, grabados y joyas. Lía estrena coraza, falda, botas y guanteletes. Vale para los dos juegos y para los aspectos Mármol, Oro y Noche.
+- **El Jardín de Piedra:** una prisión nueva en Ecos del Olympo, con tres sellos, tres cofres, estatuas y un ojo que petrifica a quien lo mira.
+- **Medusa:** jefa con cuatro ataques. Cuando abre los ojos, hay que darle la espalda.
+- **La Égida:** al liberarla, los disparos que golpeas vuelven contra quien los lanzó. Medusa se queda en el Refugio, con sus conversaciones.
 
 ## V29 · Cuatro armas, seis encargos
 

@@ -22,6 +22,7 @@ const voces = (() => {
     golem: { length: 0.85, tune: [58, 70, 44], wave: 'square', mouth: [[360, 1], [980, 0.7]], growl: [19, 0.9], air: [900, 260, 1.1], loud: 2.6 },
     spark: { length: 0.4, tune: [660, 990, 1320], wave: 'triangle', mouth: [[1100, 1], [2600, 0.8]], shake: [33, 0.05], air: [5200, 3600, 0.3], loud: 0.9 },
     // Ecos del Olympo
+    medusa: { length: 1.2, tune: [330, 247, 196], wave: 'triangle', mouth: [[520, 1], [1180, 0.8], [2900, 0.4]], shake: [6.2, 0.05], growl: [27, 0.35], air: [6200, 4200, 1.5], loud: 1.6 },
     bestia: { length: 0.46, tune: [96, 142, 74], wave: 'sawtooth', mouth: [[430, 1], [980, 0.5]], growl: [25, 0.7], air: [760, 380, 0.7], loud: 3 },
     polilla: { length: 0.44, tune: [920, 1320, 840], wave: 'triangle', mouth: [[1200, 1], [2500, 0.7]], growl: [38, 0.9], air: [4600, 3300, 0.3], loud: 1.02 },
     ceto: { length: 1.9, tune: [104, 236, 62], wave: 'triangle', mouth: [[300, 1.4], [820, 0.6]], shake: [3.1, 0.05], growl: [9, 0.35], air: [420, 1300, 0.5], loud: 2.25 },

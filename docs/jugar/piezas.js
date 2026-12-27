@@ -13,8 +13,19 @@ const piezas = (() => {
       arm: [0, 0, 270, 623, 135, 611, 0.2632],
       wing: [0, 1021, 452, 313, 414, 74, 0.5],
     },
+    // Drawn by herramientas/personajes.js: helms of living shadow, and what Lía wears
+    heroes: {
+      atlas: [0, 0, 236, 352, 141, 279, 0.295],
+      cronos: [240, 0, 314, 382, 204, 309, 0.262],
+      prometeo: [558, 0, 215, 291, 123, 218, 0.262],
+      lia: [777, 0, 246, 291, 154, 218, 0.262],
+      flame: [1027, 0, 286, 260, 167, 342, 0.262],
+      crest: [0, 386, 232, 151, 212, 275, 0.262],
+      tunic: [236, 386, 218, 214, 125, 115, 0.27],
+      boot: [458, 386, 101, 134, 35, 23, 0.25],
+      glove: [563, 386, 144, 66, 111, 33, 0.25],
+    },
     cronos: {
-      head: [0, 0, 308, 270, 204, 177, 0.31],
       torso: [0, 274, 207, 207, 110, 12, 0.27],
       cape: [312, 0, 368, 232, 336, 38, 0.32],
       weapon: [211, 274, 431, 207, 131, 110, 0.26],
@@ -22,7 +33,6 @@ const piezas = (() => {
       leg: [0, 485, 140, 174, 57, 10, 0.17],
     },
     atlas: {
-      head: [0, 0, 272, 339, 150, 200, 0.3],
       torso: [276, 0, 242, 248, 122, 16, 0.25],
       cape: [0, 343, 428, 220, 393, 39, 0.23],
       sphere: [522, 0, 197, 248, 98, 150, 0.48],
@@ -31,9 +41,7 @@ const piezas = (() => {
       shoulder: [370, 567, 156, 159, 78, 79, 0.2],
     },
     prometeo: {
-      fire: [0, 0, 232, 248, 107, 236, 0.3],
       cape: [236, 0, 326, 216, 296, 31, 0.33],
-      head: [0, 252, 206, 192, 102, 95, 0.32],
       torso: [210, 252, 160, 190, 68, 12, 0.27],
       torch: [0, 448, 498, 175, 120, 110, 0.21],
       leg: [374, 252, 168, 190, 57, 14, 0.166],
@@ -183,6 +191,12 @@ const piezas = (() => {
     arena.kit.star(x, y, 22)
   }
 
+  // Two sharp eyes that breathe inside the shadow
+  function gaze(p, x, y, hue) {
+    if (!p.ghost) arena.kit.glow(x, y, 15 + 2 * sin(tick * 0.09), hue, 0.55 + 0.15 * sin(tick * 0.05))
+  }
+  // The sheet of the heroes with what titan `n` wears
+  const heroes = (n) => dressed(n, sheets.heroes)
   function atlas(p, image) {
     const { glow, at } = arena.kit,
       rig = rigs.atlas
@@ -193,8 +207,8 @@ const piezas = (() => {
     drape(p, image, rig.cape, -10, -58)
     part(image, rig.leg, 11, foot(p, 1), swing(p, 1))
     part(image, rig.torso, 0, -65, lean(p), 1, breath())
-    part(image, rig.head, 1, -83, nod(p))
-    if (!p.ghost) glow(14, -87, 17 + 2 * sin(tick * 0.09), '#ffbe62', 0.75)
+    part(heroes(0), rigs.heroes.atlas, 0, -72, nod(p))
+    gaze(p, 11, -84, '#ffad3a')
     const push = p.m.push,
       lift = p.casting ? -40 : p.back && p.strike ? -18 * p.swing : 0
     at(27 + push, -34 + lift, 1, 1, 0, () => {
@@ -213,9 +227,9 @@ const piezas = (() => {
     part(image, rig.torso, -1, -62, lean(p), 1, breath())
     at(0, -72, 1, 1, nod(p), () => {
       const rush = -34 * max(p.m.run, p.m.rush) - 5 * p.m.fall
-      sway(image, rig.fire, -5, -8, -0.12, 200, -1, (q) => rush * q + 22 * q * sin(4 * q - tick * 0.15) + 9 * sin(tick * 0.09))
-      part(image, rig.head, 0, 0, 0)
-      if (!p.ghost) glow(12, 2, 17 + 2 * sin(tick * 0.09), '#8dfff0', 0.75)
+      sway(heroes(2), rigs.heroes.flame, 0, 0, 0, 200, -1, (q) => rush * q + 20 * q * sin(4 * q - tick * 0.15) + 8 * sin(tick * 0.09))
+      part(heroes(2), rigs.heroes.prometeo, 0, 0, 0)
+      gaze(p, 9, -11, '#2ff5dc')
     })
     const angle = p.hold(0.05, -1.4, 1.1) - 0.2,
       x = 17 + reach(p)
@@ -482,8 +496,8 @@ const piezas = (() => {
     drape(p, image, rig.cape, -5, -57)
     part(image, rig.leg, 8, foot(p, 1), swing(p, 1))
     part(image, rig.torso, -2, -62, lean(p), 1, breath())
-    part(image, rig.head, 0, -75, nod(p))
-    if (!p.ghost) glow(10, -66, 17 + 2 * sin(tick * 0.09), '#d9b3ff', 0.75)
+    part(heroes(1), rigs.heroes.cronos, 0, -72, nod(p))
+    gaze(p, 9, -83, '#b26bff')
     const angle = p.hold(0.1, -1.5, 1.1),
       reach = p.strike ? 6 * sin(p.swing * PI) : 0
     part(image, rig.weapon, 19 + reach, -30, angle - 0.22)
@@ -510,7 +524,8 @@ const piezas = (() => {
   function dressed(n, image) {
     const look = retos.look(n)
     if (!look) return image
-    if (!suits.has(n + look)) {
+    const key = look + n + (image === sheets.heroes ? 'h' : '')
+    if (!suits.has(key)) {
       const page = document.createElement('canvas'),
         ctx = page.getContext('2d')
       page.width = image.naturalWidth
@@ -537,13 +552,13 @@ const piezas = (() => {
       ctx.globalAlpha = 1
       ctx.globalCompositeOperation = 'destination-in'
       ctx.drawImage(image, 0, 0)
-      suits.set(n + look, page)
+      suits.set(key, page)
     }
-    return suits.get(n + look)
+    return suits.get(key)
   }
   function fighter(n, p) {
     const image = sheets[names[n]]
-    if (!image || !usable(image)) return false
+    if (!image || !usable(image) || (n < 3 && !usable(sheets.heroes))) return false
     fighters[n](p, n < 3 ? dressed(n, image) : image)
     return true
   }
@@ -556,6 +571,8 @@ const piezas = (() => {
   }
   // Sheet and measures of a figure that another file moves, or nothing while it loads.
   const figure = (file) => (usable(sheets[file]) ? [sheets[file], rigs[file]] : null)
-  return { load, fighter, beast, figure, part, neck }
+  // What Lía needs to be drawn, or nothing while it loads
+  const lia = () => usable(sheets.heroes) && { image: heroes(LIA), rig: rigs.heroes, part, sway, gaze, foot, swing, breath }
+  return { load, fighter, beast, figure, part, neck, lia }
 })()
 piezas.load(arena.picture)

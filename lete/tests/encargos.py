@@ -5,7 +5,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parent.parent
-READY = "scene==='title' && biomas.every.length===8"
+READY = "scene==='title' && biomas.every.length===9 && vida.usable('heroes')"
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
     page = browser.new_page(viewport={'width': 640, 'height': 360})

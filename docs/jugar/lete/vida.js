@@ -6,6 +6,7 @@ const vida = (() => {
     piedra: '../arte/piedra.webp',
     fuego: '../arte/fuego.webp',
     humo: '../arte/humo.webp',
+    heroes: '../arte/heroes.webp',
   }
   const images = {}
   for (const f in files) {

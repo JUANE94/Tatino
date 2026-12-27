@@ -32,7 +32,7 @@ html = swap(html, 'arte/cinzel.ttf', url('cinzel.ttf', 'font/ttf'))
 for name in ('mandos.js', 'opinion.js', 'movimiento.js', 'arena.js', 'materia.js', 'luz.js', 'piezas.js', 'reino.js', 'pantallas.js', 'voces.js', 'musica.js', 'divino.js', 'reliquias.js', 'diario.js', 'retos.js', 'guia.js', 'criaturas.js', 'mundo.js', 'furia.js', 'efectos.js'):
     code = (base / name).read_text(encoding='utf-8')
     if name == 'arena.js':
-        files = sorted(p for p in (base / 'arte').glob('*.webp'))
+        files = sorted(p for p in (base / 'arte').glob('*.webp') if p.stem not in ('medusa', 'marmol', 'refugio', 'titanes'))  # only Ecos uses these
         images = '{' + ','.join(f"{p.stem}:'{url(p.name, 'image/webp')}'" for p in files) + '}'
         code = swap(code, "'arte/' + file + '.webp'", images + '[file]')
     if name == 'musica.js':

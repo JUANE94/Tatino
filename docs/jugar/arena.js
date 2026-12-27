@@ -641,17 +641,21 @@ const arena = (() => {
   ]
   // Lía comes from Ecos del Olympo: pale helm, bronze crest and a long red veil.
   const wardrobe = {
-    '': { helm: ['#fff9d9', '#e7e8d8', '#85aab1'], veil: ['#ec4e4c', '#a52a40'], crest: '#ce3948', shine: '#ff9970', robe: ['#152b46', '#346183'], eye: '#9ff4ff' },
-    marmol: { helm: ['#ffffff', '#e4e4e6', '#8f949f'], veil: ['#dcdce2', '#9196a4'], crest: '#c3c6cf', shine: '#ffffff', robe: ['#4d5262', '#9da3b2'], eye: '#ffffff' },
-    oro: { helm: ['#fff6c8', '#f0be55', '#94602a'], veil: ['#ffcb5c', '#b46d20'], crest: '#e39a2e', shine: '#fff0b0', robe: ['#513314', '#b77d2c'], eye: '#fff3b5' },
-    noche: { helm: ['#b9b4ff', '#6b61c9', '#2a2566'], veil: ['#5d45d8', '#2c2080'], crest: '#4636b4', shine: '#a99bff', robe: ['#12123a', '#33307a'], eye: '#ff9ed0' },
+    '': { veil: ['#ec4e4c', '#a52a40'], eye: '#9ff4ff' },
+    marmol: { veil: ['#dcdce2', '#9196a4'], eye: '#ffffff' },
+    oro: { veil: ['#ffcb5c', '#b46d20'], eye: '#fff3b5' },
+    noche: { veil: ['#5d45d8', '#2c2080'], eye: '#ff9ed0' },
   }
   draw[LIA] = (p) => {
     const k = wardrobe[retos.look(LIA)],
       { m } = p,
       spread = max(0, min(1, (m.cape + 0.2) / 0.85))
     if (!p.ghost) glow(0, -62, 92, '#ff8fb0', 0.34)
-    legs(p, '#c0925f', 7)
+    const art4 = piezas.lia()
+    if (!art4) return
+    const { image, rig, part } = art4,
+      nod = 0.04 * sin(tick * 0.055) + 0.1 * m.hit - 0.12 * m.wind - 0.3 * m.rot + m.kick
+    part(image, rig.boot, -7, art4.foot(p, -1) + 2, art4.swing(p, -1))
     k.veil.forEach((color, j) => {
       const path = new Path2D(),
         end = -46 - 62 * spread + j * 12,
@@ -668,35 +672,20 @@ const arena = (() => {
       path.closePath()
       ink2(path, color, ink, 3)
     })
-    at(0, -30, 1, 1, 0.07 * m.hit + 0.08 * m.run, () => {
-      art('M-15 -24Q-20 -4 -30 11Q-22 14 -16 10L-11 17L-2 11L7 17L13 10L22 12L13 -19Z', k.robe[0], ink, 3.2)
-      art('M-10 -20Q-11 -5 -19 9L-6 6L4 11L14 6L7 -17Z', k.robe[1])
-      art('M-24 9Q-14 6 -7 5Q4 8 18 7M-2 -14L2 5', null, gold, 1.6)
-      art('M-17 -26L12 -28Q24 -24 14 -14Q3 -9 -16 -16Q-24 -19 -17 -26Z', k.veil[0], ink, 3)
-      art('M-13 -23Q0 -21 14 -24', null, k.shine, 1.6)
-      disc(8, -16, 5.4, 5.4, gold, ink, 1.6)
-      star(8, -16, 5)
-    })
-    at(0, -73, 1.08, 1.08, 0.04 * sin(tick * 0.055) + 0.1 * m.hit - 0.12 * m.wind - 0.3 * m.rot + m.kick, () => {
-      const s = 4 * sin(tick * 0.1) + 5 * m.run - 2 * m.fall
-      ink2(new Path2D(`M10 -16C-3 -57 -41 ${-23 + s} -57 ${-42 + s}Q-49 ${-20 + s} -27 -22Q-41 -17 -52 ${-20 + s}C-31 -5 -18 -27 1 -6Z`), k.crest, ink, 3)
-      ink2(new Path2D(`M-50 ${-35 + s}Q-20 -24 -8 -29Q-35 -31 -50 ${-35 + s}`), k.shine)
-      art('M-22 8Q-32 -19 -8 -24C11 -29 24 -19 27 -3L19 17L-2 22Z', '#0a1121', ink, 4)
-      art('M-23 13C-39 -28 6 -42 23 -16L32 -3L9 -6L-1 0L-3 19L-16 12L-17 19Z', fade(-13, -28, 4, 13, ...k.helm), ink, 3)
-      art('M-18 10L-15 -7L-7 -4L9 -11L26 -8M-5 -25Q8 -22 13 -11', null, '#b98a4e', 2)
-      art('M2 -1Q12 -5 26 -2L21 6L20 16L12 20L14 10L11 12L9 4Z', k.helm[1], ink, 1.5)
-      art('M-13 -20Q-2 -31 12 -22Q0 -25 -13 -20', '#ffffffb0')
-      disc(5, 5, 3.8, tick % 210 < 7 ? 0.8 : 5.1, k.eye)
-      glow(6, 5, 15, k.eye, 0.8)
-      disc(-17, -6, 6, 6, '#a66a42', ink, 1.8)
-      star(-17, -6, 5)
+    part(image, rig.boot, 6, art4.foot(p, 1) + 2, art4.swing(p, 1))
+    part(image, rig.tunic, -1, -36, 0.07 * m.hit + 0.08 * m.run, 1, art4.breath())
+    at(0, -73, 1, 1, nod, () => {
+      const rush = 26 * m.run + 9 * m.fall
+      part(image, rig.crest, 0, 0, 0.05 * sin(tick * 0.1) - 0.006 * rush)
+      part(image, rig.lia, 0, 0, 0)
+      art4.gaze(p, 9, -11, k.eye)
     })
     at(14 + (p.strike ? 7 * sin(p.swing * PI) : 0), -36, 1.08, 1.08, p.hold(0.12, -1.5, 1.15), () => {
       glow(48, -8, 30, '#ffd9a0', 0.4)
       art('M-6 -2L9 -6L42 -5Q66 -6 74 -23Q69 -2 48 2H8L-5 3Z', ivory, ink, 2.6)
       art('M14 -4L44 -3Q60 -4 69 -15', null, '#ffffff', 1.2)
       art('M10 -7L7 7M0 0L30 -1.6', null, gold, 2.6)
-      fist(p, 0, 0, '#5b7698', 7)
+      part(image, rig.glove, 0, 0, 0)
     })
   }
   // A red thread that closes around someone.

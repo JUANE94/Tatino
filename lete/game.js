@@ -274,7 +274,7 @@ function room(i, x, keep = false) {
   }
   criaturas.crown()
   if (i === 2 && !cleared)
-    boss = { x: 990, y: 590, dir: -1, hp: 20 + 6 * historia.freed.size, max: 20 + 6 * historia.freed.size, hit: 0, stage: 'rest', t: 100, turn: 0, marks: [] }
+    boss = { x: 990, y: 590, dir: -1, hp: 20 + 6 * historia.titans(), max: 20 + 6 * historia.titans(), hit: 0, stage: 'rest', t: 100, turn: 0, marks: [] }
   keys = {}
   late = {}
   arsenal.enter()
@@ -698,6 +698,7 @@ function update() {
   guia.step()
   arsenal.step()
   historia.step()
+  medusa.step()
   encargos.step()
   if (scene !== 'play') return
   historia.finish()
@@ -710,6 +711,7 @@ function update() {
     if (trial && returnShot(s)) continue
     if (slowed) continue
     if (!trial && parries(s)) {
+      medusa.reflect(s)
       s.t = 0
       burst(s.x, s.y, ice)
       note(1070, 0.39)
@@ -1066,6 +1068,21 @@ function ribbon(running) {
     paint(path, j ? '#8f2247' : '#e8484a', '#5a122e', 2)
   }
 }
+// Painted pieces of Lía: place in the sheet, joint and scale (herramientas/personajes.js)
+const wardrobe = {
+  lia: [777, 0, 246, 291, 154, 218, 0.262],
+  crest: [0, 386, 232, 151, 212, 275, 0.262],
+  tunic: [236, 386, 218, 214, 125, 115, 0.27],
+  boot: [458, 386, 101, 134, 35, 23, 0.25],
+  glove: [563, 386, 144, 66, 111, 33, 0.25],
+}
+function piece(name, px, py, turn = 0) {
+  if (!vida.usable('heroes')) return
+  const [x, y, w, h, u, v, k] = wardrobe[name]
+  push(px, py, k, k, turn)
+  c.drawImage(vida.images.heroes, x, y, w, h, -u, -v, w, h)
+  pop()
+}
 function lia(x, y, d, s, q) {
   const run = q?.ground && abs(q.vx) > 1,
     air = q && !q.ground,
@@ -1081,8 +1098,7 @@ function lia(x, y, d, s, q) {
     const lift = run ? 7 * max(0, a * cos(q.step)) : 0,
       reach = air ? (q.vy < 0 ? (a > 0 ? 0.95 : -0.35) : a > 0 ? -0.3 : 0.55) : 0.15 * a
     push(6 * a, -23 - lift, 1, 1, run ? a * 0.95 * sin(q.step) : reach)
-    art('M-6 -5L-5 19Q-2 24 11 22Q14 19 6 16L7 -7', ink, ink, 3)
-    art('M-5 9L5 7M-5 12L5 10', null, '#9b7957', 2)
+    piece('boot', 0, 0)
     pop()
   }
   push(blow ? blow.reach * 0.55 : 0, -bob)
@@ -1090,43 +1106,17 @@ function lia(x, y, d, s, q) {
   if (q?.plunge) c.rotate(0.3)
   if (q?.dash) c.rotate(0.22)
   if (!pose) ribbon(run || air)
-  art(
-    'M-15 -54Q-20 -34 -36 -21Q-27 -17 -19 -20L-22 -13Q-5 -19 3 -13Q12 -19 20 -16L13 -47Z',
-    '#152b46',
-    ink,
-    3,
-  )
-  art('M-11 -50Q-12 -36 -25 -21L-10 -25L-14 -20Q-5 -22 5 -18L14 -23L6 -46Z', '#346183')
-  art('M-29 -22Q-20 -23 -12 -26M-15 -21Q-4 -25 6 -20L17 -23', null, '#b6865d', 1.4)
-  art('M-17 -56L12 -58Q24 -54 14 -44Q3 -39 -16 -46Q-24 -49 -17 -56Z', '#ec4e4c', ink, 3)
-  oval(9, -46, 5.4, 5.4, gold, ink)
-  star(9, -46, 5)
-  // Pale ceramic helm with a swept bronze crest and a luminous visor.
-  push(0, -70, 1, 1, run ? 0.09 : sin(time * 0.055) * 0.038)
-  art(
-    'M10 -16C-3 -57 -41 -23 -57 -42Q-49 -20 -27 -22Q-41 -17 -52 -20C-31 -5 -18 -27 1 -6Z',
-    '#ce3948',
-    ink,
-    3,
-  )
-  art('M-50 -35Q-20 -24 -8 -29Q-35 -31 -50 -35', '#ff9970')
-  art('M-22 8Q-32 -19 -8 -24C11 -29 24 -19 27 -3L19 17L-2 22Z', '#0a1121', ink, 4)
-  art(
-    'M-23 13C-39 -28 6 -42 23 -16L32 -3L9 -6L-1 0L-3 19L-16 12L-17 19Z',
-    grad(-13, -28, 4, 13, '#fff9d9', '#e7e8d8', '#85aab1'),
-    ink,
-    3,
-  )
-  art('M-18 10L-15 -7L-7 -4L9 -11L26 -8M-5 -25Q8 -22 13 -11', null, '#a87949', 2)
-  art('M2 -1Q12 -5 26 -2L21 6L20 16L12 20L14 10L11 12L9 4Z', '#e7ded0', ink, 1.5)
-  oval(5, 5, 3.8, time % 210 < 7 ? 0.8 : 5.1, ice)
-  glow(6, 5, 12, ice, 0.65)
-  oval(-17, -6, 6, 6, '#a66a42', ink)
-  star(-17, -6, 5)
+  piece('tunic', -1, -36)
+  // Living shadow under a pale helm; the crest follows the movement.
+  const rush = run ? 1 : air ? clamp((q.vy + 2) / 14, 0, 1) : 0
+  push(0, -71, 1, 1, run ? 0.07 : sin(time * 0.055) * 0.03)
+  piece('crest', 0, 0, 0.06 * sin(time * (0.06 + 0.1 * rush)) - 0.16 * rush)
+  piece('lia', 0, 0)
+  glow(9, -11, 14 + 2 * sin(time * 0.09), ice, 0.6)
   pop()
   push(14 + (blow ? blow.reach * 0.6 : 0), -34, 1, 1, blow ? blow.angle - blow.lean : q?.plunge ? 1.25 : atk ? -1.55 + 3.1 * out(((17 - atk) / 17) * 1.15) : (trial ? 0.29 : golpes.rest(run)) + (0.13 - 0.05 * Math.sign(arsenal.has.arm)) * sin(time * 0.05))
   arsenal.blade(!trial && (q === p || scene === 'charla') && scene !== 'title' ? arsenal.has.arm : 0)
-  oval(0, 0, 7, 7, '#435875', ink, 2.5)
+  piece('glove', 0, 0)
   pop()
   if (atk && !blow) {
     push(3, -45, 1, 1, -1.34 + (17 - atk) * 0.149)
@@ -1373,6 +1363,7 @@ function world() {
   furia.roar(boss)
   pop()
   biomas.air()
+  medusa.screen()
   foreground()
   vida.shine()
   pop()

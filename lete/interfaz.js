@@ -48,7 +48,8 @@ const marco = (() => {
   // ---- Marker
   const faces = new Map()
   function face(name, fn) {
-    if (!faces.has(name)) {
+    // A face drawn before its sheet arrives is not kept.
+    if (!faces.has(name) || !faces.get(name).ready) {
       const page = document.createElement('canvas'),
         screen = c
       page.width = page.height = 180
@@ -63,6 +64,7 @@ const marco = (() => {
       } finally {
         c = screen
       }
+      page.ready = vida.usable('heroes')
       faces.set(name, page)
     }
     return faces.get(name)
@@ -76,7 +78,7 @@ const marco = (() => {
     rect(0, 0, 90, 90, '#173a56')
     const at = time
     time = 20
-    lia(43, 128, 1, 1.12)
+    lia(42, 122, 1, 0.98)
     time = at
   }
   // One bar for each side: `side` 1 grows to the right, -1 to the left.
