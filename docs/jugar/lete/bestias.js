@@ -22,8 +22,35 @@ const bestias = (() => {
     cuerpo: [363, 1721, 292, 543, 144, 288, 1.0526],
     lanza: [659, 1721, 156, 550, 78, 321, 1.1111],
   }
+  // Source rectangles on custodios.webp and bounds relative to each moving joint.
+  // Ceto's two rows of teeth meet at the same hinge even when the skull turns.
+  const guardians = {
+    craneo: [12, 0, 495, 400, -439, -346, 620, 420],
+    mandibula: [519, 180, 485, 216, -417, -32, 481, 206],
+    alta: [1032, 20, 500, 416, -12, -312, 379, 343],
+    baja: [1032, 20, 500, 416, -8, -226, 238, 240],
+    morfeo: [126, 450, 254, 555, -148, -271, 296, 555],
+    cuerpo: [567, 430, 408, 588, -182, -251, 364, 528],
+    oro: [1090, 451, 419, 550, -23, -303, 285, 488],
+  }
+  const portraits = {
+    Ceto: [92, 111, 280, 280],
+    Morfeo: [152, 506, 208, 208],
+    Helios: [665, 462, 210, 210],
+  }
+  function portrait(name) {
+    if (!portraits[name] || !vida.usable('custodios')) return false
+    c.drawImage(vida.images.custodios, ...portraits[name], 0, 0, 90, 90)
+    return true
+  }
   const ready = () => page.complete && page.naturalWidth > 0
   function part(name, px = 0, py = 0, turn = 0, sx = 1, sy = 1) {
+    if (guardians[name] && vida.usable('custodios')) {
+      push(px, py, sx, name === 'baja' ? -sy : sy, turn)
+      c.drawImage(vida.images.custodios, ...guardians[name])
+      pop()
+      return
+    }
     if (!ready()) return
     const [x, y, w, h, u, v, k] = rig[name]
     push(px, py, k * sx, k * sy, turn)
@@ -62,7 +89,19 @@ const bestias = (() => {
   // Ceto: the neck stays, the skull and the jaw part around one hinge.
   function ceto(x, y, s, open, eye, rot) {
     push(x, y, s * 1.03, s * 1.03, rot)
-    part('cuello', 90, 20, 0.02 * sin(t * 1.4))
+    push(90, 20, 1, 1, 0.02 * sin(t * 1.4))
+    part('cuello')
+    if (vida.usable('custodios')) {
+      // The overlapping scales turn with the neck, independently of the jaw.
+      for (let i = 0; i < 6; i++) {
+        push(50 + i * 44, -142 + i * 42, 0.84, 0.84, 0.59)
+        art('M-42 -12Q-4 -46 67 -6L49 64L-18 134Q-4 60 -42 -12Z', grad(-30, 0, 62, 70, '#082340', '#176280', '#07152b'), '#050c20', 6)
+        art('M-39 -10Q-4 -41 63 -5L52 7Q0 -17 -39 -10Z', grad(0, -26, 0, 6, '#ffeead', '#b57638', '#48243a'))
+        art('M-2 15L25 1L4 57L-11 71Z', '#2bc7e2', '#0d3a56', 4)
+        pop()
+      }
+    }
+    pop()
     const jaw = -0.42 * open + 0.05,
       skull = 0.13 * open
     art(`M-290 ${-10 - 60 * open}L120 -70L130 120L-150 ${140 + 110 * open}Z`, '#03060f')
@@ -114,6 +153,6 @@ const bestias = (() => {
     pop()
     pop()
   }
-  return { ready, monster, ceto, dream, warden }
+  return { ready, portrait, monster, ceto, dream, warden }
 })()
 const { monster, ceto, dream, warden } = bestias

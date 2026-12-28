@@ -8,7 +8,7 @@ async () => {
       if (x + w > image.naturalWidth || y + h > image.naturalHeight) throw Error('Clipped piece: ' + file)
     }
   }
-  for (const file of ['rosal', 'atrio', 'abismo', 'eclipse', 'santuario', 'puente']) {
+  for (const file of ['aurora', 'lete', 'rosal', 'atrio', 'abismo', 'eclipse', 'santuario', 'puente']) {
     if (!arena.picture(file).naturalWidth) throw Error('Missing scenery: ' + file)
   }
   const states = []

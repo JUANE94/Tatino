@@ -3,6 +3,10 @@
 const vida = (() => {
   const { ceil, sign } = Math
   const files = {
+    custodios: '../arte/custodios.webp',
+    aurora: '../arte/aurora.webp',
+    lete: '../arte/lete.webp',
+    puente: '../arte/puente.webp',
     piedra: '../arte/piedra.webp',
     fuego: '../arte/fuego.webp',
     humo: '../arte/humo.webp',
@@ -80,6 +84,11 @@ const vida = (() => {
       from = floor(seed(w + ground * 3) * 900)
     c.scale(K, K)
     c.translate(32, 42)
+    // Keep the material-specific ledges and landmarks inside the hidden rooms.
+    if (usable('puente') && !biomas.at()) {
+      ornamentos.bridge(c, images.puente, w, ground, { hue: r.light, veil: r.dark, deep: r.deep }, grad, glow)
+      return
+    }
     if (ground) {
       tile(tint('piedra', 'muro', r.dark, r.side), 0, 30, w, 96, from)
       tile(tint('piedra', 'raiz', r.dark, r.side), 0, 116, w, 86, from)

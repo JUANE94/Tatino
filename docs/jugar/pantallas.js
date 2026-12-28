@@ -216,17 +216,23 @@ const pantallas = (() => {
       const on = focus === i
       if (on) glow(r.x + r.w / 2, r.y + r.h / 2, 165, i ? '#7de9ee' : '#ff9168', 0.6)
       lancet(r, on, i ? '#7de9ee' : '#ff9168', () => {
+        const image = i ? arena.cover : arena.realms[0].image
+        if (image.naturalWidth) c.drawImage(shrunk(image, 288, 162), r.x - (i ? 84 : 74), r.y, 288, 162)
+        c.fillStyle = fade(0, r.y + 52, 0, r.y + 126, '#060a1a00', '#060a1a77', '#060a1aff')
+        c.fillRect(r.x, r.y + 52, r.w, 110)
         if (i) {
-          if (arena.cover.naturalWidth) c.drawImage(shrunk(arena.cover, 210, r.h), r.x - 17, r.y, 210, r.h)
+          arena.fighter(LIA, { x: r.x + 82, y: r.y + 118, dir: 1, step: 0 }, 1.48)
         } else {
-          const { image } = arena.realms[0]
-          if (image.naturalWidth) c.drawImage(shrunk(image, 288, 162), r.x - 68, r.y, 288, 162)
-          glow(r.x + 105, r.y + 100, 110, '#ff8a3d', 0.4)
-          for (const [n, x, y, dir, s] of [[0, 36, 148, 1, 1.86], [2, 142, 148, -1, 1.78], [1, 85, 145, 1, 2.26]])
-            arena.fighter(n, { x: r.x + x, y: r.y + y, dir, step: 0 }, s)
+          // Two tiers keep all three faces and weapons clear of the caption.
+          for (const x of [43, 135]) {
+            disc(r.x + x, r.y + 95, 23, 3, '#090b19', gold + '80', 0.6)
+            glow(r.x + x, r.y + 95, 16, gold, 0.32)
+          }
+          disc(r.x + 83, r.y + 119, 32, 3, '#060a1a', '#c398ffa0', 0.5)
+          for (const [n, x, y, dir, scale] of [[0, 43, 95, 1, 0.91], [2, 135, 95, -1, 0.9], [1, 83, 119, 1, 1.1]])
+            arena.fighter(n, { x: r.x + x, y: r.y + y, dir, step: 0 }, scale)
         }
-        c.fillStyle = fade(0, r.y + 84, 0, r.y + r.h, '#060a1a00', '#060a1ae0', '#060a1af8')
-        c.fillRect(r.x, r.y + 84, r.w, 90)
+        rule(r.x + r.w / 2, r.y + 123, 75)
       })
       const x = r.x + r.w / 2
       text(i ? 'Ecos del Olympo' : 'El asalto al Olimpo', x, r.y + 138, 15, ivory, { room: 161 })
@@ -254,17 +260,18 @@ const pantallas = (() => {
         if (image.naturalWidth) c.drawImage(shrunk(image, 248, 140), x - 124, r.y, 248, 140)
         c.fillStyle = fade(0, r.y, 0, 218, ink + '50', ink + '66', '#030515')
         c.fillRect(r.x, r.y, r.w, r.h)
-        glow(x, 146, 70, a, on ? 0.75 : 0.45)
-        halo(x, 142, 46, a + '88', 24)
-        if (i === 1) arena.clock(x, 142, 34, tick)
-        if (i === 2) arena.phoenix(x - 14, 112, 1, tick, 0.75)
-        if (i === 3 && !shut) arena.thread(x, 142, 40, tick)
         const zoom = lift(i, on)
-        if (shut) c.globalAlpha = 0.35
-        arena.fighter(n, { x, y: 239, dir: 1, step: 0 }, 2.42 + 0.1 * zoom)
+        const foot = 182
+        glow(x, 146, 59, a, on ? 0.6 : 0.27)
+        if (i !== 1) halo(x, 148, 32, a + '66', 16)
+        c.fillStyle = fade(0, 158, 0, 187, '#04061600', '#040616')
+        c.fillRect(r.x, 158, r.w, 68)
+        disc(x, foot, 32, 3, '#040617', a + '99', 0.5)
+        if (shut) c.globalAlpha = 0.48
+        // Leave the entire figure, from helmet to boots, above the nameplate.
+        const scale = [1.32, 1.12, 1.15, 1.24][i]
+        arena.fighter(n, { x: x + [9, 2, 3, -3][i], y: foot, dir: 1, step: 0 }, scale + 0.05 * zoom)
         c.globalAlpha = 1
-        c.fillStyle = fade(0, 161, 0, 201, '#05061700', '#080819aa', '#040616')
-        c.fillRect(r.x, 161, r.w, 65)
         rule(x, 188, 45)
       })
       text(cast[n][0], x, 203, 14, ivory, { track: 0.6, room: 94 })

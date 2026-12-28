@@ -928,12 +928,13 @@ function ledge(x, y, w) {
 const still = () => zone().w <= 1280
 const cloths = new Map()
 function backcloth(w, menu) {
-  const picture = biomas.picture()
+  const river = menu || (!area && !trial && !biomas.at())
+  const picture = river && vida.usable('lete') ? vida.images.lete : biomas.picture()
   if (!picture.complete || !picture.naturalWidth) return bg[area]
   const duel = !menu && !!trial?.duel,
     dark = !menu && still(),
     wild = !menu && furia.full(),
-    key = [biomas.slot(), w, canvas.width, duel, dark, wild].join()
+    key = [biomas.slot(), river, menu, w, canvas.width, duel, dark, wild].join()
   if (!cloths.has(key)) {
     if (cloths.size > 5) cloths.clear()
     const page = document.createElement('canvas'),
@@ -951,7 +952,7 @@ function backcloth(w, menu) {
       far.width = Math.ceil(page.width / 2.4)
       far.height = Math.ceil(page.height / 2.4)
       far.getContext('2d').drawImage(page, 0, 0, far.width, far.height)
-      c.globalAlpha = 0.72
+      c.globalAlpha = 0.32
       c.drawImage(far, 0, 0, w, 720)
       c.globalAlpha = 1
       rect(0, 0, w, 720, '#0a122c2e')
@@ -966,11 +967,28 @@ function backcloth(w, menu) {
   }
   return cloths.get(key)
 }
+// The red petals travel with the wind at two different depths.
+function petals(menu) {
+  push()
+  for (let i = 0; i < 24; i++) {
+    const t = time * 0.018 + i * 7.3
+    const u = i * 319 + t * 32 + 48 * sin(t) - (menu ? 0 : cam * (i % 2 ? 0.36 : 0.78))
+    const x = ((u % 1420) + 1420) % 1420 - 70
+    const y = ((time * (0.25 + seed(i) * 0.44) + 293 * i) % 780) - 30 + 18 * cos(t)
+    push(x, y, 0.5 + 0.5 * seed(i), 0.58 + 0.42 * sin(t * 2), 0.6 * cos(t) - 0.2)
+    c.globalAlpha = i % 2 ? 0.6 : 0.9
+    art('M-10 0Q-4 -9 10 -3Q2 6 -10 0Z', '#d1254e', '#60102d', 1)
+    art('M-9 0Q-4 -6 9 -3Q-2 -3 -9 0', '#ff8593')
+    pop()
+  }
+  pop()
+}
 function atmosphere(menu = false) {
   const w = menu || area === 2 ? 1280 : 1510
   c.drawImage(backcloth(w, menu), (-cam / (zone().w - 1280 || 1)) * (w - 1280), 0, w, 720)
   if (!menu && !biomas.at()) altitudeArt()
   vida.depth(menu)
+  if (rico && (menu || area < 2)) petals(menu)
   for (let i = 0; i < 100; i++) {
     const x =
       ((i * 339.72 + time * (0.05 + (i % 4) * 0.12) + sin(time * 0.013 + i) * 21 - cam * 0.36 + 1400) %
@@ -1692,7 +1710,7 @@ function frame(t) {
   between(delta / (1000 / 60), draw)
   music()
 }
-Promise.all([...bg.map((i) => i.decode()), ...Object.values(vida.images).map((i) => i.decode().catch(() => {})), document.fonts.load('600 23px Templo').catch(() => {})])
+Promise.all([cuerpo.loaded(), ...bg.map((i) => i.decode()), ...Object.values(vida.images).map((i) => i.decode().catch(() => {})), document.fonts.load('600 23px Templo').catch(() => {})])
   .then(() => {
     scene = 'title'
     resize()

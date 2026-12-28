@@ -3,6 +3,7 @@
 const cuerpo = (() => {
   const page = new Image()
   page.src = '../arte/lia.webp'
+  const loaded = () => page.decode().catch(() => {})
   const ready = () => page.complete && page.naturalWidth > 0 && vida.usable('heroes')
   // Place in the sheet and joint
   const rig = {
@@ -248,24 +249,30 @@ const cuerpo = (() => {
     leg(o.hx - 4, o.hy + 1, o.bx, o.by, true)
     leg(o.hx + 4, o.hy + 1, o.fx, o.fy, false)
     part(o.skirt, o.hx, o.hy, o.lean * 0.6)
-    part('pecho', o.hx, o.hy, o.lean)
+    const armoured = vida.usable('aurora')
+    if (armoured) {
+      push(o.hx, o.hy, 1, 1, o.lean)
+      ornamentos.cuirass(c, vida.images.aurora)
+      pop()
+    } else part('pecho', o.hx, o.hy, o.lean)
     const sword = () => {
       part('brazo', ...s1, arm.up - PI / 2)
       push(arm.ex, arm.ey, 1, 1, o.turn)
       arsenal.blade(!trial && (q === p || scene === 'charla') && scene !== 'title' ? arsenal.has.arm : 0)
       pop()
       part('ante', arm.x, arm.y, arm.low)
-      part('hombro', ...s1, o.lean * 0.6)
+      if (!armoured) part('hombro', ...s1, o.lean * 0.6)
     }
-    part('bufanda', ...at(o, 0, -26), o.lean)
+    if (!armoured) part('bufanda', ...at(o, 0, -26), o.lean)
     if (o.behind) sword()
     // Living shadow under a pale helm; the crest follows the movement.
     push(...at(o, 2, -38), 1, 1, o.head)
     piece('crest', 0, 0, o.crest)
-    piece('lia', 0, 0)
+    if (armoured) ornamentos.helm(c, vida.images.aurora)
+    else piece('lia', 0, 0)
     glow(9, -11, 14 + 2 * sin(time * 0.09), ice, 0.6)
     pop()
     if (!o.behind) sword()
   }
-  return { ready, step, figure, neck, hub, blows, wanted, now: () => now }
+  return { ready, loaded, step, figure, neck, hub, blows, wanted, now: () => now }
 })()

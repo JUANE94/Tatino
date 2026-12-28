@@ -36,7 +36,7 @@ const arena = (() => {
     return pictures[file]
   }
   for (const r of realms) r.image = picture(r.file)
-  const cover = picture('ecos')
+  const cover = picture('lete')
   const loaded = () =>
     Promise.all([...Object.values(pictures).map((i) => i.decode().catch(() => {})), document.fonts.load('600 20px Templo').catch(() => {})])
   const ready = (r) => r.image.complete && r.image.naturalWidth > 0
@@ -741,10 +741,12 @@ const arena = (() => {
     })
     part(image, rig.boot, 6, art4.foot(p, 1) + 2, art4.swing(p, 1))
     part(image, rig.tunic, -1, -36, 0.07 * m.hit + 0.08 * m.run, 1, art4.breath())
+    if (art4.armour) at(0, -39, 1.15, 1, 0.07 * m.hit + 0.08 * m.run, () => ornamentos.cuirass(c, art4.armour))
     at(0, -73, 1, 1, nod, () => {
       const rush = 26 * m.run + 9 * m.fall
       part(image, rig.crest, 0, 0, 0.05 * sin(tick * 0.1) - 0.006 * rush)
-      part(image, rig.lia, 0, 0, 0)
+      if (art4.armour) ornamentos.helm(c, art4.armour)
+      else part(image, rig.lia, 0, 0, 0)
       art4.gaze(p, 9, -11, k.eye)
     })
     at(14 + (p.strike ? 7 * sin(p.swing * PI) : 0), -36, 1.08, 1.08, p.hold(0.12, -1.5, 1.15), () => {

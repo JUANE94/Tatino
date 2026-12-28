@@ -4,6 +4,7 @@ const piezas = (() => {
   const { sin, cos, max, min, abs, atan2, PI } = Math
   // x, y, width, height on the sheet; the joint inside the piece; units per pixel
   const rigs = {
+    aurora: {},
     // All six helms pivot at the neck. The left edge of the plume extends past the cape.
     yelmos: [
       [0, 0, 256, 255, 142, 189, 0.26],
@@ -581,7 +582,7 @@ const piezas = (() => {
   function dressed(n, image) {
     const look = retos.look(n)
     if (!look) return image
-    const key = look + n + (image === sheets.heroes ? 'h' : image === sheets.yelmos ? 'y' : image === sheets.corazas ? 'c' : '')
+    const key = look + n + (image === sheets.heroes ? 'h' : image === sheets.yelmos ? 'y' : image === sheets.corazas ? 'c' : image === sheets.aurora ? 'a' : '')
     if (!suits.has(key)) {
       const page = document.createElement('canvas'),
         ctx = page.getContext('2d')
@@ -629,7 +630,7 @@ const piezas = (() => {
   // Sheet and measures of a figure that another file moves, or nothing while it loads.
   const figure = (file) => (usable(sheets[file]) ? [sheets[file], rigs[file]] : null)
   // What Lía needs to be drawn, or nothing while it loads
-  const lia = () => usable(sheets.heroes) && { image: heroes(LIA), rig: rigs.heroes, part, sway, gaze, foot, swing, breath }
+  const lia = () => usable(sheets.heroes) && { image: heroes(LIA), armour: usable(sheets.aurora) && dressed(LIA, sheets.aurora), rig: rigs.heroes, part, sway, gaze, foot, swing, breath }
   // One piece of a sheet, for the creatures drawn elsewhere
   const ready = (file) => !!sheets[file] && usable(sheets[file])
   const piece = (file, name, ...at) => part(sheets[file], rigs[file][name], ...at)

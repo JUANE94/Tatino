@@ -72,7 +72,9 @@ const marco = (() => {
   function medal(x, y, name, hue, fn, r = 41) {
     oval(x, y, r + 3, r + 3, '#141b34', ink, 6)
     c.drawImage(face(name, fn), x - r - 3, y - r - 3, 2 * r + 6, 2 * r + 6)
-    oval(x, y, r, r, null, hue, 3.5)
+    oval(x, y, r, r, null, grad(0, y - r, 0, y + r, ivory, gold, '#9e6936', ivory), 3.5)
+    oval(x, y, r + 6, r + 6, null, hue, 1.4)
+    star(x, y + r + 4, 9, hue)
   }
   const liaFace = () => {
     rect(0, 0, 90, 90, '#173a56')
@@ -126,7 +128,7 @@ const marco = (() => {
       bar(-1, foe.name.toUpperCase(), foe.hp, foe.max, foe.hue)
       medal(1162, 54, foe.name, foe.hue, () => {
         glow(45, 45, 50, foe.hue, 0.8)
-        star(45, 45, 32, ivory)
+        if (!bestias.portrait(foe.name)) star(45, 45, 32, ivory)
       })
     }
     for (let i = 0; i < p.guard; i++) {
@@ -270,7 +272,8 @@ const marco = (() => {
     ledge(654, 590, 785)
     for (let i = 0; i < 8; i++) foliage(998 + i * 33, 590, 1.1 + seed(i), ink, '#35647c', i)
     glow(854, 508, 155, ice, 0.31)
-    vida.body(640, 340, 430, 265, () => lia(854, 590, -1, 1.7))
+    const scale = historia.saved()?.freed?.length ? 1.88 : 2.18
+    vida.body(532, 202, 710, 415, () => lia(854, 590, -1, scale))
     historia.companions()
     pop()
     foreground()
