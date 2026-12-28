@@ -14,7 +14,7 @@ const arena = (() => {
     { file: 'abismo', light: '#b6f6ff', mist: '#2f86b4', hue: '#7de9ee', stone: ['#70929f', '#283c54', '#10182a'], leaf: '#44748b', deep: '#030914', veil: '#03081d' },
     { file: 'eclipse', light: '#ffe6a0', mist: '#6b4a80', hue: '#ffe08a', stone: ['#c8b0b9', '#4d4068', '#1a1530'], leaf: '#8a6f79', deep: '#0b0719', veil: '#0d0722' },
     // The three stretches of each journey. The side rooms borrow the caves and the forge.
-    { file: 'tartaro', light: '#ffa08a', mist: '#84323c', hue: '#ff9168', stone: ['#ad655f', '#4c2338', '#190b1a'], leaf: '#7d3440', deep: '#14040f', veil: '#1c0410', kind: 'ruin' },
+    { file: 'rosal', light: '#b3efff', mist: '#254d8d', hue: '#6be1ff', stone: ['#7293bd', '#2a385d', '#101632'], leaf: '#38476c', deep: '#04081a', veil: '#050c26', kind: 'ruin' },
     { file: 'catacumbas', light: '#9dffe9', mist: '#1d6a70', hue: '#6df0d4', stone: ['#7d9a9b', '#2c4150', '#101a26'], leaf: '#2f7d76', deep: '#030c14', veil: '#04121b', kind: 'cave' },
     { file: 'forja', light: '#ffc46b', mist: '#93351f', hue: '#ffb04d', stone: ['#b5714a', '#4a2a2c', '#170d12'], leaf: '#8a4a2c', deep: '#120507', veil: '#1b0806', kind: 'forge' },
     { file: 'poseidon', light: '#b6f6ff', mist: '#2f86b4', hue: '#9fe4f2', stone: ['#70929f', '#283c54', '#10182a'], leaf: '#44748b', deep: '#030914', veil: '#03081d', kind: 'coast' },
@@ -201,6 +201,7 @@ const arena = (() => {
   function carve(w, ground) {
     const { stone, hue, leaf } = realm()
     c.translate(32, 42)
+    if (materia.usable('puente')) return materia.bridge(w, ground, realm())
     if (materia.usable('piedra')) return materia.wall(w, ground, realm())
     c.fillStyle = fade(0, 0, 0, 96, stone[1], ink)
     c.fillRect(6, 5, w - 12, ground ? 114 : 36)
@@ -270,7 +271,8 @@ const arena = (() => {
     const page = slab(size, ground)
     c.drawImage(page, x - 32 * U, y - 42 * U, page.width / dot, page.height / dot)
     at(x, y, U, U, 0, () => {
-      for (let i = 0; i < size / 95; i++) {
+      if (!ground && rich) glow(size / 2, min(49, size * 0.12), 33, '#64eaff', 0.36 + 0.18 * sin(tick * 0.05 + x))
+      for (let i = 0; i < size / 138; i++) {
         const u = seed(i * 13 + 2 + (ground ? 0 : round(x))) * (size - 40) + 10
         foliage(u, 0, 0.5, ink, realm().leaf, i)
         if (i % 2 === 0) bloom(u + 6, 0, 18 + seed(i + 9) * 15, i)
@@ -289,6 +291,10 @@ const arena = (() => {
       const top = r === realms[2] ? 29 : 0
       if (top) c.drawImage(r.image, 0, 0, r.image.naturalWidth, 1, 0, 0, 570, top)
       c.drawImage(r.image, 0, top, 570, 321 - top)
+      if (r.kind === 'ruin') {
+        c.fillStyle = fade(0, 0, 0, 300, r.deep + '60', r.deep + '00', r.deep + '40')
+        c.fillRect(0, 0, 570, 321)
+      }
       if (r === realms[1] || r === realms[2]) {
         c.fillStyle = fade(0, 0, 0, 280, ink + 'b0', r.veil + '30', r.veil + '80')
         c.fillRect(0, 0, 570, 321)
@@ -312,7 +318,27 @@ const arena = (() => {
     }
     c.drawImage(page, snap(x), snap(y), page.width / dot, page.height / dot)
   }
+  // The moths follow the current of air at two distances from the camera.
+  function moths(scroll) {
+    for (let i = 0; i < 13; i++) {
+      const t = tick * 0.019 + i * 7.3, near = i % 3 === 0
+      const u = i * 118 + 10 * t + 19 * sin(t) - scroll * (near ? 0.72 : 0.23)
+      const x = ((u % 552 + 552) % 552) - 36
+      const y = 124 + 51 * sin(t * 0.64) + 10 * cos(t * 1.7) + 3 * sin(t * 4.5)
+      const k = near ? 0.63 : 0.34
+      at(x, y, k, k, 0.3 + 0.45 * sin(t * 1.6), () => {
+        glow(0, 0, 21, '#57dfff', 0.46)
+        for (const dir of [-1, 1]) {
+          at(0, 0, dir * (0.59 + 0.4 * cos(8 * t)), 1, dir * 0.23, () => {
+            art('M0 0Q2 -7 10 -9Q9 -3 4 -1Q10 1 4 5Q0 4 0 0Z', '#7feaffaa', '#d2fbff', 0.7)
+            art('M0 1L7 -6L1 0L4 3Z', '#eeffff')
+          })
+        }
+      })
+    }
+  }
   function motes(r, scroll = 0) {
+    if (rich && (r.kind === 'ruin' || r.kind === 'garden' || mode === 'title' || mode === 'menu')) moths(scroll)
     const calm = r.kind ? !['ruin', 'forge', 'gold', 'ice'].includes(r.kind) : level > 0
     at(0, 0, U, U, 0, () => {
       for (let i = 0; i < 70; i++) {
@@ -341,7 +367,7 @@ const arena = (() => {
   }
   function sky() {
     const r = realm()
-    backdrop(r, -45 + (hero ? (240 - hero.x) * 0.16 : 0))
+    backdrop(r, -45 + (hero ? (240 - hero.x) * (lesson ? 0.06 : 0.16) : 0))
     // Zeus answers from the clouds between attacks.
     if (r === realms[2] && tick % 260 < 9) {
       c.fillStyle = '#fff2c2' + (tick % 4 < 2 ? '26' : '10')
@@ -794,6 +820,23 @@ const arena = (() => {
     luz.body(o.x, o.y, 70 * scale, 74 * scale, () => figure(n, o, scale), hit > 7 ? 0.62 : hit > 4 ? 0.25 : 0)
   }
 
+  // Draw only the distance actually travelled, even when a wall stops a dash.
+  function slipstream(o, color) {
+    if (!rich || !echoes.length) return
+    const origin = echoes[0], dx = o.x - origin.x, dy = o.y - origin.y
+    const distance = Math.hypot(dx, dy)
+    if (distance < 7 || distance > 120) return
+    at(o.x, o.y - 20, distance / 80, 1, Math.atan2(dy, dx), () => {
+      c.globalCompositeOperation = 'lighter'
+      c.globalAlpha *= min(1, echoes[echoes.length - 1].t / 6)
+      const light = fade(-80, 0, 0, 0, color + '00', color + '88', ivory)
+      art('M-80 -13Q-40 1 0 -7L0 6Q-37 -2 -80 13Q-53 1 -21 0Q-55 0 -80 -13Z', light)
+      for (let i = 0; i < 7; i++) {
+        const y = (i - 3) * 4, u = -((tick * 5 + i * 23) % 57)
+        line(u - 22, y, u, y, light, 0.6)
+      }
+    })
+  }
   // Attacks. Every shape stays within the reach that the simulation uses.
   function strike(o, color, radius, phase, style) {
     const t = 1 - phase / 11,
@@ -830,6 +873,19 @@ const arena = (() => {
           p = new Path2D()
         p.ellipse(0, 0, r, r * 0.72, 0, a + (b - a) * (0.25 + i * 0.1), b - 0.08 * i)
         ink2(p, null, color + '99', 0.9)
+      }
+      if (rich && o === hero) {
+        // Sparks follow the arc, with a different rhythm for each weapon.
+        for (let i = 0; i < 12; i++) {
+          const u = (i + 0.5) / 12, angle = a + (b - a) * u
+          const r = radius * (0.66 + 0.33 * seed(i * 5 + style))
+          const x = cos(angle) * r, y = sin(angle) * r * 0.72
+          at(x, y, 1, 1, angle, () => {
+            if (id === 1) line(-5, 0, 1, 0, ivory, i % 3 ? 0.6 : 1.3)
+            else if (id === 0) art('M-6 0L-2 -2L2 0L-2 2Z', color)
+            else art('M0 1Q-6 -6 0 -16Q-2 -9 2 -6Z', color)
+          })
+        }
       }
       glow(cos(b) * radius * 0.92, sin(b) * radius * 0.66, 20, color, 0.9)
       star(cos(b) * radius * 0.96, sin(b) * radius * 0.69, 9)
@@ -1069,5 +1125,5 @@ const arena = (() => {
     c.restore()
   }
   const kit = { U, ink, ivory, gold, FACE, seed, art, ink2, at, disc, line, fade, glow, star, halo, foliage, bloom, sheet, pose, legs, cape, bob, eye, fist }
-  return { picture, measure, prepare, snap, kit, realms, realm, stages, zone, within, loaded, cover, backdrop, motes, sky, platform, foreground, canopy, fighter, strike, shot, lunge, flames, bolt, tide, clock, phoenix, magic, thread, crescent }
+  return { picture, measure, prepare, snap, kit, realms, realm, stages, zone, within, loaded, cover, backdrop, motes, sky, platform, foreground, canopy, fighter, slipstream, strike, shot, lunge, flames, bolt, tide, clock, phoenix, magic, thread, crescent }
 })()

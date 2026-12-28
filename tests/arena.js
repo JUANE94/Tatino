@@ -1,5 +1,16 @@
 async () => {
   await arena.loaded()
+  // The fallback drawing must not hide an incomplete art bundle.
+  for (const file of ['corazas', 'yelmos']) {
+    const [image, parts] = piezas.figure(file) || []
+    if (!image || parts.length !== 6) throw Error('Missing armour: ' + file)
+    for (const [x, y, w, h] of parts) {
+      if (x + w > image.naturalWidth || y + h > image.naturalHeight) throw Error('Clipped piece: ' + file)
+    }
+  }
+  for (const file of ['rosal', 'atrio', 'abismo', 'eclipse', 'santuario', 'puente']) {
+    if (!arena.picture(file).naturalWidth) throw Error('Missing scenery: ' + file)
+  }
   const states = []
   for (let god = 0; god < 3; god++)
     for (let titan = 0; titan < 3; titan++) {

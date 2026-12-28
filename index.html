@@ -2339,6 +2339,7 @@
       if (typhon) divino.front(b)
       for (const m of marks) m.snake ? divino.serpent(m) : m.rock ? divino.rock(m) : m.flame ? arena.flames(m) : arena.bolt(m)
       for (const s of shots) arena.shot(s)
+      arena.slipstream(h, a)
       for (const e of echoes) {
         c.globalAlpha = e.t * 0.042
         arena.fighter(id, e)

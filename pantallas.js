@@ -222,7 +222,7 @@ const pantallas = (() => {
           const { image } = arena.realms[0]
           if (image.naturalWidth) c.drawImage(shrunk(image, 288, 162), r.x - 68, r.y, 288, 162)
           glow(r.x + 105, r.y + 100, 110, '#ff8a3d', 0.4)
-          for (const [n, x, y, dir, s] of [[0, 35, 126, 1, 1.25], [2, 146, 126, -1, 1.25], [1, 81, 128, 1, 1.52]])
+          for (const [n, x, y, dir, s] of [[0, 36, 148, 1, 1.86], [2, 142, 148, -1, 1.78], [1, 85, 145, 1, 2.26]])
             arena.fighter(n, { x: r.x + x, y: r.y + y, dir, step: 0 }, s)
         }
         c.fillStyle = fade(0, r.y + 84, 0, r.y + r.h, '#060a1a00', '#060a1ae0', '#060a1af8')
@@ -259,9 +259,13 @@ const pantallas = (() => {
         if (i === 1) arena.clock(x, 142, 34, tick)
         if (i === 2) arena.phoenix(x - 14, 112, 1, tick, 0.75)
         if (i === 3 && !shut) arena.thread(x, 142, 40, tick)
-        disc(x, 186, 36, 3, '#05030dbb')
+        const zoom = lift(i, on)
         if (shut) c.globalAlpha = 0.35
-        arena.fighter(n, { x: x + (i === 1 ? 3 : 0), y: 186, dir: 1, step: 0 }, 1.48 + 0.12 * lift(i, on))
+        arena.fighter(n, { x, y: 239, dir: 1, step: 0 }, 2.42 + 0.1 * zoom)
+        c.globalAlpha = 1
+        c.fillStyle = fade(0, 161, 0, 201, '#05061700', '#080819aa', '#040616')
+        c.fillRect(r.x, 161, r.w, 65)
+        rule(x, 188, 45)
       })
       text(cast[n][0], x, 203, 14, ivory, { track: 0.6, room: 94 })
       say(shut ? 'Termina Ecos del Olympo' : powers[n].name, x, 216, 9.6, a, 94)

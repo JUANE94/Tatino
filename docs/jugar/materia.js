@@ -11,7 +11,7 @@ const materia = (() => {
     fuego: { fuego: [0, 0, 112, 176], cian: [0, 180, 112, 176], violeta: [0, 360, 112, 176] },
     humo: { humo: [0, 0, 132, 132], golpe: [0, 136, 132, 132] },
   }
-  const files = {}
+  const files = { puente: arena.picture('puente') }
   for (const f of Object.keys(rects)) files[f] = arena.picture(f)
   const usable = (f) => files[f].complete && files[f].naturalWidth > 0
   const page = (w, h) => {
@@ -59,6 +59,35 @@ const materia = (() => {
     return `rgb(${n.map((v) => min(255, floor((v + (m - v) * dull) * k))).join()})`
   }
   const grey = (hex, k) => raise(hex, k, 0.3)
+  // The ledge's bevel starts at the collision plane. Repeat whole arches
+  // on the ground, and keep the winged centre intact on narrower ledges.
+  function bridge(w, ground, r) {
+    const { fade, glow } = arena.kit
+    const stone = files.puente
+    c.save()
+    c.imageSmoothingQuality = 'high'
+    if (ground) {
+      const n = max(1, Math.round(w / 112)), step = w / n
+      for (let i = 0; i < n; i++) {
+        const col = i % 8
+        c.drawImage(stone, 68 + col * 256, 428, 256, 296, i * step, -1, step + 0.4, 146)
+      }
+    } else {
+      const h = min(95, max(61, w * 0.26)), middle = min(w * 0.55, h * 2)
+      const side = (w - middle) / 2
+      c.drawImage(stone, 13, 30, 715, 352, 0, -3, side + 0.4, h)
+      c.drawImage(stone, 728, 30, 716, 352, side, -3, middle + 0.4, h)
+      c.drawImage(stone, 1444, 30, 715, 352, side + middle, -3, side, h)
+    }
+    c.globalCompositeOperation = 'source-atop'
+    c.fillStyle = fade(0, 0, 0, ground ? 131 : 90, r.hue + '44', r.veil + '20', r.deep + (ground ? 'ed' : '90'))
+    c.fillRect(0, -4, w, 152)
+    c.restore()
+    if (ground) {
+      c.fillStyle = fade(0, 40, 0, 140, r.deep + '00', r.deep + 'ed')
+      c.fillRect(0, 40, w, 110)
+    } else glow(w / 2, min(42, w * 0.12), 22, '#64eeff', 0.32)
+  }
   function wall(w, ground, r) {
     const { fade, ink, seed, at, glow } = arena.kit,
       [a, b, d] = r.stone,
@@ -432,7 +461,7 @@ const materia = (() => {
         glow(b.x, b.y, b.size * 5, b.color, 0.5)
         glow(b.x, b.y, b.size * 1.3, '#fff3cf', 1)
       } else if (b.kind === 'golpe' && usable('humo')) {
-        c.globalAlpha = old * 0.36
+        c.globalAlpha = old * 0.22
         frame('golpe', t, b.x, b.y, b.size * 1.35, b.turn, '#000000', b.color)
         glow(b.x, b.y, b.size * 0.7, b.color, 0.28 * (1 - t))
       } else if (b.kind === 'foco') {
@@ -523,5 +552,5 @@ const materia = (() => {
     c.restore()
   }
   const move = () => bits
-  return { arch, spire, mirror, usable, wall, column, chest, rock, fire, watch, matter, lights, shadow, pool, strike, souls, rubble, puff, embers, sparks, floorUnder, move, raise }
+  return { bridge, arch, spire, mirror, usable, wall, column, chest, rock, fire, watch, matter, lights, shadow, pool, strike, souls, rubble, puff, embers, sparks, floorUnder, move, raise }
 })()

@@ -110,9 +110,11 @@ const reino = (() => {
         start = [0, 740, 1540][i]
       c.save()
       c.globalAlpha = mix[i]
-      arena.backdrop(r, -90 * clamp((eye - start) / 900), -6 - 39 * clamp(1 + up / 420))
+      arena.backdrop(r, -90 * clamp((eye - start) / 900), r.kind === 'ruin' ? -6 : -6 - 39 * clamp(1 + up / 420))
+      if (r.kind === 'ruin') c.globalAlpha *= 0.32
       const x = -((cam * 0.42) % 720)
       for (const u of [x, x + 720]) if (u < 486) c.drawImage(middle(r), arena.snap(u), arena.snap(-up * 0.4), 720, 240)
+      c.globalAlpha = mix[i]
       luz.fog(r, cam)
       if (up > -200) {
         c.fillStyle = fade(0, 150 - up, 0, 270 - up, r.veil + '00', r.veil + 'b0')

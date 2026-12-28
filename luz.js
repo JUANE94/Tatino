@@ -89,7 +89,7 @@ const luz = (() => {
     }
     if (flash > 0) {
       page.globalCompositeOperation = 'source-atop'
-      page.globalAlpha = flash
+      page.globalAlpha = flash * 0.65
       page.fillStyle = '#fff6e2'
       page.fillRect(0, 0, w, h)
     }
@@ -174,7 +174,15 @@ const luz = (() => {
       k = 1 - t,
       old = c.globalCompositeOperation
     c.globalCompositeOperation = 'lighter'
-    glow(x, y, r, color, 0.36 * k)
+    glow(x, y, r, color, 0.19 * k)
+    if (rich && t < 0.48) {
+      const energy = 1 - t / 0.48
+      at(x, y, r / 44, energy, 0.42 * sin(x), () => {
+        c.globalAlpha *= energy
+        arena.kit.art('M-58 0Q-8 -1 -4 -4L0 -24L3 -3L58 0L3 3L0 24L-4 4Z', ivory)
+        glow(0, 0, 22, color, 0.4)
+      })
+    }
     at(x, y, 1, 1, x * 0.7, () => {
       for (let i = 0; i < 9; i++) {
         const a = (i * PI * 2) / 9 + sin(i * 91 + x) * 0.3,
