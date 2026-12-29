@@ -11,6 +11,8 @@ for name in ('mar','jardin','oro'):
     assert 'assets/' + path in src
     src = src.replace('assets/' + path, url(path, 'image/webp'))
 html=(base/'index.html').read_text().replace('assets/cinzel.ttf',url('cinzel.ttf','font/ttf'))
+# A standalone file has no parent page. The combined game returns via its frame.
+html=html.replace('<link rel="up" href="../index.html">', '')
 html=html.replace('<script src="game.js"></script>', '<script>\n'+src+'\n</script>')
 for file in ('../ornamentos.js', '../mandos.js', '../opinion.js', '../voces.js', 'trial-art.js', 'bestias.js', 'trial.js', 'depths.js', 'score.js', 'ascent.js', 'vida.js', 'criaturas.js', 'furia.js', 'guia.js', 'teclas.js', 'biomas.js', 'zonas.js', 'interfaz.js', 'arsenal.js', 'historia.js', 'medusa.js', 'golpes.js', 'cuerpo.js', 'encargos.js', 'viaje.js'):
     html = html.replace(f'<script src="{file}"></script>', '<script>\n'+(base/file).read_text()+'\n</script>')

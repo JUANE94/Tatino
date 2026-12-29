@@ -1478,9 +1478,11 @@ function joinTitans() {
   } catch {}
   if (mandos.embedded) window.parent.postMessage('titanomaquia:lia', '*')
 }
-// Back to the game selector, when this page was opened from it.
+// Direct web links and the embedded game share the same title-screen action.
+const selectorURL = document.querySelector('link[rel="up"]')?.href
 function leave() {
   if (mandos.embedded) window.parent.postMessage('titanomaquia:volver', '*')
+  else if (selectorURL) location.assign(selectorURL)
 }
 const alias = (k) =>
   ({ arrowright: 'd', arrowleft: 'a', ' ': 'w', arrowup: 'w', arrowdown: 's', shift: 'k', p: 'escape' })[k] ||

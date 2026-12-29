@@ -193,7 +193,7 @@ const marco = (() => {
       }, !saved)
       row(altar.next === 6 ? 'Eclipse' : altar.next ? 'Continuar ascenso' : 'Ascenso', () => guia.begin(openAscent))
       row('Probar los poderes', () => beginTrial(0))
-      if (mandos.embedded) {
+      if (mandos.embedded || selectorURL) {
         list.push(['Ajustes', settings, 268, y, 220, 56])
         list.push(['Elegir juego', leave, 508, y, 220, 56])
       } else row('Ajustes', settings)
