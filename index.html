@@ -54,7 +54,7 @@
       display: none !important;
     }
   </style>
-  <canvas width="1920" height="1080" aria-label="Titanomaquia. Elige entre El asalto al Olimpo y Ecos del Olympo."></canvas>
+  <canvas width="1920" height="1080" aria-label="Titanomaquia. Elige entre El asalto al Olimpo y Ecos de la Tierra."></canvas>
   <nav>
     <button data-k="u">Divina</button><button data-k="l">Poder</button><button data-k="k">Esquiva</button><button data-k=" ">Salto</button
     ><button data-k="j">Golpe</button>
@@ -1624,7 +1624,7 @@
       learnedSlot = 'titanomaquia-guia',
       details = ['auto', 'alta', 'media', 'baja'],
       levelSlots = { musica: 'titanomaquia-volumen-musica', efectos: 'titanomaquia-volumen-efectos' },
-      levels = { musica: 10, efectos: 10 } // from 0 to 10, shared with Ecos del Olympo
+      levels = { musica: 10, efectos: 10 } // from 0 to 10, shared with Ecos de la Tierra
     let story = false, // more life and two more chances
       learned = false,
       detail = 'auto'
@@ -1868,14 +1868,14 @@
       listening = null
       show(returnTo)
     }
-    // Ecos del Olympo runs in its own frame over this page and returns with a message.
+    // Ecos de la Tierra runs in its own frame over this page and returns with a message.
     let ecos = null
     function openEcos() {
       if (ecos) return
       ecos = document.createElement('iframe')
       ecos.id = 'ecos'
       ecos.name = 'titanomaquia-ecos-' + detail + `-v${levels.musica}.${levels.efectos}` + (mandos.canFill ? '' : '-fija')
-      ecos.title = 'Ecos del Olympo'
+      ecos.title = 'Ecos de la Tierra'
       ecos.allow = 'gamepad *; autoplay *'
       const packed = document.querySelector('#ecos-datos')
       if (packed) ecos.srcdoc = JSON.parse(packed.textContent)

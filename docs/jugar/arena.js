@@ -36,7 +36,7 @@ const arena = (() => {
     return pictures[file]
   }
   for (const r of realms) r.image = picture(r.file)
-  const cover = picture('lete')
+  const cover = picture('tierra'), explorer = picture('exploradora')
   const loaded = () =>
     Promise.all([...Object.values(pictures).map((i) => i.decode().catch(() => {})), document.fonts.load('600 20px Templo').catch(() => {})])
   const ready = (r) => r.image.complete && r.image.naturalWidth > 0
@@ -1127,5 +1127,5 @@ const arena = (() => {
     c.restore()
   }
   const kit = { U, ink, ivory, gold, FACE, seed, art, ink2, at, disc, line, fade, glow, star, halo, foliage, bloom, sheet, pose, legs, cape, bob, eye, fist }
-  return { picture, measure, prepare, snap, kit, realms, realm, stages, zone, within, loaded, cover, backdrop, motes, sky, platform, foreground, canopy, fighter, slipstream, strike, shot, lunge, flames, bolt, tide, clock, phoenix, magic, thread, crescent }
+  return { picture, measure, prepare, snap, kit, realms, realm, stages, zone, within, loaded, cover, explorer, backdrop, motes, sky, platform, foreground, canopy, fighter, slipstream, strike, shot, lunge, flames, bolt, tide, clock, phoenix, magic, thread, crescent }
 })()

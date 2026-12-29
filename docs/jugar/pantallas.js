@@ -221,7 +221,7 @@ const pantallas = (() => {
         c.fillStyle = fade(0, r.y + 52, 0, r.y + 126, '#060a1a00', '#060a1a77', '#060a1aff')
         c.fillRect(r.x, r.y + 52, r.w, 110)
         if (i) {
-          arena.fighter(LIA, { x: r.x + 82, y: r.y + 118, dir: 1, step: 0 }, 1.48)
+          if (arena.explorer.naturalWidth) c.drawImage(arena.explorer, r.x + 4, r.y + 9, 170, 116)
         } else {
           // Two tiers keep all three faces and weapons clear of the caption.
           for (const x of [43, 135]) {
@@ -235,8 +235,8 @@ const pantallas = (() => {
         rule(r.x + r.w / 2, r.y + 123, 75)
       })
       const x = r.x + r.w / 2
-      text(i ? 'Ecos del Olympo' : 'El asalto al Olimpo', x, r.y + 138, 15, ivory, { room: 161 })
-      say(i ? 'Aventura de Lía  ·  Ceto, Morfeo y Helios' : 'Tres titanes contra tres dioses  ·  Una vida', x, r.y + 152, 8.4, pale, 164)
+      text(i ? 'Ecos de la Tierra' : 'El asalto al Olimpo', x, r.y + 138, 15, ivory, { room: 161 })
+      say(i ? 'Lía  ·  Ciencia y magia tras el Colapso' : 'Tres titanes contra tres dioses  ·  Una vida', x, r.y + 152, 8.4, pale, 164)
     })
     rest.forEach((r, i) => pill(r, i + 2))
     prompts(263, [['Enter', 'Elegir']])
@@ -275,7 +275,7 @@ const pantallas = (() => {
         rule(x, 188, 45)
       })
       text(cast[n][0], x, 203, 14, ivory, { track: 0.6, room: 94 })
-      say(shut ? 'Termina Ecos del Olympo' : powers[n].name, x, 216, 9.6, a, 94)
+      say(shut ? 'Termina Ecos de la Tierra' : powers[n].name, x, 216, 9.6, a, 94)
     })
     const n = retos.order[min(3, focus)]
     say(n === LIA && !practice && !retos.lia() ? 'Lía se une cuando terminas su aventura. En la práctica ya puedes probarla.' : powers[n].hint, 240, 237, 9.2, pale, 400)
@@ -297,7 +297,7 @@ const pantallas = (() => {
       arena.fighter(n, { x, y: 114, dir: 1, step: 0 }, 0.95)
       c.restore()
       text(cast[n][0], x, 61, 10.5, ivory, { track: 0.6 })
-      say(shut ? 'Termina Ecos del Olympo' : retos.record(n), x, 126, 8.2, cast[n][1], 102)
+      say(shut ? 'Termina Ecos de la Tierra' : retos.record(n), x, 126, 8.2, cast[n][1], 102)
     })
     all.forEach((r, i) => {
       if (i > 15) return pill(r, i)

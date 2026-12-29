@@ -1,23 +1,23 @@
-// El viaje de Ecos del Olympo: el prólogo, los capítulos, el mapa de la orilla del Lete al Olimpo y la entrada de los jefes.
+// El viaje de Ecos de la Tierra: el prólogo, los capítulos, el mapa de la ciudad al reactor y la entrada de los jefes.
 const viaje = (() => {
   const red = '#ff5470',
     amber = '#ffd483',
     chapters = [
-      ['La orilla del Lete', 'Mi madre perdió la voz en el río. Un hilo rojo entre sus labios me ha traído hasta esta orilla.'],
-      ['El jardín del sueño', 'Una campana suena entre las amapolas. Alguien dejó en ella la primera de las dos voces.'],
-      ['La voz de mi madre', 'Una niña me ha dado el Velo. Con él puedo cruzar el abismo hasta la campana de mi madre.'],
-      ['Las tres agujas', 'Tres titanes encadenados mueven el reloj de Helios. Son mi familia, y nadie me lo había contado.'],
-      ['El reloj del cielo', 'Atlas, Cronos y Prometeo son libres. Solo queda Helios, que quema recuerdos para que salga el sol.'],
-      ['El camino al Olimpo', 'El reloj ha callado. Arriba, los dioses siguen sentados en sus tronos. Esta vez no subo sola.'],
+      ['La ciudad sumergida', 'Una raíz ha atravesado el receptor de mi casco. Por ella oí a mi madre después de siete años de silencio.'],
+      ['El invernadero', 'Entre las flores hay una campana de cristal. Mi madre dejó allí la primera de dos señales.'],
+      ['La voz de mi madre', 'Una niña me ha dado el Velo. Con él puedo cruzar el abismo hasta la segunda campana.'],
+      ['Las tres agujas', 'Tres titanes mantienen en marcha el reloj del reactor. Uno de ellos es mi tío.'],
+      ['El reactor solar', 'Atlas, Cronos y Prometeo son libres. Dentro del reactor, Helios sigue quemando nuestros recuerdos.'],
+      ['La primera raíz', 'El árbol ha echado raíces en las torres de la ciudad. Esta noche, por primera vez, huele a tierra mojada.'],
     ]
 
   // ---- Prologue
   const pages = [
-    ['Hubo un tiempo en que nadie olvidaba.', 'Cronos construyó un reloj para que ninguna puesta de sol se perdiera, y lo colgó sobre el mundo.'],
-    ['Helios se quedó con el reloj.', 'Desde entonces quema un recuerdo cada amanecer. Lo que no acaba de arder vaga por el mundo: son las sombras.'],
-    ['Tres titanes se negaron a servirle.', 'Los encadenó a las agujas, puso un carcelero ante cada uno y prohibió decir sus nombres.'],
-    ['Solo una mujer los recordaba.', 'Mnemósine calló para protegerlos, y el Lete, el río del olvido, se llevó su voz.'],
-    ['Entre sus labios quedó un hilo rojo.', 'Su hija Lía lo sigue hasta la orilla. Al otro lado, una campana acaba de decir su nombre.'],
+    ['La noche duró siete generaciones.', 'Tras el Colapso, el mar se tragó las ciudades. En los túneles, los últimos humanos aprendieron a cultivar luz.'],
+    ['Un hechizo encendió el reactor.', 'Los ingenieros le dieron a Helios un reloj. Los magos le dieron un sol. Cada amanecer costaba un recuerdo.'],
+    ['Tres titanes intentaron detenerlo.', 'Eran los guardianes de la red. Helios los encadenó a las agujas del reloj y encerró sus nombres en tres cámaras.'],
+    ['Mi madre encontró otra fuente de luz.', 'Mnemósine grabó un conjuro en una semilla y guardó su voz en dos campanas. Helios la buscó en vano.'],
+    ['Hoy mi casco ha florecido.', 'Una raíz roja se enredó en la antena. Al otro lado de la ciudad, una campana me llamó por mi nombre. Lía.'],
   ]
   let page = 0,
     since = 0,
@@ -75,17 +75,17 @@ const viaje = (() => {
   }
   const pictures = [
     () => {
-      skyClock(640, 310, 1.03)
+      tierra.vista(0)
       for (let i = 0; i < 17; i++) {
         const t = (time * 0.002 + i / 17) % 1,
-          x = 640 + (70 + 71 * i - 640) * (1 - t),
-          y = 545 - 235 * t - 45 * sin(t * PI)
+          x = 972 + (70 + 71 * i - 972) * (1 - t),
+          y = 545 - 354 * t - 45 * sin(t * PI)
         glow(x, y, 32, ice, 0.75 * (1 - t))
         star(x, y, 10 * (1 - t), ivory)
       }
     },
     () => {
-      backdrop(bg[2])
+      tierra.vista(2)
       push()
       c.beginPath()
       c.arc(340, 293, 245, 0, tau)
@@ -103,8 +103,8 @@ const viaje = (() => {
       }
     },
     () => {
-      backdrop(vida.usable('olympo') ? vida.images.olympo : bg[2])
-      rect(0, 0, 1280, 720, '#06081cd9')
+      backdrop(vida.usable('horizonte') ? vida.images.horizonte : bg[2])
+      rect(0, 0, 1280, 720, '#06081cce')
       for (const [n, x, hue] of [[0, 247, '#ff9e43'], [1, 640, '#af73ff'], [2, 1033, '#58edfa']]) {
         const y = n === 1 ? 275 : 300
         glow(x, y, 269, hue, 0.5)
@@ -118,20 +118,16 @@ const viaje = (() => {
       }
     },
     () => {
-      if (vida.usable('memoria')) c.drawImage(vida.images.memoria, 0, 563, 1254, 691, 0, 0, 1280, 705)
-      else backdrop(bg[0])
-      glow(719, 304, 52, red, 0.4 + 0.16 * sin(time * 0.045))
-      for (let i = 0; i < 9; i++) {
-        const t = (time * 0.003 + i / 9) % 1
-        push()
-        c.globalAlpha = 0.8 * sin(t * PI)
-        text('ΜΝΗΜΟΣΥΝΗ'[i], 726 + t * 558, 305 + 75 * sin(t * 4.1) - 18 * sin(t * 10 + i), 18 + t * 11, ivory)
-        pop()
+      backdrop(vida.usable('semilla') ? vida.images.semilla : bg[0])
+      glow(630, 417, 102, '#88ffc2', 0.3 + 0.12 * sin(time * 0.045))
+      for (let i = 0; i < 13; i++) {
+        const t = (time * 0.003 + i / 13) % 1
+        star(630 + (67 + i * 5) * sin(t * 7 + i), 459 - 152 * t, 7 * sin(t * PI), ivory)
       }
     },
     () => {
-      backdrop(vida.usable('lete') ? vida.images.lete : bg[0])
-      const angle = 0.15 * sin(time * 0.047), x = 935, y = 160
+      backdrop(vida.usable('tierra') ? vida.images.tierra : bg[0])
+      const angle = 0.15 * sin(time * 0.047), x = 816, y = 213
       chain(x, 24, x, y)
       glow(x, 255, 239, gold, 0.63)
       for (let i = 0; i < 3; i++) {
@@ -145,7 +141,7 @@ const viaje = (() => {
       const k = clamp((time - since) / 90, 0, 1)
       const line = new Path2D()
       line.moveTo(x - 222 * sin(angle), y + 222 * cos(angle))
-      line.bezierCurveTo(786, 517, 673, 394 + 16 * sin(time * 0.05), 540, 454)
+      line.bezierCurveTo(740, 517, 673, 394 + 16 * sin(time * 0.05), 540, 454)
       line.quadraticCurveTo(407, 493, 324, 375)
       c.setLineDash([690 * k, 700])
       paint(line, null, ink, 8)
@@ -186,15 +182,15 @@ const viaje = (() => {
   // The next prison: the order the story suggests, though any of them can be chosen.
   const nextPrison = () => [0, 1, 2].find((n) => !freed(n))
   const H = (n) => historia.places[n]
-  // Main road, from the river up to Olympus. `on`: it can be entered; `done`: nothing left to do there.
+  // Main road, from the river up to the orbital garden. `on`: it can be entered; `done`: nothing left to do there.
   const road = [
-    { x: 118, y: 514, name: 'La orilla', image: () => vida.images.lete, on: () => true, done: () => bells > 0 },
-    { x: 330, y: 522, name: 'El jardín', image: () => bg[1], hue: '#c9a2ff', on: () => true, done: () => bells > 0 },
+    { x: 118, y: 514, name: 'La ciudad', image: () => vida.images.tierra, on: () => true, done: () => bells > 0 },
+    { x: 330, y: 522, name: 'Invernadero', garden: true, image: () => bg[1], hue: '#c9a2ff', on: () => true, done: () => bells > 0 },
     { x: 148, y: 350, name: 'La campana', bell: true, image: () => bg[0], hue: '#8fe9ff', on: () => bells > 0, done: () => bells === 2 },
-    { x: 372, y: 372, name: 'El Refugio', refuge: true, image: () => historia.refuge.image, hue: amber, on: () => bells === 2, done: () => bells === 2 && historia.titans() === 3 },
+    { x: 372, y: 372, name: 'El Refugio', refuge: true, image: () => null, hue: amber, on: () => bells === 2, done: () => bells === 2 && historia.titans() === 3 },
     ...[[566, 486], [742, 370], [916, 480]].map(([x, y], n) => ({ x, y, name: ['Atlas', 'Cronos', 'Prometeo'][n], titan: n, image: () => H(n).image, hue: H(n).hue, on: () => bells === 2, done: () => freed(n) })),
-    { x: 912, y: 262, name: 'El reloj', clock: true, image: () => bg[2], hue: '#ffb35c', on: () => bells === 2 && historia.titans() === 3, done: () => cleared || historia.told.has('fin') },
-    { x: 1120, y: 176, name: 'El Olimpo', peak: true, image: () => bg[2], hue: '#ffe9b0', on: () => cleared || historia.told.has('fin'), done: () => false },
+    { x: 912, y: 262, name: 'Reactor', clock: true, image: () => bg[2], hue: '#ffb35c', on: () => bells === 2 && historia.titans() === 3, done: () => cleared || historia.told.has('fin') },
+    { x: 1120, y: 176, name: 'El Árbol', peak: true, image: () => bg[2], hue: '#ffe9b0', on: () => cleared || historia.told.has('fin'), done: () => false },
   ]
   // Side roads: hidden places, and Medusa's garden
   const sides = [
@@ -246,12 +242,13 @@ const viaje = (() => {
     c.clip()
     const img = state === 'off' && q.hide ? null : q.image()
     const size = img?.naturalHeight
-    if (q.refuge && vida.usable('relicario')) {
-      c.drawImage(vida.images.relicario, 16, 0, 751, 1005, x - 34, y - 34, 68, 91)
-      glow(x, y + 14, 29, gold, 0.6)
-      star(x, y + 14, 12)
+    if (q.refuge) {
+      push(x, y + 34 - 590 * 0.31, 0.31)
+      tierra.station(0, false, false)
+      pop()
     } else if (q.clock && vida.usable('memoria')) c.drawImage(vida.images.memoria, 357, 10, 540, 540, x - r, y - r, 2 * r, 2 * r)
-    else if (q.peak && vida.usable('olympo')) c.drawImage(vida.images.olympo, 1320, 0, 328, 328, x - r, y - r, 2 * r, 2 * r)
+    else if (q.peak && vida.usable('horizonte')) c.drawImage(vida.images.horizonte, 1188, 1, 352, 352, x - r, y - r, 2 * r, 2 * r)
+    else if (q.garden && vida.usable('sectores')) c.drawImage(vida.images.sectores, 430, 55, 550, 550, x - r, y - r, 2 * r, 2 * r)
     else if (size) c.drawImage(img, (img.naturalWidth - size) / 2, 0, size, size, x - r, y - r, 2 * r, 2 * r)
     else rect(x - r, y - r, 2 * r, 2 * r, hue + '66')
     if (q.titan !== undefined) {
@@ -273,7 +270,7 @@ const viaje = (() => {
     const t = time - walk.since,
       place = here(),
       n = chapter()
-    backdrop(vida.usable('olympo') ? vida.images.olympo : bg[0])
+    backdrop(vida.usable('horizonte') ? vida.images.horizonte : bg[0])
     rect(0, 0, 1280, 720, grad(0, 0, 0, 720, '#08102718', '#0208215e', '#06091dad'))
     for (let i = 0; i < 32; i++) {
       const t = (time * 0.002 + i / 32) % 1
@@ -346,7 +343,7 @@ const viaje = (() => {
     marco.headline(chapters[n][0], 640, 66, 42)
     marco.plate(640, 668, 1240, 88, false, gold)
     marco.say(recap(n), 640, 652, 22, ivory, { face: 'Georgia', room: 1190 })
-    marco.say(n === 5 ? 'La historia sigue en El asalto al Olimpo' : 'Ahora:  ' + historia.goal(), 640, 686, 20, gold, { face: 'Georgia', room: 1190 })
+    marco.say(n === 5 ? 'Una nueva señal recorre la Tierra' : 'Ahora:  ' + historia.goal(), 640, 686, 20, gold, { face: 'Georgia', room: 1190 })
     if (touch) marco.say('Toca para seguir', 1196, 28, 18, '#c6cbe0', { face: 'Georgia', align: 'right' })
     else marco.say(walk.from === undefined && !walk.then ? 'A / D  Mapa de la zona      Esc  Seguir' : 'Intro  Seguir', 1196, 28, 18, '#c6cbe0', { face: 'Georgia', align: 'right' })
   }

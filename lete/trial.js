@@ -1,6 +1,6 @@
 // Alternate rules for the trials. The campaign owns its own room layout and progression.
 let trial = null
-const arenas = ['Atrio del Lete', 'Ceto', 'Jardín del sueño', 'Morfeo', 'Reloj del cielo', 'Helios']
+const arenas = ['Ciudad sumergida', 'Ceto', 'Invernadero', 'Morfeo', 'Reactor solar', 'Helios']
 const courses = [
   {
     w: 4450,
@@ -1107,7 +1107,7 @@ function trialMenu() {
   }
   const next = won
     ? trial.index === 5
-      ? 'Volver al atrio'
+      ? 'Volver a la ciudad'
       : 'Siguiente prueba'
     : lost
       ? 'Reintentar'

@@ -1,15 +1,15 @@
-// Materia, luz y movimiento de Ecos del Olympo: piedra esculpida, fuego, polvo, almas, el velo de Lía y la cámara.
+// Materia, luz y movimiento de Ecos de la Tierra: piedra esculpida, fuego, polvo, almas, el velo de Lía y la cámara.
 // Solo dibuja. Lee la partida y nunca cambia posiciones, daño ni tiempos.
 const vida = (() => {
   const { ceil, sign } = Math
   const files = {
     memoria: '../arte/memoria.webp',
-    olympo: '../arte/olympo.webp',
+    horizonte: 'assets/horizonte.webp',
+    sectores: 'assets/sectores.webp',
     relicario: '../arte/relicario.webp',
     custodios: '../arte/custodios.webp',
-    aurora: '../arte/aurora.webp',
-    lete: '../arte/lete.webp',
-    puente: '../arte/puente.webp',
+    tierra: '../arte/tierra.webp',
+    semilla: 'assets/semilla.webp',
     piedra: '../arte/piedra.webp',
     fuego: '../arte/fuego.webp',
     humo: '../arte/humo.webp',
@@ -88,10 +88,7 @@ const vida = (() => {
     c.scale(K, K)
     c.translate(32, 42)
     // Keep the material-specific ledges and landmarks inside the hidden rooms.
-    if (usable('puente') && !biomas.at()) {
-      ornamentos.bridge(c, images.puente, w, ground, { hue: r.light, veil: r.dark, deep: r.deep }, grad, glow)
-      return
-    }
+    if (!biomas.at()) return tierra.deck(w, ground, r.light)
     if (ground) {
       tile(tint('piedra', 'muro', r.dark, r.side), 0, 30, w, 96, from)
       tile(tint('piedra', 'raiz', r.dark, r.side), 0, 116, w, 86, from)
@@ -199,7 +196,7 @@ const vida = (() => {
     shafts = {}
   function depth(menu) {
     const r = look()
-    if (!menu && (area !== 1 || biomas.at()) && usable('piedra') && zone().w > 1280)
+    if (!menu && biomas.at() && usable('piedra') && zone().w > 1280)
       for (let i = 0; i < 16; i++) {
         const x = i * 310 + seed(i) * 90 - cam * 0.55
         if (x < -120 || x > 1400 || zonas.clears(x)) continue

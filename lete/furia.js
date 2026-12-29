@@ -1,4 +1,4 @@
-// Los guardianes desatados y los avisos de peligro de Ecos del Olympo.
+// Los guardianes desatados y los avisos de peligro de Ecos de la Tierra.
 // Las reglas están en trial.js y game.js; aquí solo se dibuja.
 const furia = (() => {
   const names = ['Furia de Ceto', 'Furia de Morfeo', 'Furia de Helios']

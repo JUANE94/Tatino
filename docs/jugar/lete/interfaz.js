@@ -1,4 +1,4 @@
-// Interfaz de Ecos del Olympo: el mismo marco, los mismos botones y el mismo marcador que El asalto al Olimpo.
+// Interfaz de Ecos de la Tierra: el mismo marco, los mismos botones y el mismo marcador que El asalto al Olimpo.
 const marco = (() => {
   const { round } = Math,
     pale = '#e9d9c0'
@@ -118,7 +118,17 @@ const marco = (() => {
   // `top`: life; `power`: 0 to 1, or null when there is none
   function marker({ top, power, chapter, foe }) {
     rect(0, 0, 1280, 143, grad(0, 0, 0, 143, '#060a1ad8', '#060a1a00'))
-    bar(1, 'LÍA', p.hp, top, ice, top)
+    const step = min(32, 292 / top)
+    for (let i = 0; i < top; i++) {
+      const full = i < p.hp
+      push(123 + step * i, 44, min(1, step / 30))
+      if (full) glow(0, 0, 25, ice, 0.33)
+      art('M0 -19Q2 -9 11 -2Q14 10 0 17Q-14 10 -11 -2Q-2 -9 0 -19Z', full ? ice : '#12253d', ink, 3)
+      art('M0 -9Q14 5 0 12Q-10 5 0 -9Z', full ? '#4ca8af' : ink)
+      if (full) star(0, 1, 8)
+      pop()
+    }
+    say(p.hp + ' / ' + top, 129 + step * top, 45, 20, ivory, { align: 'left' })
     medal(56, 54, 'lia', ice, liaFace)
     const ready = trial || bells
     if (ready) thin(67, p.dash ? 0 : 1 - (p.dashWait || 0) / 29, p.dashWait ? '#6c7a99' : '#a9fff4')
@@ -267,22 +277,46 @@ const marco = (() => {
   }
   function title() {
     atmosphere(true)
-    rect(0, 0, 890, 720, grad(0, 0, 890, 0, '#060a1ae6', '#060a1aa0', '#060a1a00'))
-    push(0, 30)
-    ledge(654, 590, 785)
-    for (let i = 0; i < 8; i++) foliage(998 + i * 33, 590, 1.1 + seed(i), ink, '#35647c', i)
-    glow(854, 508, 155, ice, 0.31)
-    const scale = historia.saved()?.freed?.length ? 1.88 : 2.18
-    vida.body(532, 202, 710, 415, () => lia(854, 590, -1, scale))
+    rect(0, 0, 860, 720, grad(0, 0, 860, 0, '#0207195c', '#02071985', '#060a1a00'))
+    push(0, 32)
+    ledge(656, 590, 790)
+    for (let i = 0; i < 9; i++) foliage(1040 + i * 31, 590, 1.3 + seed(i), ink, '#32626b', i)
+    glow(897, 486, 226, ice, 0.21)
+    lia(905, 590, -1, historia.saved()?.freed?.length ? 1.79 : 2.12)
     historia.companions()
     pop()
     foreground()
-    say('TITANOMAQUIA', 388, 84, 25, gold, { track: 9 })
-    headline('Ecos del Olympo', 388, 156, 74, 660)
-    rule(388, 214, 260)
-    say(historia.saved() ? historia.summary() : 'Una voz aún recuerda tu nombre', 388, 252, 24, ivory, { face: 'Georgia', room: 600 })
-    buttons()
-    if (relato) say('Modo Relato', 1150, 684, 20, gold)
+    const mid = 388, pale = '#ddfff9'
+    push(mid, 198)
+    for (const d of [-1, 1]) {
+      push(0, 0, d, 1)
+      art('M20 0Q105 1 257 -1L225 2H27M72 2Q150 20 195 2Q160 24 72 2', '#a8e7e1')
+      art('M135 9Q146 15 163 16Q149 22 135 9M182 6Q197 5 205 11Q193 13 182 6', '#a8e7e1')
+      star(221, 0, 9, pale)
+      pop()
+    }
+    oval(0, 0, 17, 17, null, '#b0eee6', 1.2)
+    art('M0 10Q-3 -5 -12 -9Q0 -11 0 5Q0 -10 12 -12Q11 -2 0 4', '#85ffde')
+    pop()
+    glow(mid, 143, 200, '#82dcdb', 0.13)
+    say('ECOS DE LA', mid, 86, 34, pale, { track: 12 })
+    say('TIERRA', mid, 147, 91, grad(0, 115, 0, 183, '#ffffff', '#defff7', '#93cbcb'), { track: 8, room: 564 })
+    say(historia.saved() ? historia.summary() : 'La última señal de mi madre brotó de una semilla.', mid, 258, 22, '#c6e7ea', { face: 'Georgia', room: 602 })
+    fresh()
+    items().forEach(([name, , x, y, w, h], i) => {
+      const on = i === at
+      if (on) {
+        rect(x - w / 2, y - 25, w, 51, grad(x - w / 2, 0, x + w / 2, 0, '#69ebe400', '#69ebe42b', '#69ebe400'))
+        for (const d of [-1, 1]) {
+          push(x + d * (w * 0.43 + sin(time * 0.07) * 4), y, d, 1)
+          art('M-16 0Q-2 -2 7 -10L4 -3L19 0L4 3L7 10Q-2 2 -16 0', pale)
+          star(26, 0, 5, ice)
+          pop()
+        }
+      }
+      say(name, x, y, i === 0 ? 28 : 23, on ? '#f3fff9' : '#b5cfd7', { track: on ? 2 : 1, room: w * 0.75 })
+    })
+    if (relato) say('Modo Relato', 1150, 684, 20, pale)
   }
   function stats(list, y) {
     list.forEach(([value, name], i) => {

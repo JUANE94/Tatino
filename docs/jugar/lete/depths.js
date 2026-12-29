@@ -356,7 +356,7 @@ function explorationTip() {
   if (criaturas.tip()) return criaturas.tip().text
   if (!depths) return ''
   if (biomas.tip()) return biomas.tip()
-  if (p.messageTime) return 'Reliquia del Lete   ·   Vida restaurada y un escudo más'
+  if (p.messageTime) return 'Reliquia de la red   ·   Vida restaurada y un escudo más'
   if (currentUnderfoot()) return 'Salta en la corriente para volver a la superficie'
   if (p.ground && p.y === 590 && safeBelow() && (trial ? p.x < 360 : clock < 600))
     return (

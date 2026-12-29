@@ -1,18 +1,16 @@
-# Titanomaquia · Ecos del Olympo
+# Ecos de la Tierra
 
-**[Jugar en el navegador](https://juane94.github.io/Tatino/jugar/lete/)** · **[Descargar el capítulo jugable](https://github.com/JUANE94/Tatino/raw/refs/heads/main/lete/Ecos-del-Olympo.zip)**
+El mar cubrió las ciudades y la noche duró siete generaciones. La ciencia y la magia sobrevivieron en los túneles. Juntas encendieron un sol artificial que consume un recuerdo por cada amanecer. Lía recibe una señal en su casco cuando una semilla echa raíces en el receptor.
 
-![Lía ante el Atrio del Lete](portada.jpg)
+## Jugar
 
-Mi madre recogía las últimas palabras de los muertos. Cuando el río se llevó su voz, encontré un hilo rojo entre sus labios. Al otro extremo, bajo las raíces del Olimpo, una campana pronunció mi nombre.
+Abre [Ecos de la Tierra](../docs/jugar/lete/index.html) desde la web del proyecto. Para jugar sin red, ejecuta `python3 lete/build.py Ecos-de-la-Tierra.html` desde la raíz y abre el archivo en el navegador. La ruta web y las claves de guardado se conservan para las partidas anteriores.
 
-## V5 · Nuevo nombre y nueva imagen
+La Ciudad sumergida, el Invernadero y el Reactor solar tienen escenarios nuevos. Las antenas del traje de Lía brillan cerca de las estaciones. Al ver el aviso, pulsa **E** o toca **Usar**. Recupera las dos voces para abrir la esclusa del Refugio.
 
-El juego se llamaba Ecos del Lete. Estrena plataformas de roca, llamas animadas, luz en los bordes de cada personaje y un velo que ondea con el movimiento de Lía. Los enemigos salen despedidos al caer, cada guardián llena la arena de burbujas, pétalos o brasas y los golpes fuertes acercan la cámara. Los controles, el daño y los recorridos no cambian.
+## Ascenso
 
-## V4 · Ascenso
-
-Pulsa **H** en la portada o toca **Ascenso**. Cruza el Atrio, el Jardín y el Reloj en orden. Cada victoria sobre un guardián te da un poder que puedes usar en el siguiente tramo. Las habilidades de movimiento y el Filo del Alba están disponibles desde el inicio. La campaña narrativa sigue en **Intro** y la prueba libre en **T**.
+Pulsa **H** en la portada o toca **Ascenso**. Cruza la Ciudad, el Invernadero y el Reactor en orden. Cada victoria sobre un guardián te da un poder que puedes usar en el siguiente tramo. Las habilidades de movimiento y el Filo del Alba están disponibles desde el inicio. La campaña narrativa sigue en **Intro** y la prueba libre en **T**.
 
 | Guardián | Don | Cuándo usarlo |
 | --- | --- | --- |
@@ -32,9 +30,9 @@ Busca las dos estrellas del mapa de cada recorrido. Desde el comienzo puedes asc
 
 | Bioma | Ruta superior | Ruta inferior |
 | --- | --- | --- |
-| Atrio del Lete | Faros de la bruma | Cripta de las mareas |
-| Jardín del sueño | Copas del sueño | Raíces de la noche |
-| Reloj del cielo | Observatorio solar | Fragua de las horas |
+| Ciudad sumergida | Faros de la bruma | Cripta de las mareas |
+| Invernadero | Copas del sueño | Raíces de la noche |
+| Reactor solar | Observatorio solar | Fragua de las horas |
 
 Cada reliquia restaura la vida y te da un escudo que absorbe un golpe enemigo. Las caídas y las trampas atraviesan el escudo. En la prueba, las reliquias también llenan el Filo del Alba. Si completas el recorrido, los escudos que conserves te acompañan al duelo siguiente. La campaña tiene sus propios desvíos en el Atrio y el Jardín, y reserva el Reloj para Helios.
 
@@ -52,11 +50,11 @@ Pulsa **T** en el título o toca **Probar todos los poderes**. Cada recorrido y 
 
 | Tecla | Zona | Objetivo |
 | --- | --- | --- |
-| 1 | Atrio del Lete | Cruza el abismo con el gancho y salta antes de que caigan las cornisas. |
+| 1 | Ciudad sumergida | Cruza el abismo con el gancho y salta antes de que caigan las cornisas. |
 | 2 | Ceto | Salta el aliento de la criatura y devuelve su ráfaga. |
-| 3 | Jardín del sueño | Encadena el doble salto y el Velo entre las flores. |
+| 3 | Invernadero | Encadena el doble salto y el Velo entre las flores. |
 | 4 | Morfeo | Ataca en el aire y evita su barrido y las columnas de luz. |
-| 5 | Reloj del cielo | Pasa entre engranajes y anillas. |
+| 5 | Reactor solar | Pasa entre engranajes y anillas. |
 | 6 | Helios | Esquiva su carga y sal de las marcas antes del impacto. |
 
 - **Espacio dos veces** despliega las Alas del Sueño. Mantén un instante cada salto para ganar altura.
@@ -69,8 +67,6 @@ Pulsa **T** en el título o toca **Probar todos los poderes**. Cada recorrido y 
 En cada ruta hay tres ecos opcionales que recargan el Filo y recuperan vida. Llega al portal para continuar. Si caes al vacío, reapareces en terreno firme. Al perder la última vida, el reintento conserva el último punto de control y los ecos de la ruta.
 
 ## Campaña
-
-Descomprime el ZIP y abre `Ecos-del-Olympo.html` en un navegador moderno. El archivo contiene todos los gráficos y el sonido funciona sin conexión. Si tienes el repositorio completo puedes abrir `lete/index.html`. También puedes elegirlo en la portada de Titanomaquia, en la raíz del repositorio. Conserva `mandos.js` en la carpeta superior.
 
 Pulsa **Intro** para jugar a la campaña. Esta aventura independiente tiene tres escenarios, tres recuerdos opcionales y dos finales. Las campanas y los recuerdos se conservan al morir. Cerrar la página o volver al título termina la partida.
 
@@ -89,7 +85,7 @@ Pulsa **Intro** para jugar a la campaña. Esta aventura independiente tiene tres
 
 Con un mando, A salta y confirma, X corta, B usa el Velo, Y usa o engancha, RB lanza Alba, RT el don, LB lo cambia, Ver abre el mapa y Menú pausa.
 
-Ve al jardín del este. Cuando oigas la primera campana, vuelve al oeste. Para llegar a la otra orilla, corre hasta el borde, mantén el salto y usa el Velo en el punto más alto. Las gotas luminosas de las plataformas guardan recuerdos. Cada una te da un punto más de vida y te cura. La primera también te concede el doble salto. Puedes encadenar tres cortes y destruir proyectiles con un corte a tiempo.
+Ve al invernadero del este. Cuando oigas la primera campana, vuelve al oeste. Para llegar a la otra orilla, corre hasta el borde, mantén el salto y usa el Velo en el punto más alto. Las gotas luminosas de las plataformas guardan recuerdos. Cada una te da un punto más de vida y te cura. La primera también te concede el doble salto. Puedes encadenar tres cortes y destruir proyectiles con un corte a tiempo.
 
 ## Los tres dones
 
@@ -99,8 +95,8 @@ Ve al jardín del este. Cuando oigas la primera campana, vuelve al oeste. Para l
 
 La versión extendida sigue a Lía entre los tres duelos.
 
-- **Atrio del Lete** · El puente se desmorona. Lía se balancea con el Gancho de Ariadna sobre las aguas de Ceto.
-- **Jardín del sueño** · Cruza los espinos con el Velo y, tras conseguir las Alas del Sueño, usa el doble salto para alcanzar las flores más altas.
+- **Ciudad sumergida** · El puente se desmorona. Lía se balancea con el Gancho de Ariadna sobre las aguas de Ceto.
+- **Invernadero** · Cruza los espinos con el Velo y, tras conseguir las Alas del Sueño, usa el doble salto para alcanzar las flores más altas.
 - **El reloj del cielo** · Encadena dos balanceos entre engranajes y se desliza bajo los rayos de Helios.
 
 Los vídeos son conceptuales. La prueba incluye versiones jugables de los tres duelos, los cuatro dones y las rutas de plataformas. Las cámaras y la coreografía de los tráilers son cinematográficas.

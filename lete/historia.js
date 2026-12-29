@@ -70,11 +70,11 @@ const historia = (() => {
   ]
   // ---- What they say
   const first = [
-    ['madre', 'Lía. Las dos campanas te han traído hasta mí. Aquí el reloj todavía no alcanza a quemar nada.'],
+    ['madre', 'Lía, has recuperado mi voz. En este servidor todavía quedan recuerdos de antes del Colapso.'],
     ['lia', 'Eres tú. Suenas como en casa.'],
-    ['madre', 'La puerta de Helios se mueve con tres agujas, y a cada una encadenó un titán: Cronos, mi hermano, y Atlas y Prometeo, mis sobrinos.'],
+    ['madre', 'El reloj regula el reactor solar. Helios ató un titán a cada aguja. Son mi hermano Cronos y mis sobrinos, Atlas y Prometeo.'],
     ['lia', 'Nunca me dijiste que tuviéramos familia.'],
-    ['madre', 'El reloj quema lo que alguien ama en voz alta. Callarlos fue mi manera de guardarlos.'],
+    ['madre', 'Helios rastrea los nombres en la red. Si te los decía, también te encontraría a ti.'],
     ['madre', 'Suéltalos. Rompe los tres sellos de cada prisión y vence a su carcelero. Empieza por Atlas, que es quien está más cerca. No se acordarán de ti: tendrás que contárselo tú.'],
   ]
   const calls = [
@@ -138,22 +138,22 @@ const historia = (() => {
     [1, 'Las tres agujas están sueltas. Detrás de esa puerta solo queda él.'],
     [0, 'Yo aguanto el techo. Tú ve hacia delante.'],
     [2, 'Y si se apaga la luz, me llevo la culpa. Tengo práctica.'],
-    ['lia', 'Mi madre os calló para guardaros. Yo voy a decir vuestros nombres hasta que me oiga el Olimpo.'],
+    ['lia', 'Mi madre os calló para guardaros. Hoy voy a transmitir vuestros nombres por toda la red.'],
     [1, 'Entonces entra, sobrina. Esta vez no llegas tarde.'],
   ]
   const farewell = [
     [
       [0, 'Escucha. En la plaza están gritando nombres.'],
       [2, 'Y el sol, parado. Va a hacer falta mucho fuego. Qué lástima, con lo poco que me gusta.'],
-      ['lia', 'Arriba siguen los que encendieron el reloj. Construirán otro.'],
-      [1, 'Zeus no perdona una puerta rota. Tendremos que llegar antes que él.'],
-      ['lia', 'Pues no vayamos a pedir perdón. Vayamos al Olimpo.'],
+      ['lia', 'La semilla se ha abierto. Sus raíces han llegado a las líneas del metro.'],
+      [1, 'Los sensores marcan oxígeno en la superficie. Lía, podemos salir.'],
+      ['lia', 'Quiero ver el cielo. El de verdad.'],
     ],
     [
       [2, 'Prima. ¿Sabes quiénes somos?'],
       ['lia', 'No. Pero estoy cansada, y con vosotros no tengo miedo.'],
       [0, 'Atlas, Prometeo, Cronos y Lía. Yo te lo cuento cada noche, hasta que se te quede.'],
-      [1, 'Quien inventó este precio sigue sentado en el Olimpo. Vamos a devolvérselo.'],
+      [1, 'La red guarda una copia de tu voz. Podemos empezar por ahí.'],
       ['lia', 'Entonces decidme otra vez vuestros nombres. Por el camino.'],
     ],
   ]
@@ -250,9 +250,9 @@ const historia = (() => {
     if (q) return freed.has(q.titan) ? `${who[q.titan][0]} ya es libre. Vuelve a la puerta cuando quieras.` : `Rompe los tres sellos y vence a ${jailers[q.titan].name} para liberar a ${who[q.titan][0]}.`
     if (biomas.at() && !inRefuge()) return 'Reúne las tres voces perdidas para despertar un recuerdo.'
     if (area === 2) return cleared ? 'Decide el destino del reloj.' : 'Vence a Helios.'
-    if (!bells) return 'Busca la campana del jardín, al este. Hay puertas ocultas en las rutas altas y profundas.'
-    if (bells === 1) return 'Vuelve al atrio y cruza el abismo del oeste con el Velo.'
-    return titans() < 3 ? 'Desde el Refugio, tras la puerta del atrio, libera a los tres titanes.' : 'Los titanes son libres. Abre el reloj desde el Refugio.'
+    if (!bells) return 'Busca la campana del invernadero, al este. Hay puertas ocultas en las rutas altas y profundas.'
+    if (bells === 1) return 'Vuelve a la ciudad y cruza el abismo del oeste con el Velo.'
+    return titans() < 3 ? 'Desde el Refugio, tras la esclusa de la ciudad, libera a los tres titanes.' : 'Los titanes son libres. Abre el reloj desde el Refugio.'
   }
 
   // ---- Dialogues
@@ -298,7 +298,7 @@ const historia = (() => {
     if (encargos.active()) return null
     if (level() && near(96)) return ['Volver al Refugio', () => enterRefuge(gates[level().titan])]
     if (!inRefuge()) return null
-    if (near(110)) return ['Volver al atrio', () => (arsenal.gather(), room(0, 1050))]
+    if (near(110)) return ['Volver a la ciudad', () => (arsenal.gather(), room(0, 1050))]
     if (near(330)) return ['Armas y habilidades', () => arsenal.open()]
     for (let n = 0; n < 3; n++) {
       if (near(gates[n])) return ['Entrar', () => enterLevel(n)]

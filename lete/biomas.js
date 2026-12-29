@@ -1,4 +1,4 @@
-// Lugares ocultos de Ecos del Olympo: cuatro biomas opcionales tras puertas de las rutas altas y profundas.
+// Lugares ocultos de Ecos de la Tierra: cuatro biomas opcionales tras puertas de las rutas altas y profundas.
 // Cada uno cambia la forma de moverse y guarda tres voces que despiertan un recuerdo.
 const biomas = (() => {
   // area, x, y: where its door stands; flavor: 0 water, 1 petals, 2 embers

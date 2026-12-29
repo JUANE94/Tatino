@@ -1,4 +1,4 @@
-// Primeros pasos, ajustes, modo Relato y esquiva perfecta de Ecos del Olympo.
+// Primeros pasos, ajustes, modo Relato y esquiva perfecta de Ecos de la Tierra.
 const slots = { story: 'titanomaquia-ecos-modo', learned: 'titanomaquia-ecos-guia', songs: 'titanomaquia-ecos-musica', detail: 'titanomaquia-calidad', musica: 'titanomaquia-volumen-musica', efectos: 'titanomaquia-volumen-efectos' }
 function stored(slot) {
   try {
@@ -104,7 +104,7 @@ const guia = (() => {
   const opinable = () => ['pause', 'dead', 'victory', 'end'].includes(scene)
   function giveOpinion() {
     if ((scene === 'ajustes' ? back : scene) !== 'title' && p) remember()
-    opinion.show(['Juego: Ecos del Olympo', ...(last || ['Todavía no he jugado']), `Modo: ${relato ? 'Relato' : 'normal'}, calidad ${detail}`])
+    opinion.show(['Juego: Ecos de la Tierra', ...(last || ['Todavía no he jugado']), `Modo: ${relato ? 'Relato' : 'normal'}, calidad ${detail}`])
   }
   function step() {
     if (steps++ % 30 === 0) remember()
@@ -231,7 +231,7 @@ const guia = (() => {
     read(
       [
         'Tus manos recuerdan',
-        'En la historia, el Velo despierta con la campana del jardín y las Alas, con el primer recuerdo. En el Ascenso los llevas desde el principio.',
+        'En la historia, el Velo despierta con la campana del invernadero y las Alas, con el primer recuerdo. En el Ascenso los llevas desde el principio.',
         'Si un combate se te resiste, el modo Relato te da más vida y dos oportunidades de levantarte. Lo encontrarás en Ajustes.',
       ],
       next,

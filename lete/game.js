@@ -7,9 +7,9 @@ const clamp = (v, a, b) => min(b, max(a, v)),
   rnd = () => Math.random(),
   seed = (i) => sin(i * 935.38) * 0.5 + 0.5
 const ink = '#060e1e',
-  ivory = '#fff4d2',
+  ivory = '#effffc',
   ice = '#a8ffff',
-  gold = '#ffd483',
+  gold = '#a4f5de',
   rose = '#ff8b89'
 let scene = 'loading',
   time = 0,
@@ -45,7 +45,7 @@ const bg = ['assets/mar.webp', 'assets/jardin.webp', 'assets/oro.webp'].map((url
 })
 const zones = [
   {
-    name: 'Atrio del Lete',
+    name: 'Ciudad sumergida',
     w: 2120,
     hue: ice,
     land: [
@@ -57,7 +57,7 @@ const zones = [
     ],
   },
   {
-    name: 'Jardín del sueño',
+    name: 'Invernadero',
     w: 2550,
     hue: '#ffb2da',
     land: [
@@ -70,14 +70,14 @@ const zones = [
       [2170, 590, 380],
     ],
   },
-  { name: 'El reloj del cielo', w: 1280, hue: gold, land: [[0, 590, 1280]] },
+  { name: 'El reactor solar', w: 1280, hue: '#ffd483', land: [[0, 590, 1280]] },
 ]
 for (const [i, level] of passages.entries()) zones[i].land.push(...level.tiles)
 const zone = () => (trial ? trial.zone : biomas.at() || zones[area])
 const intro = [
   'El encargo',
-  'Mi madre recogía las últimas palabras de los muertos. Cuando el río se llevó su voz, encontré un hilo rojo entre sus labios.',
-  'Al otro extremo, bajo las raíces del Olimpo, una campana pronunció mi nombre.',
+  'Mi madre estudiaba las plantas que crecían entre los circuitos. Su última semilla brotó anoche en mi casco.',
+  'Una raíz roja me guía por las vías inundadas. Al este, una campana repite mi nombre.',
 ]
 const garden = [
   'La voz de una niña',
@@ -86,7 +86,7 @@ const garden = [
 ]
 const west = [
   'La voz de mi madre',
-  '«Lía, el Olimpo sigue en pie porque cada amanecer el reloj quema un recuerdo. Un día te olvidé la cara. Ayer, tu nombre.»',
+  '«Lía, cada amanecer el reactor quema un recuerdo. Un día te olvidé la cara. Ayer, tu nombre.»',
   '«Escondí estas dos voces para que pudieras abrir el reloj. Perdóname por dejarte elegir.»',
 ]
 const whispers = [
@@ -95,14 +95,14 @@ const whispers = [
     1510,
     476,
     'La vendedora',
-    '«Las granadas valían dos monedas. A tu madre le cobraba una. Nunca me dijo que era Mnemósine, la titánide de la memoria.»',
+    '«A tu madre le cambiaba semillas por pilas. Un día me trajo una que brillaba en la oscuridad. Aún alumbra la tienda.»',
   ],
   [
     1,
     924,
     420,
     'El alfarero',
-    '«Modelé ese casco para una niña, con arcilla del río. Su madre me pidió una rendija muy estrecha. Dijo que así le dolería menos ver el mundo.»',
+    '«Hice ese casco con cerámica de los trenes. Tu madre soldó el receptor y luego le cantó algo. Nunca necesitó pilas.»',
   ],
   [
     1,
@@ -116,13 +116,13 @@ whispers.push(...biomas.whispers)
 const life = () => 5 + memories.size + extraLife() + Number(arsenal.knows('corazon')) + Number(encargos.has('a1'))
 const endings = [
   [
-    'El primer olvido',
-    'Corté la hebra que movía el sol. La aurora se detuvo sobre el mar y en la plaza sonaron mil nombres a la vez.',
+    'La primera noche',
+    'Corté el hilo del reactor. A oscuras, plantamos la semilla. Cada hoja nueva encendió una ventana de la ciudad.',
     'Oí la risa de mi madre. Por primera vez no venía de una campana.',
   ],
   [
-    'La última mensajera',
-    'Até mi hilo al reloj. Por cada amanecer que le quedaba al mundo le entregué un día de mi vida.',
+    'El precio del alba',
+    'Conecté mi hilo al reloj del reactor. Los invernaderos se encendieron. A cambio, le entregué mis recuerdos.',
     'Una mujer vino a abrazarme. Lloraba y decía que era mi madre. Le pregunté su nombre.',
   ],
 ]
@@ -351,8 +351,8 @@ function damage(x, pit = false, idle = false) {
 function target() {
   if (biomas.at()) return biomas.target()
   if (area === 2) return cleared ? 'Elige el destino del reloj' : ''
-  if (area === 1) return bells ? 'Regresa al atrio  •  Oeste' : 'Busca la campana  •  Este'
-  return ['Sigue el hilo  •  Este', 'Cruza el abismo  •  Oeste', 'Entra en el Refugio  •  Atrio'][bells]
+  if (area === 1) return bells ? 'Regresa a la ciudad  •  Oeste' : 'Busca la campana  •  Este'
+  return ['Sigue el hilo  •  Este', 'Cruza el abismo  •  Oeste', 'Entra en el Refugio  •  Ciudad'][bells]
 }
 function interact() {
   const other = historia.interact() || arsenal.interact()
@@ -390,13 +390,13 @@ function interact() {
       return bells === 2
         ? ['Entrar al Refugio', () => historia.enterRefuge()]
         : [
-            'Leer el sello',
+            'Escanear sello',
             () =>
               read(
                 [
-                  'La puerta del reloj',
-                  '«Dos voces abren este umbral. Una duerme entre amapolas, al este. La otra espera al otro lado del abismo.»',
-                  'El agua me devuelve el reflejo de una niña que lleva mi mismo hilo.',
+                  'La esclusa sellada',
+                  '«Acceso al Refugio. Sintoniza la campana del invernadero al este y la de la estación al oeste.»',
+                  'El escáner ilumina mi muñeca. El sello tiene el mismo dibujo que mi hilo.',
                 ],
                 () => (scene = 'play'),
               ),
@@ -411,8 +411,8 @@ function interact() {
           read(west, () => (room(0, 938), viaje.open(2)))
         },
       ]
-    if (near(152) && bells === 2) return ['Volver al atrio', () => room(0, 938)]
-    if (near(2020)) return ['Entrar al jardín', () => (room(1, 108), bells || viaje.open(0))]
+    if (near(152) && bells === 2) return ['Volver a la ciudad', () => room(0, 938)]
+    if (near(2020)) return ['Ir al invernadero', () => (room(1, 108), bells || viaje.open(0))]
   }
   if (area === 1) {
     if (near(2410) && !bells)
@@ -427,7 +427,7 @@ function interact() {
           )
         },
       ]
-    if (near(90) || (near(2410) && bells)) return ['Volver al atrio', () => room(0, 1920)]
+    if (near(90) || (near(2410) && bells)) return ['Volver a la ciudad', () => room(0, 1920)]
   }
   if (area === 2 && cleared && near(640))
     return [
@@ -928,13 +928,13 @@ function ledge(x, y, w) {
 const still = () => zone().w <= 1280
 const cloths = new Map()
 function backcloth(w, menu) {
-  const river = menu || (!area && !trial && !biomas.at())
-  const picture = river && vida.usable('lete') ? vida.images.lete : biomas.picture()
+  const exterior = menu || !biomas.at()
+  const picture = exterior ? bg[menu ? 0 : area] : biomas.picture()
   if (!picture.complete || !picture.naturalWidth) return bg[area]
   const duel = !menu && !!trial?.duel,
     dark = !menu && still(),
     wild = !menu && furia.full(),
-    key = [biomas.slot(), river, menu, w, canvas.width, duel, dark, wild].join()
+    key = [biomas.slot(), exterior, menu, w, canvas.width, duel, dark, wild].join()
   if (!cloths.has(key)) {
     if (cloths.size > 5) cloths.clear()
     const page = document.createElement('canvas'),
@@ -945,7 +945,8 @@ function backcloth(w, menu) {
     c = page.getContext('2d')
     c.imageSmoothingQuality = 'high'
     c.scale(page.width / w, page.height / 720)
-    c.drawImage(picture, 0, 0, w, 720)
+    if (exterior) tierra.vista(menu ? 0 : area, w, 720)
+    else c.drawImage(picture, 0, 0, w, 720)
     if (!menu) {
       // Distance: the painting softens, darkens and sinks in mist, so the figures stand out.
       const far = document.createElement('canvas')
@@ -987,8 +988,9 @@ function atmosphere(menu = false) {
   const w = menu || area === 2 ? 1280 : 1510
   c.drawImage(backcloth(w, menu), (-cam / (zone().w - 1280 || 1)) * (w - 1280), 0, w, 720)
   if (!menu && !biomas.at()) altitudeArt()
+  if (!menu && !biomas.at() && !area && rico) tierra.cables()
   vida.depth(menu)
-  if (rico && (menu || area < 2)) petals(menu)
+  if (rico && !menu && area === 1) petals(false)
   for (let i = 0; i < 100; i++) {
     const x =
       ((i * 339.72 + time * (0.05 + (i % 4) * 0.12) + sin(time * 0.013 + i) * 21 - cam * 0.36 + 1400) %
@@ -1077,27 +1079,7 @@ function chimeArt(x, y, size, angle, dim = false) {
   }
   pop()
 }
-function monument(x, bell = false, dim = false) {
-  const size = bell ? 0.8 : 1
-  push(x, 590, size)
-  glow(0, -145, 222, dim ? '#65818e' : ice, dim ? 0.2 : 0.48)
-  if (vida.usable('relicario')) c.drawImage(vida.images.relicario, 16, 0, 751, 1005, -120, -321, 240, 322)
-  else art('M-90 0V-173Q-90 -250 0 -305Q90 -250 90 -173V0Z', '#0b1325', gold, 4)
-  if (bell) {
-    line(0, -220, 0, -176, gold, 2)
-    chimeArt(0, -176, 0.57, dim ? 0 : 0.14 * sin(time * 0.055), dim)
-  } else {
-    halo(0, -120, 47, gold + '88', 24)
-    for (let i = 0; i < 2; i++) {
-      const lit = bells > i, dx = i ? 20 : -20
-      oval(dx, -120, 13, 19, lit ? ice : ink, gold)
-      if (lit) glow(dx, -120, 48, ice, 0.8)
-      star(dx, -120, 12, lit ? ivory : '#688797')
-    }
-  }
-  if (!dim) star(0, -252, 12 + sin(time * 0.04) * 5, ivory)
-  pop()
-}
+const monument = tierra.station
 function ribbon(running) {
   for (let j = 0; j < 2; j++) {
     const path = new Path2D(),
@@ -1115,18 +1097,6 @@ function ribbon(running) {
     }
     paint(path, j ? '#8f2247' : '#e8484a', '#5a122e', 2)
   }
-}
-// Painted pieces of Lía: place in the sheet, joint and scale (herramientas/personajes.js)
-const wardrobe = {
-  lia: [777, 0, 246, 291, 154, 218, 0.262],
-  crest: [0, 386, 232, 151, 212, 275, 0.262],
-}
-function piece(name, px, py, turn = 0) {
-  if (!vida.usable('heroes')) return
-  const [x, y, w, h, u, v, k] = wardrobe[name]
-  push(px, py, k, k, turn)
-  c.drawImage(vida.images.heroes, x, y, w, h, -u, -v, w, h)
-  pop()
 }
 function lia(x, y, d, s, q, ghost) {
   if (!cuerpo.ready()) return
@@ -1238,7 +1208,7 @@ function world() {
     if (area !== 2 && !biomas.at()) {
       const x = area ? 98 : 2020
       glow(x, 490, 103, zone().hue, 0.35)
-      text(area ? '‹  Atrio' : 'Jardín  ›', x, 425, 24, ivory, 'Templo', 2)
+      text(area ? '‹  Ciudad' : 'Invernadero  ›', x, 425, 24, ivory, 'Templo', 2)
       star(x, 513, 24 + sin(time * 0.071) * 6)
     }
     for (const tile of zone().land) if (tile[1] > viewY - 200 && tile[1] < viewY + 784) ledge(...tile)
@@ -1340,7 +1310,7 @@ function overlay() {
     const [name, a, b] = scene === 'end' ? endings[ending] : dialog
     marco.headline(name, 640, 214, 50, 880)
     words(b, words(a, 298))
-    if (scene === 'end') text('Lía se une a los titanes en El asalto al Olimpo', 640, 508, 18, ivory, 'Georgia')
+    if (scene === 'end') text('Ecos de la Tierra', 640, 508, 18, ivory, 'Georgia')
     text(
       scene === 'end' ? 'Continuar' : touch ? 'Toca para continuar' : 'Continuar   ·   E',
       640,
@@ -1353,12 +1323,12 @@ function overlay() {
   } else if (scene === 'choose') {
     marco.headline('El precio del alba', 640, 222, 50)
     words(
-      'Puedo romper el reloj y devolver los recuerdos a los muertos, o pagar con los míos para que vuelva a salir el sol.',
+      'Puedo apagar el reactor y confiar en la semilla de mi madre, o alimentarlo con mis recuerdos.',
       309,
     )
     for (let i = 0; i < 2; i++) {
       const x = 444 + i * 392
-      text(i ? 'Ofrecer mi hilo' : 'Romper el reloj', x, 454, 24, choice === i ? gold : ivory)
+      text(i ? 'Ofrecer mi hilo' : 'Apagar el reactor', x, 454, 24, choice === i ? gold : ivory)
       if (i === choice) rule(x, 488, 147)
     }
     text(touch ? 'Toca tu elección' : 'A / D   Elegir         E   Confirmar', 640, 544, 19, ivory, 'Georgia')
@@ -1714,5 +1684,5 @@ Promise.all([cuerpo.loaded(), ...bg.map((i) => i.decode()), ...Object.values(vid
   })
   .catch(() => {
     document.querySelector('main').textContent =
-      'Faltan los archivos de arte. Abre la edición completa de Ecos del Olympo.'
+      'Faltan los archivos de arte. Abre la edición completa de Ecos de la Tierra.'
   })
