@@ -3,6 +3,9 @@
 const vida = (() => {
   const { ceil, sign } = Math
   const files = {
+    memoria: '../arte/memoria.webp',
+    olympo: '../arte/olympo.webp',
+    relicario: '../arte/relicario.webp',
     custodios: '../arte/custodios.webp',
     aurora: '../arte/aurora.webp',
     lete: '../arte/lete.webp',

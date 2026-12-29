@@ -17,7 +17,7 @@ for file in ('../ornamentos.js', '../mandos.js', '../opinion.js', '../voces.js',
 for path in ('ceto.mp3', 'morfeo.mp3', 'helios.mp3'):
     assert 'assets/' + path in html
     html = html.replace('assets/' + path, url(path, 'audio/mpeg'))
-for name in ('custodios', 'aurora', 'lete', 'puente', 'piedra', 'fuego', 'humo', 'hielo', 'hundida', 'palacio', 'forja', 'catacumbas', 'oro', 'tartaro', 'titanes', 'talos', 'hidra', 'sombras', 'cofres', 'refugio', 'heroes', 'medusa', 'marmol', 'bestias', 'zonas', 'lia'):
+for name in ('memoria', 'olympo', 'relicario', 'custodios', 'aurora', 'lete', 'puente', 'piedra', 'fuego', 'humo', 'hielo', 'hundida', 'palacio', 'forja', 'catacumbas', 'oro', 'tartaro', 'titanes', 'talos', 'hidra', 'sombras', 'cofres', 'refugio', 'heroes', 'medusa', 'marmol', 'bestias', 'zonas', 'lia'):
     path = '../arte/' + name + '.webp'
     assert path in html
     html = html.replace(path, 'data:image/webp;base64,' + b64encode((base / path).read_bytes()).decode())

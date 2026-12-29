@@ -760,22 +760,6 @@ const historia = (() => {
     titan(q.titan, x, 590, 0.46, -1)
     if (!loose) for (const y of [470, 520]) oval(x, y, 52, 13, null, '#8b93ad', 7)
   }
-  // The prologue shows them before their names can be told.
-  let dim = null
-  function shade(n, x, y, k, dir) {
-    if (!images.titanes.naturalWidth) return
-    if (!dim) {
-      dim = Object.assign(document.createElement('canvas'), { width: 1350, height: 440 })
-      const q = dim.getContext('2d')
-      q.drawImage(images.titanes, 0, 0, 1350, 440, 0, 0, 1350, 440)
-      q.globalCompositeOperation = 'source-atop'
-      q.fillStyle = '#080c20a8'
-      q.fillRect(0, 0, 1350, 440)
-    }
-    push(x, y + 2 * sin(time * 0.03 + n), dir * k, k)
-    c.drawImage(dim, n * 450, 0, 450, 440, -225, -400, 450, 440)
-    pop()
-  }
   function home() {
     biomas.gate(110, 590, { area: 0, hue: ice, image: bg[0] }, false, 0.8)
     // The fire of Prometeo's hearth
@@ -935,7 +919,7 @@ const historia = (() => {
   }
   return {
     places, refuge, gates, freed, told, council, danger: () => ({ rocks, shocks }), save, saved, forget, reset, resume, summary, wake, drop, wave, calm, stats, goal, say, next, interact, enterRefuge, enterLevel,
-    target, step, clear, guard, defeated, finish, claim, jailer, warnings, world, companions, talkScreen, prizeScreen, chart, hud, farewell, wrap, level, inRefuge, titan, titans, shade,
+    target, step, clear, guard, defeated, finish, claim, jailer, warnings, world, companions, talkScreen, prizeScreen, chart, hud, farewell, wrap, level, inRefuge, titan, titans,
     get talk() {
       return talk
     },

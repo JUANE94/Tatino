@@ -1065,50 +1065,37 @@ function halo(x, y, r, col, n) {
   }
   pop()
 }
+// The bell swings around its hanging loop, independently of the stone arch.
+function chimeArt(x, y, size, angle, dim = false) {
+  push(x, y, size, size, angle)
+  if (dim) c.globalAlpha *= 0.55
+  if (vida.usable('relicario')) c.drawImage(vida.images.relicario, 774, 8, 762, 984, -76, -17, 152, 196)
+  else art('M-71 134Q-44 97 -43 42Q-36 4 0 4Q36 4 43 42Q44 97 71 134Q0 154 -71 134Z', gold, ink, 5)
+  if (!dim) {
+    glow(0, 72, 58, ice, 0.65)
+    star(0, 72, 16 + 7 * sin(time * 0.09))
+  }
+  pop()
+}
 function monument(x, bell = false, dim = false) {
-  const col = dim ? '#65818e' : gold
-  push(x, 590)
-  const w = bell ? 0.72 : 1
-  c.scale(w, w)
-  glow(0, -132, 235, col, 0.3)
-  art(
-    'M-97 0L-92 -163Q-92 -263 0 -296Q92 -263 92 -163L97 0Z',
-    grad(0, -282, 0, 0, '#0b1325', '#173349', '#080e1a'),
-    ink,
-    6,
-  )
-  art('M-83 -4L-80 -163Q-80 -256 0 -279Q80 -256 80 -163L83 -4', null, '#688797', 6)
-  art('M-65 -4L-65 -163Q-65 -239 0 -262Q65 -239 65 -163L65 -4', null, col, 1.5)
-  for (const d of [-1, 1]) {
-    push(0, 0, d, 1)
-    art('M70 0V-174L52 -190H108L95 -174V0Z', grad(67, 0, 97, 0, '#0d162a', '#4d6371', ink), ink, 4)
-    art('M67 -180H99M62 -188H105M69 -27H97M82 -168V-53', null, col, 1.7)
-    foliage(78, -185, 1.3, ink, '#528086', d)
-    pop()
-  }
-  halo(0, -136, 51, col + 'ac', 24)
+  const size = bell ? 0.8 : 1
+  push(x, 590, size)
+  glow(0, -145, 222, dim ? '#65818e' : ice, dim ? 0.2 : 0.48)
+  if (vida.usable('relicario')) c.drawImage(vida.images.relicario, 16, 0, 751, 1005, -120, -321, 240, 322)
+  else art('M-90 0V-173Q-90 -250 0 -305Q90 -250 90 -173V0Z', '#0b1325', gold, 4)
   if (bell) {
-    push(0, -135, 1, 1, sin(time * 0.04) * 0.09)
-    line(0, -22, 0, -105, col, 2)
-    oval(0, 31, 9, 10, col)
-    art(
-      'M-36 24C-10 13 -36 -30 0 -37C36 -30 10 13 36 24Q0 33 -36 24Z',
-      grad(-27, 0, 28, 0, '#43273d', col, '#734036'),
-      ink,
-      4,
-    )
-    art('M-30 20Q0 26 30 20M-19 -22Q0 -17 19 -22', null, ivory, 2)
-    star(0, -5, 18)
-    pop()
+    line(0, -220, 0, -176, gold, 2)
+    chimeArt(0, -176, 0.57, dim ? 0 : 0.14 * sin(time * 0.055), dim)
   } else {
-    for (const d of [-1, 1]) {
-      oval(20 * d, -134, 12, 17, bells >= (d < 0 ? 1 : 2) ? col : ink, col)
-      star(20 * d, -135, 9)
+    halo(0, -120, 47, gold + '88', 24)
+    for (let i = 0; i < 2; i++) {
+      const lit = bells > i, dx = i ? 20 : -20
+      oval(dx, -120, 13, 19, lit ? ice : ink, gold)
+      if (lit) glow(dx, -120, 48, ice, 0.8)
+      star(dx, -120, 12, lit ? ivory : '#688797')
     }
-    line(0, -81, 0, 0, col)
   }
-  star(0, -276, 23, col)
-  glow(0, -142, 85, col, 0.29)
+  if (!dim) star(0, -252, 12 + sin(time * 0.04) * 5, ivory)
   pop()
 }
 function ribbon(running) {
