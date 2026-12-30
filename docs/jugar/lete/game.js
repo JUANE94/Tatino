@@ -76,7 +76,7 @@ for (const [i, level] of passages.entries()) zones[i].land.push(...level.tiles)
 const zone = () => (trial ? trial.zone : biomas.at() || zones[area])
 const intro = [
   'El encargo',
-  'Mi madre estudiaba las plantas que crecían entre los circuitos. Su última semilla brotó anoche en mi casco.',
+  'Mi madre estudiaba las plantas que crecían entre los circuitos. Anoche despertó la semilla de mi máscara.',
   'Una raíz roja me guía por las vías inundadas. Al este, una campana repite mi nombre.',
 ]
 const garden = [
@@ -102,7 +102,7 @@ const whispers = [
     924,
     420,
     'El alfarero',
-    '«Hice ese casco con cerámica de los trenes. Tu madre soldó el receptor y luego le cantó algo. Nunca necesitó pilas.»',
+    '«Modelé esa lechuza con los aislantes de porcelana de los trenes. Tu madre escondió una semilla en el oído y le cantó hasta que brilló.»',
   ],
   [
     1,
@@ -817,13 +817,15 @@ function leaf(col, light) {
   }
 }
 function plant(x, y, h, tint, i) {
-  const wob = sin(time * 0.02 + i) * 3
-  line(x, y, x + wob, y - h, '#32687d', 1.8)
-  push(x + wob, y - h, 1, 1, wob * 0.1)
-  glow(0, 0, 27, tint, 0.35)
-  for (let j = 0; j < 5; j++)
-    oval(4 * sin(j * 1.257), 4 * cos(j * 1.257), 2.6, 5.5, tint + 'ae', null, 0, -j * 1.257)
-  star(0, 0, 5)
+  const sway = sin(time * 0.023 + i) * 0.08
+  push(x, y, (i % 3 ? 1 : -1) * h / 46, h / 46, sway)
+  art('M0 2C-6 -20 11 -60 24 -34C10 -55 -3 -20 3 2M0 0Q-25 -9 -19 -24Q-2 -18 0 -7Q9 -22 18 -17Q11 -2 0 0', '#081325')
+  art('M0 -1Q-6 -14 -16 -20M0 -7Q4 -14 14 -16M1 -20Q10 -49 22 -36', null, '#526488', 1)
+  push(23, -35, 1, 1, sway * -3)
+  glow(0, 7, 23, tint, 0.43)
+  art('M-8 9Q-6 7 -5 1Q0 -7 5 1Q6 7 9 9L3 7L0 11L-3 7Z', grad(0, -4, 0, 10, '#334566', tint, '#e1ecff'))
+  star(0, 10, 4)
+  pop()
   pop()
 }
 // Platforms are painted once. Flowers and motes on them keep moving.
@@ -919,9 +921,10 @@ function ledge(x, y, w) {
   }
   if (!vida.slab(x, y, w)) c.drawImage(ledges.get(k), x - 32, y - 42)
   if (!zonas.bare()) for (let i = 0; i < w / 95; i++) {
-    const a = x + seed(i * 13 + 2) * (w - 27)
+    const a = x + seed(i * 13 + x + w + 2) * (w - 27)
     if (i % 3 === 0) foliage(a, y, 0.59, ink, '#44748b', i)
-    if (i % 2 === 0) plant(a + 6, y, 22 + seed(i + 9) * 19, tint, i)
+    if (i % 4 === 1 && w > 210 && !area) tierra.lilies(a, y, 0.27 + 0.22 * seed(x + i))
+    else if (i % 2 === 0) plant(a + 6, y, 22 + seed(x + i + 9) * 19, tint, i)
   }
 }
 // The picture, its veils and, where the view does not move, its dark corners: one page instead of four layers.
@@ -945,7 +948,8 @@ function backcloth(w, menu) {
     c = page.getContext('2d')
     c.imageSmoothingQuality = 'high'
     c.scale(page.width / w, page.height / 720)
-    if (exterior) tierra.vista(menu ? 0 : area, w, 720)
+    if ((menu || (!area && exterior)) && vida.usable('estacion')) c.drawImage(vida.images.estacion, 0, 0, w, 720)
+    else if (exterior) tierra.vista(area, w, 720)
     else c.drawImage(picture, 0, 0, w, 720)
     if (!menu) {
       // Distance: the painting softens, darkens and sinks in mist, so the figures stand out.
@@ -988,7 +992,10 @@ function atmosphere(menu = false) {
   const w = menu || area === 2 ? 1280 : 1510
   c.drawImage(backcloth(w, menu), (-cam / (zone().w - 1280 || 1)) * (w - 1280), 0, w, 720)
   if (!menu && !biomas.at()) altitudeArt()
-  if (!menu && !biomas.at() && !area && rico) tierra.cables()
+  if (rico && (menu || (!area && !biomas.at()))) {
+    tierra.rain(menu)
+    if (!menu) tierra.cables()
+  }
   vida.depth(menu)
   if (rico && !menu && area === 1) petals(false)
   for (let i = 0; i < 100; i++) {
@@ -1028,7 +1035,11 @@ function foreground() {
   // The dark leaves never change: they are one strip that slides.
   const at = (((3100 - cam * 1.2) % 1450) + 1450) % 1450
   for (const d of [-1450, 0]) c.drawImage(hedge(), at + d - 80, 560, 1450, 160)
-  for (let i = 1; i < 38; i += 5) plant(((i * 179 + at) % 1450) - 80, 737, 51 + seed(i) * 26, tint, i)
+  for (let i = 1; i < 38; i += 5) {
+    const x = ((i * 179 + at) % 1450) - 80
+    if ((!area || scene === 'title') && i % 2) tierra.lilies(x, 756, 0.78 + 0.5 * seed(i), i % 3 ? 1 : -1)
+    else plant(x, 732, 45 + seed(i) * 32, tint, i)
+  }
   for (const d of [-1, 1]) {
     push(d < 0 ? 0 : 1280, 0, -d, 1)
     c.drawImage(branches(), 0, 0, 330, 190)
@@ -1669,7 +1680,7 @@ function frame(t) {
   between(delta / (1000 / 60), draw)
   music()
 }
-Promise.all([cuerpo.loaded(), ...bg.map((i) => i.decode()), ...Object.values(vida.images).map((i) => i.decode().catch(() => {})), document.fonts.load('600 23px Templo').catch(() => {})])
+Promise.all([...bg.map((i) => i.decode()), ...Object.entries(vida.images).map(([name, img]) => ['pluma', 'fauna'].includes(name) ? img.decode() : img.decode().catch(() => {})), document.fonts.load('600 23px Templo').catch(() => {})])
   .then(() => {
     scene = 'title'
     resize()

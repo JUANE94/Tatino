@@ -3,6 +3,10 @@
 const vida = (() => {
   const { ceil, sign } = Math
   const files = {
+    pluma: 'assets/pluma.webp',
+    arcos: 'assets/arcos.webp',
+    estacion: 'assets/estacion.webp',
+    fauna: 'assets/fauna.webp',
     memoria: '../arte/memoria.webp',
     horizonte: 'assets/horizonte.webp',
     sectores: 'assets/sectores.webp',
@@ -10,6 +14,7 @@ const vida = (() => {
     custodios: '../arte/custodios.webp',
     tierra: '../arte/tierra.webp',
     semilla: 'assets/semilla.webp',
+    madre: 'assets/madre.webp',
     piedra: '../arte/piedra.webp',
     fuego: '../arte/fuego.webp',
     humo: '../arte/humo.webp',
@@ -88,7 +93,7 @@ const vida = (() => {
     c.scale(K, K)
     c.translate(32, 42)
     // Keep the material-specific ledges and landmarks inside the hidden rooms.
-    if (!biomas.at()) return tierra.deck(w, ground, r.light)
+    if (!biomas.at() || biomas.at().refuge) return tierra.deck(w, ground, r.light)
     if (ground) {
       tile(tint('piedra', 'muro', r.dark, r.side), 0, 30, w, 96, from)
       tile(tint('piedra', 'raiz', r.dark, r.side), 0, 116, w, 86, from)

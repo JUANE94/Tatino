@@ -80,7 +80,7 @@ const historia = (() => {
   const calls = [
     [[0, '¿Quién anda ahí abajo? No hagas ruido. Si pierdo la cuenta, se cae el cielo.'], ['lia', '¿Qué cuentas?'], [0, 'No lo sé. Eso es lo que me quitaron.']],
     [[1, 'Llegas tarde. O pronto. Aquí es lo mismo: esta torre la construí yo.'], ['lia', '¿Tú hiciste el reloj?'], [1, 'Lo hice para que nadie se perdiera una puesta de sol. Mira en qué lo ha convertido Helios.']],
-    [[2, '¡Eh, la del casco! Si vienes a ver cómo me come el pájaro, el espectáculo es al amanecer.'], ['lia', 'Vengo a que hoy no haya función.'], [2, 'Me caes bien. Cuidado con el suelo: está vivo.']],
+    [[2, '¡Eh, la de la máscara! Si vienes a ver cómo me come el pájaro, el espectáculo es al amanecer.'], ['lia', 'Vengo a que hoy no haya función.'], [2, 'Me caes bien. Cuidado con el suelo: está vivo.']],
     [[3, 'Vete. Todo el que viene a salvarme acaba de adorno.'], ['lia', '¿Quién te hizo esto?'], [3, 'El mismo sol que buscas. Yo cantaba en el templo de tu madre, y él no soportaba que alguien más brillara.'], [3, 'Si sigues, dame la espalda cuando se abra el ojo. No sé cerrarlo sola.']],
   ]
   const thanks = [
@@ -801,7 +801,9 @@ const historia = (() => {
         c = screen
       }
       c.drawImage(liaPage.canvas, x - 320, y - 520)
-    } else if (id === 'madre' || id === 'helios') {
+    } else if (id === 'madre') {
+      tierra.mother(x, y)
+    } else if (id === 'helios') {
       glow(x, y - 180, 300, who[id][1], 0.9)
       push(x, y - 180, 1, 1, time * 0.004)
       for (const r of [96, 122]) oval(0, 0, r, r, null, who[id][1], 3)

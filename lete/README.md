@@ -6,7 +6,7 @@ El mar cubrió las ciudades y la noche duró siete generaciones. La ciencia y la
 
 Abre [Ecos de la Tierra](../docs/jugar/lete/index.html) desde la web del proyecto. Para jugar sin red, ejecuta `python3 lete/build.py Ecos-de-la-Tierra.html` desde la raíz y abre el archivo en el navegador. La ruta web y las claves de guardado se conservan para las partidas anteriores.
 
-La Ciudad sumergida, el Invernadero y el Reactor solar tienen escenarios nuevos. Las antenas del traje de Lía brillan cerca de las estaciones. Al ver el aviso, pulsa **E** o toca **Usar**. Recupera las dos voces para abrir la esclusa del Refugio.
+Lía lleva una máscara de lechuza, una capa de plumas y un sable curvo. En la estación inundada de la Ciudad sumergida, el cristal de la máscara se ilumina cerca de las compuertas. Al ver el aviso, pulsa **E** o toca **Usar**. Recupera las dos voces para abrir la esclusa del Refugio.
 
 ## Ascenso
 

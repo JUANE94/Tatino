@@ -3,7 +3,7 @@ const viaje = (() => {
   const red = '#ff5470',
     amber = '#ffd483',
     chapters = [
-      ['La ciudad sumergida', 'Una raíz ha atravesado el receptor de mi casco. Por ella oí a mi madre después de siete años de silencio.'],
+      ['La ciudad sumergida', 'La semilla de mi máscara ha echado raíces. Por ella oí a mi madre después de siete años de silencio.'],
       ['El invernadero', 'Entre las flores hay una campana de cristal. Mi madre dejó allí la primera de dos señales.'],
       ['La voz de mi madre', 'Una niña me ha dado el Velo. Con él puedo cruzar el abismo hasta la segunda campana.'],
       ['Las tres agujas', 'Tres titanes mantienen en marcha el reloj del reactor. Uno de ellos es mi tío.'],
@@ -17,7 +17,7 @@ const viaje = (() => {
     ['Un hechizo encendió el reactor.', 'Los ingenieros le dieron a Helios un reloj. Los magos le dieron un sol. Cada amanecer costaba un recuerdo.'],
     ['Tres titanes intentaron detenerlo.', 'Eran los guardianes de la red. Helios los encadenó a las agujas del reloj y encerró sus nombres en tres cámaras.'],
     ['Mi madre encontró otra fuente de luz.', 'Mnemósine grabó un conjuro en una semilla y guardó su voz en dos campanas. Helios la buscó en vano.'],
-    ['Hoy mi casco ha florecido.', 'Una raíz roja se enredó en la antena. Al otro lado de la ciudad, una campana me llamó por mi nombre. Lía.'],
+    ['Hoy la lechuza me habló.', 'La semilla de mi máscara oyó una señal. Al otro lado de la ciudad, una campana me llamó por mi nombre. Lía.'],
   ]
   let page = 0,
     since = 0,
@@ -119,14 +119,15 @@ const viaje = (() => {
     },
     () => {
       backdrop(vida.usable('semilla') ? vida.images.semilla : bg[0])
-      glow(630, 417, 102, '#88ffc2', 0.3 + 0.12 * sin(time * 0.045))
+      glow(504, 138, 35, '#ffd482', 0.39 + 0.24 * sin(time * 0.045))
+      glow(677, 433, 102, '#88ffc2', 0.3 + 0.12 * sin(time * 0.045))
       for (let i = 0; i < 13; i++) {
         const t = (time * 0.003 + i / 13) % 1
-        star(630 + (67 + i * 5) * sin(t * 7 + i), 459 - 152 * t, 7 * sin(t * PI), ivory)
+        star(677 + (67 + i * 5) * sin(t * 7 + i), 474 - 152 * t, 7 * sin(t * PI), ivory)
       }
     },
     () => {
-      backdrop(vida.usable('tierra') ? vida.images.tierra : bg[0])
+      backdrop(vida.usable('estacion') ? vida.images.estacion : bg[0])
       const angle = 0.15 * sin(time * 0.047), x = 816, y = 213
       chain(x, 24, x, y)
       glow(x, 255, 239, gold, 0.63)

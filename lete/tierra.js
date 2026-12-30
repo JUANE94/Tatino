@@ -1,90 +1,119 @@
-// La red de la Tierra. La misma luz une el visor de Lía, las compuertas y los ecos.
+// La red de la Tierra. La misma luz une el amuleto de Lía, las compuertas y los ecos.
 const tierra = (() => {
-  const mint = '#85ffde', shell = '#e2fcf6', night = '#060e20'
+  const mint = '#d1e8ff', night = '#030614'
   // El atlas reúne el invernadero y el reactor. Dejamos un píxel entre las dos escenas.
   function vista(n, w = 1280, h = 720) {
     if (!n && vida.usable('tierra')) c.drawImage(vida.images.tierra, 0, 0, w, h)
     else if (n && vida.usable('sectores')) c.drawImage(vida.images.sectores, 0, n === 1 ? 0 : 628, 1254, 625, 0, 0, w, h)
     else c.drawImage(bg[n], 0, 0, w, h)
   }
-  // Traje de exploración, con una semilla viva en la antena y cristal ahumado.
-  function helmet(tilt, signal) {
-    push(-18, -28, 1, 1, tilt + 0.06 * sin(time * 0.046))
-    art('M0 5Q-1 -8 -9 -16', null, night, 3.2)
-    art('M-8 -14Q-21 -12 -24 -24Q-10 -25 -8 -14M-9 -16Q-12 -26 -3 -32Q3 -20 -9 -16', mint, night, 1.8)
-    art('M-20 -21L-9 -15L-4 -28', null, '#167e83', 1)
-    if (signal) glow(-8, -20, 22, mint, 0.52)
+  // La lechuza. Las tres piezas comparten una lámina, pero giran sobre
+  // articulaciones distintas. La cola de la capa pasa por debajo de la máscara.
+  const cloakCut = new Path2D('M401 958V700L635 526V110H1254V958Z')
+  const faceCut = new Path2D('M0 0H636V519L412 632H0Z')
+  function mask(signal = false) {
+    push(0, 0, 0.111)
+    c.translate(-408, -391)
+    c.clip(faceCut)
+    c.drawImage(vida.images.pluma, 0, 0, 637, 626, 0, 0, 637, 626)
     pop()
-    art('M-27 -9C-31 -26 -22 -42 -3 -43C16 -44 29 -33 29 -16Q29 2 15 9Q-4 16 -22 5Z', grad(-13, -39, 3, 10, '#ffffff', shell, '#8cb4bf', '#51677e'), night, 3.1)
-    art('M-21 -27Q-7 -50 17 -31Q-5 -39 -21 -27', '#ffffff')
-    art('M-19 -34Q-11 -29 -13 -16M17 -35L14 -29M-5 -42L-2 -36', null, '#6595a8', 1.3)
-    art('M-9 -18Q-5 -28 15 -28Q28 -28 29 -16Q30 -1 18 5Q-7 12 -11 -4Z', '#2f6571', night, 2.4)
-    art('M-8 -16Q-5 -25 15 -25Q27 -25 27 -15Q27 3 10 4Q-9 5 -8 -16Z', grad(0, -26, 0, 0, '#1b4658', '#061027', '#030916'))
-    art('M-4 -18Q1 -25 16 -23Q3 -22 -4 -18', '#91e5ed')
-    oval(-20, -8, 10, 12, '#557582', night, 2)
-    oval(-19, -8, 7.5, 9.5, '#153347', shell, 1.6)
-    art('M-19 -14L-15 -8L-19 -2L-23 -8Z', mint)
-    const blink = time % 257 > 250 ? 0.15 : 1
-    for (const x of [6, 21]) {
-      glow(x, -10, signal ? 17 : 10, mint, signal ? 0.85 : 0.44)
-      oval(x, -10, x === 6 ? 2.7 : 2, 5.8 * blink, '#defffc')
-    }
-    art('M-12 5Q0 11 19 6L14 12L-7 14Z', '#557585', night, 1.5)
-    line(-5, 10, 5, 11, mint, 1.4)
+    const pulse = 0.55 + 0.28 * sin(time * 0.074)
+    glow(15, -3, 10, '#ffc65f', pulse * 0.56)
+    glow(-4, -3, signal ? 37 : 8, '#ffe192', pulse)
+    if (signal) star(-4, -3, 7 + pulse * 5, ivory)
   }
-  function coat(moving) {
-    const s = moving ? 1 : 0.48
-    push(-10, -23, s, 1, sin(time * 0.05) * 0.07)
-    art('M8 -4Q-22 8 -64 9L-48 18L-59 24L-31 27L-36 33L3 36Z', '#0d233a', night, 2)
-    art('M1 3Q-16 13 -47 14Q-25 16 -4 12L-31 23L6 18Z', '#28606b')
+  function cloak(flying) {
+    push(0, -26, 0.078, 0.078, (flying ? 0.35 : 0.03) + 0.055 * sin(time * 0.085))
+    c.translate(-1050, -276)
+    c.clip(cloakCut)
+    c.drawImage(vida.images.pluma, 402, 110, 846, 848, 402, 110, 846, 848)
     pop()
-    art('M-11 -26Q-11 -9 -23 10L-12 8L-10 15L-3 10L6 14L18 8Q10 -9 12 -24Z', grad(-16, 0, 10, -10, '#102440', '#185262', '#358380'), night, 2.4)
-    art('M-8 -13L-13 6M2 -14L0 8L6 4L11 7', null, '#71c9bb', 1.3)
-    art('M-17 -32Q-3 -26 15 -31L14 -22Q0 -14 -18 -23Z', '#e03849', night, 2.2)
-    art('M-14 -27Q-3 -20 11 -24Q0 -16 -14 -27', '#8e2243')
-    oval(4, -21, 4, 4, shell, night, 1.4)
-    star(4, -21, 3, '#358380')
   }
-  // Pasarelas pintadas una sola vez por anchura en vida.slab.
-  function deck(w, ground, hue) {
-    const h = ground ? 128 : 43
-    rect(0, 0, w, h, grad(0, 0, 0, h, '#13253a', '#030917', '#060b16'))
-    for (let i = 0; i < w; i += 74) {
-      const n = min(74, w - i)
-      rect(i + 1, 2, n - 2, 14, grad(0, 0, 0, 16, '#6d999a', '#1b3444', '#10202b'))
-      line(i, 2, i + n, 2, hue, 1.5)
-      if (n < 20) continue
-      line(i + 5, 17, i + n - 5, 17, '#030918', 4)
-      line(i + 7, 17, i + n * 0.6, 17, hue + 'aa', 1.7)
-      for (let j = 0; j < n - 9; j += 12) line(i + j + 4, 24, i + j + 8, 30, '#193245', 3)
-      if (ground) {
-        rect(i + 4, 37, n - 8, 62, '#0f1b28')
-        line(i + 10, 40, i + n - 10, 98, '#07101e', 7)
-        line(i + 1, 45, i + n - 1, 45, '#040916', 5)
+  function sabre() {
+    c.drawImage(vida.images.pluma, 9, 958, 1245, 245, -15, -10.6, 94, 19.5)
+    glow(16, 0, 11, '#ffbe6e', 0.38)
+    const glint = time % 166
+    if (glint < 38) star(19 + glint * 1.48, 1 + sin(glint / 12) * 2.4, sin(PI * glint / 38) * 6)
+  }
+  function flight(x, y, age, k) {
+    const sweep = 0.48 * cos((31 - age) * 0.18)
+    glow(x, y, 143, '#c6e7ff', 0.54 * k)
+    for (const d of [-1, 1]) {
+      push(x + d * 3, y, d, 1, -d * sweep)
+      c.globalAlpha *= k
+      c.drawImage(vida.images.fauna, 625, 631, 629, 623, -8, -119, 134, 131)
+      pop()
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.7 + age * 0.058
+        push(x + d * (45 + i * 18 + (31 - age) * 1.7), y - i * 12 + 30 * sin(a), d, 1, d * a)
+        c.globalAlpha *= k * 0.8
+        art('M0 0Q-6 -4 -3 -12L-1 -9L-2 -16L3 -25Q9 -9 0 0Z', '#d2ecff')
+        pop()
       }
     }
-    for (let j = 0; j < w / 82; j++) {
-      const x = seed(j * 7 + w) * (w - 30) + 15
-      push(x, 0, seed(j) > 0.5 ? 1 : -1, 1)
-      art('M-14 3Q-4 -2 -1 -14L-1 -3Q6 -16 12 -16L5 -4L14 -6L11 3Z', '#081726')
-      if (j % 3 === 0) {
-        art('M0 0Q0 -36 14 -27M0 0Q-3 -25 -12 -17', null, '#1d5961', 2)
-        for (const [px, py] of [[15, -25], [-12, -16]]) {
-          glow(px, py, 18, hue, 0.5)
-          oval(px, py, 2.5, 5, hue, '#d4fff8', 0.8, -0.5)
-        }
-      }
+  }
+  // Los restos de pluma siguen el rumbo de la esquiva.
+  function wake(x, y, d, age) {
+    push(x, y - 43, d, 1)
+    for (let i = 0; i < 8; i++) {
+      const s = ((12 - age + i * 3.2) % 12 + 12) % 12 / 12
+      const dy = sin(i * 5 + s * 1.4) * (19 + s * 26)
+      push(-12 - s * 147, dy, 0.7 + 0.45 * s, 0.8, sin(i * 5) * 0.4)
+      c.globalAlpha *= sin(PI * s) * 0.87
+      art('M-29 1L-14 -1L-17 -3Q-7 -5 0 0Q-5 5 -29 1', i % 3 ? '#e2efff' : '#f67370')
+      line(-42, 1, -8, 0, '#d1e4ff83', 1)
       pop()
     }
-    for (let i = 0; i < w - 24; i += 103) {
-      const end = min(w, i + 125), drop = 20 + 55 * seed(i + 2)
-      const cable = new Path2D()
-      cable.moveTo(i, h - 4)
-      cable.quadraticCurveTo(i + 34, h + drop, end, h - 12)
-      paint(cable, null, night, 4)
-      line(i + 19, h - 4, i + 19, h + drop * 0.6, '#050e1a', 2)
-      oval(i + 19, h + drop * 0.6, 2, 4, hue)
+    pop()
+  }
+  // Piedras, hierro y vegetación. La superficie pisable sigue en y = 0.
+  function deck(w, ground, hue) {
+    const src = vida.images.arcos
+    if (!usableArch()) return rect(0, 0, w, ground ? 128 : 38, night)
+    const count = Math.ceil(w / 670), segment = w / count
+    for (let i = 0; i < count; i++) {
+      const x = i * segment
+      if (ground) {
+        rect(x, 12, segment + 0.5, 57, '#040815')
+        c.drawImage(src, 0, 1000, 1254, 223, x, 38, segment + 0.5, 147)
+      }
+      const width = Math.min(1254, Math.ceil(segment * 2.2))
+      const from = floor((1254 - width) * seed(w + i))
+      c.drawImage(src, from, 799, width, 166, x, -6, segment + 0.5, ground ? 99 : 81)
+      rect(x, 0, segment, 10, grad(0, 0, 0, 10, hue + '60', hue + '00'))
     }
+    for (let i = 0; i < w / 55; i++) {
+      push(9 + seed(w + 11 * i) * (w - 18), 1, i % 2 ? 1 : -1, 0.45 + seed(33 + i))
+      art('M-16 0Q-6 -1 -11 -12L-4 -5Q-4 -16 2 -19Q-1 -9 3 -5L10 -12L7 -4L17 -8L13 0Z', night)
+      pop()
+    }
+  }
+  const usableArch = () => vida.usable('arcos')
+  function lilies(x, y, scale, d = 1) {
+    if (!usableArch()) return
+    push(x, y, scale * d, scale)
+    c.drawImage(vida.images.arcos, 607, 158, 647, 555, -78, -134, 156, 135)
+    glow(29, -106, 39, '#c2daff', 0.25 + 0.17 * sin(time * 0.035 + x))
+    pop()
+  }
+  // Retrato de Mnemósine. El brillo de la semilla late al ritmo del prólogo.
+  function mother(x, y, direction = 1) {
+    const beat = sin(time * 0.045)
+    push(x, y, direction, 1)
+    glow(0, -213, 273, '#95dcfd', 0.42)
+    push(-32, -282, 1, 1, time * 0.004)
+    oval(0, 0, 130, 130, null, '#ede4b99e', 1)
+    for (let i = 0; i < 16; i++) {
+      c.rotate(PI / 8)
+      star(0, 130, i % 4 ? 3 : 10, '#ffdf9a')
+    }
+    pop()
+    if (vida.usable('madre')) {
+      c.drawImage(vida.images.madre, -140, -420, 280, 420)
+      glow(-73, -300, 58, '#83ffba', 0.53 + 0.16 * beat)
+      glow(-19, -360, 20, '#ffd482', 0.41 + 0.26 * beat)
+    } else star(0, -280, 70, ivory)
+    pop()
   }
   function signalAt(x) {
     return scene === 'play' && !trial && !biomas.at() && abs(p.x - x) < 225 && abs(p.y - 590) < 160
@@ -97,18 +126,12 @@ const tierra = (() => {
     const near = signalAt(x), ready = near && !dim && abs(p.x - x) < 97 && p.ground && p.y === 590
     push(x, 590, bell ? 0.8 : 1)
     glow(0, -124, 191, hue, ready ? 0.69 : 0.28)
-    art('M-92 0V-159L-48 -206H48L92 -159V0Z', '#061425', '#030812', 6)
-    art('M-82 0V-152L-44 -193H44L82 -152V0M-59 0V-143L-30 -174H30L59 -143V0', null, '#35596a', 4)
+    if (usableArch()) c.drawImage(vida.images.arcos, 0, 5, 606, 710, -121, -281, 242, 283)
+    else oval(0, -105, 85, 118, night, hue, 2)
     for (const d of [-1, 1]) {
-      push(0, 0, d, 1)
-      art('M55 0L64 -47V-127L93 -150L104 -116V0Z', grad(65, 0, 100, 0, '#0a1220', '#305261', '#0b1321'), night, 4)
-      art('M80 -28V-95L92 -109M67 -136L43 -169', null, hue, 2)
-      art('M96 -10L76 -29M96 -2L83 -13', null, night, 4)
-      for (let i = 0; i < 4; i++) line(71, -53 - i * 7, 79, -58 - i * 7, night, 3)
-      pop()
+      lilies(d * 96, 0, 0.54, d)
+      glow(2 + d * 5, -241, 15, hue, near ? 0.97 : 0.38)
     }
-    oval(0, -184, 20, 20, night, '#335061', 4)
-    star(0, -184, 15, hue)
     push(0, -103)
     halo(0, 0, 49, hue, 24)
     if (bell) chimeArt(0, -27, 0.38, dim ? 0 : sin(time * 0.06) * 0.16, dim)
@@ -126,7 +149,20 @@ const tierra = (() => {
     }
     if (ready) {
       halo(0, -103, 62, mint, 12)
-      star(0, -184, 27 + sin(time * 0.1) * 6)
+      star(0, -182, 20 + sin(time * 0.1) * 6)
+    }
+    pop()
+  }
+  // Tres planos de lluvia fina, con velocidades y paralaje independientes.
+  function rain(menu) {
+    push()
+    for (let i = 0; i < 84; i++) {
+      const z = i % 3 + 1
+      const y = (seed(i + 53) * 760 + time * (2 + 1.64 * z)) % 760 - 40
+      const u = seed(i * 11) * 1350 - (menu ? 0 : cam) * z * 0.26 - y * 0.13
+      const x = (u % 1350 + 1350) % 1350
+      if (menu && x < 673) continue
+      line(x, y, x - z * 0.9, y + z * 6.9, '#c7e4ff23', 0.45 * z)
     }
     pop()
   }
@@ -141,11 +177,14 @@ const tierra = (() => {
       for (const [x, y] of [[146, 142], [358, 162], [607, 80]]) {
         const sway = 4 * sin(time * 0.023 + x)
         line(x, y - 22, x + sway, y + 31, '#07132599', 2)
-        oval(x + sway, y + 35, 3.5, 6, '#acdcca')
-        glow(x + sway, y + 35, 23, mint, 0.48)
+        push(x + sway, y + 35, 1, 1, -sway / 38)
+        art('M0 -10L6 -3L4 7L0 12L-4 7L-6 -3Z', '#121a31', '#77809a', 1)
+        art('M0 -5L3 -2L2 5L0 7L-2 5L-3 -2Z', '#ffe8b6')
+        glow(0, 1, 28, '#ffd5a1', 0.5 + sway * 0.07)
+        pop()
       }
       pop()
     }
   }
-  return { vista, helmet, coat, deck, station, scanning, cables }
+  return { vista, mask, cloak, sabre, flight, wake, deck, lilies, mother, station, scanning, cables, rain }
 })()

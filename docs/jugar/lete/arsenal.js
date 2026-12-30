@@ -289,7 +289,8 @@ const arsenal = (() => {
       art('M42 -14L62 -17L66 9L44 8Z', '#d8a45c', ink, 3)
       vida.usable('fuego') ? (push(60, 6, 1, 1, PI / 2 - 0.25), vida.fire(0, 6, 70, 'cian', 0, 3), pop()) : glow(74, -4, 34, weapons[3].hue, 1)
       glow(76, -4, 40, weapons[3].hue, 0.7)
-    } else {
+    } else if (vida.usable('pluma')) tierra.sabre()
+    else {
       art('M-7 -4L14 -5L56 -8L77 -17L64 -2L22 4H-7Z', '#d2fffb', ink, 2.8)
       art('M15 2L22 -3L58 -6L69 -11L59 -3Z', '#39b8bc')
       art('M9 -11L17 -6L21 6L10 9Z', '#214255', ink, 1.8)

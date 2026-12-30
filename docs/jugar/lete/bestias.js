@@ -65,53 +65,31 @@ const bestias = (() => {
     const lens = cue ? '#ff4e53' : e.elite ? '#f477ef' : '#ffc476'
     const pulse = sin(clock * 0.13 + e.phase)
     push(e.x, e.y, e.dir * big, big)
+    const sheet = vida.images.fauna
+    if (e.elite) glow(0, -42, 94, lens, 0.48)
     if (e.fly) {
       push(0, -39 + 3 * pulse, 1, 1, cue ? -0.15 : pulse * 0.09)
       for (const d of [-1, 1]) {
         const beat = sin(clock * 0.32 + e.phase)
-        push(d * 6, 0, d, 0.81 + 0.16 * beat, d * (cue ? -0.25 : beat * 0.36))
-        art('M0 5C28 -6 52 -4 57 42Q22 38 0 5Z', '#5b7c9f', ink, 3)
-        art('M-4 3C4 -34 22 -61 70 -63C69 -19 47 7 -4 3Z', grad(0, 3, 60, -55, '#355d82', '#8196c7', '#d2f6ec'), ink, 3)
-        art('M3 0L42 -26L63 -55M27 -16L32 -39M18 -11L45 -8M11 8L44 31', null, '#223859', 2)
-        oval(45, -35, 7, 11, ink, '#b7eee8', 2, 0.66)
-        star(45, -35, 6, lens)
+        push(d * 4, -6, d, 0.95 + 0.13 * beat, d * (cue ? -0.16 : 0.36 + beat * 0.38))
+        c.drawImage(sheet, 5, 620, 605, 615, -4, -57, 72, 61)
         pop()
       }
-      art('M-14 -6Q-22 14 -3 39Q14 29 16 -9Z', '#122137', ink, 3)
-      art('M-10 14Q0 21 9 14M-9 22L0 26L6 21', null, lens, 2)
-      art('M-9 -16Q-12 -41 -35 -42M10 -16Q18 -44 30 -47', null, ink, 3)
-      oval(1, -6, 22, 21, '#314558', ink, 3)
-      art('M-17 -12L-7 -22L16 -19L22 -8L13 6L-7 7Z', ink, '#88aeba', 2)
-      oval(6, -6, 7, 9, lens)
-      glow(6, -6, 28, lens, 0.61)
-      star(6, -6, 7)
+      c.drawImage(sheet, 756, 8, 351, 623, -24, -54, 48, 92)
+      for (const d of [-1, 1]) glow(d * 3, -26, cue ? 16 : 6, lens, 0.69)
       pop()
     } else {
       for (let j = 0; j < 6; j++) {
         const x = (j % 3 - 1) * 29
         push(x, -25, x > 0 ? -1 : 1, 1, cue ? 0 : sin(clock * 0.15 + 2.4 * j) * 0.32)
-        art('M-8 -2L-15 9L-8 26L-4 12L9 4Z', '#294259', ink, 2.6)
+        art('M-8 -2L-15 9L-8 26L-4 12L9 4Z', '#25243a', ink, 2.6)
+        art('M-13 9L-10 5L-6 7L-10 10Z', '#ebc585')
         pop()
       }
-      push(0, -33 + 1.6 * pulse, 1, cue ? 0.87 : 1)
-      oval(-3, 0, 51, 21, '#142438', ink, 4)
-      art('M-55 3Q-54 -37 -14 -42Q23 -44 38 -5Q-4 14 -55 3Z', grad(-8, -45, 0, 16, '#a0cbc5', '#4b7480', '#182d49'), ink, 3)
-      art('M-26 5Q-29 -22 -12 -41Q-5 -14 10 3Z', '#304858', ink, 2)
-      art('M-44 -9Q-41 -27 -22 -33M-3 -35Q14 -30 20 -17', null, '#cefbec', 2)
-      for (let i = 0; i < 3; i++) line(-42 + i * 7, -4, -40 + i * 7, -12, ink, 3)
-      for (let j = 0; j < 3; j++) {
-        push(-24 + j * 9, -38, 0.75, 0.75, -1.3 + j * 0.84 + pulse * 0.07)
-        art('M0 0Q-15 -11 0 -29Q11 -15 0 0', '#4caa91', ink, 2)
-        line(0, 0, 0, -18, '#1b4656', 1.6)
-        pop()
-      }
-      art('M16 -7Q19 -27 40 -25L56 -11L52 9Q22 30 16 -7Z', '#142338', ink, 3)
-      art('M20 -10Q23 -23 40 -24L52 -14L32 -17Z', '#8aaab5')
-      art('M35 10Q60 8 68 -13Q68 14 42 21Z', '#b6d6d3', ink, 3)
-      oval(41, -4, 10, 9, ink, '#67868f', 1.5)
-      oval(42, -4, cue ? 8 : 6, 6, lens)
-      glow(42, -4, 25, lens, 0.62)
-      star(42, -4, 5)
+      push(0, -13 + 1.6 * pulse, 1, cue ? 0.87 : 1)
+      c.drawImage(sheet, 18, 95, 626, 463, -55, -59, 117, 59)
+      glow(39, -18, 20, lens, 0.62)
+      star(39, -18, cue ? 10 : 4, lens)
       pop()
     }
     if (cue) {
