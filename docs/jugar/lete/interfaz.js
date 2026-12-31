@@ -139,7 +139,8 @@ const marco = (() => {
       bar(-1, foe.name.toUpperCase(), foe.hp, foe.max, foe.hue)
       medal(1162, 54, foe.name, foe.hue, () => {
         glow(45, 45, 50, foe.hue, 0.8)
-        if (!bestias.portrait(foe.name)) star(45, 45, 32, ivory)
+        if (foe.vigia !== undefined) vigias.face(foe.vigia)
+        else if (!bestias.portrait(foe.name)) star(45, 45, 32, ivory)
       })
     }
     for (let i = 0; i < p.guard; i++) {
@@ -185,7 +186,7 @@ const marco = (() => {
     shown = '',
     sure = false
   const onTitle = () => scene === 'title' || (scene === 'ajustes' && guia.back === 'title')
-  const again = () => (encargos.active() ? encargos.retry() : biomas.at() ? biomas.begin(biomas.at().n) : room(area, [930, 108, 170][area]))
+  const again = () => vigias.current() ? vigias.enter(vigias.current().chamber, true) : (encargos.active() ? encargos.retry() : biomas.at() ? biomas.begin(biomas.at().n) : room(area, [930, 108, 170][area]))
   const settings = () => guia.open()
   function items() {
     if (onTitle()) {
@@ -211,6 +212,7 @@ const marco = (() => {
       return list
     }
     const low = [
+      ...(!encargos.active() && scene === 'pause' ? [['Diario de vigías', vigias.open]] : []),
       ['Ajustes', settings],
       ['Enviar opinión', () => guia.giveOpinion()],
       ...(encargos.active() ? [['Dejar el encargo', () => historia.enterRefuge(historia.gates[encargos.now.quest.titan] + 90)]] : []),
@@ -351,6 +353,7 @@ const marco = (() => {
       say(arsenal.summary(), 640, 394, 23, arsenal.arm().hue, { face: 'Georgia', room: 1100 })
       say(touch ? 'Toca el arma del marcador para cambiarla' : teclas.line(['j', 'Cortar'], ['k', 'Velo'], ['e', 'Usar'], ['l', 'Poder'], ['g', 'Cambiar de arma'], ['tab', 'Mapa']), 640, 446, 21, pale, { face: 'Georgia', room: 1180 })
     }
+    if (!trial) say('Cartas   ' + vigias.letters() + ' / 3      ' + vigias.summary(), 640, 490, 19, '#c2eaff', { room: 1140 })
     buttons()
     prompts(694, [['Intro', 'Elegir']])
   }

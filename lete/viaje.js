@@ -5,7 +5,7 @@ const viaje = (() => {
     chapters = [
       ['La ciudad sumergida', 'La semilla de mi máscara ha echado raíces. Por ella oí a mi madre después de siete años de silencio.'],
       ['El invernadero', 'Entre las flores hay una campana de cristal. Mi madre dejó allí la primera de dos señales.'],
-      ['La voz de mi madre', 'Una niña me ha dado el Velo. Con él puedo cruzar el abismo hasta la segunda campana.'],
+      ['La voz de mi madre', 'Dalia me ha confiado su Velo. Con él puedo cruzar el abismo hasta la segunda campana.'],
       ['Las tres agujas', 'Tres titanes mantienen en marcha el reloj del reactor. Uno de ellos es mi tío.'],
       ['El reactor solar', 'Atlas, Cronos y Prometeo son libres. Dentro del reactor, Helios sigue quemando nuestros recuerdos.'],
       ['La primera raíz', 'El árbol ha echado raíces en las torres de la ciudad. Esta noche, por primera vez, huele a tierra mojada.'],
@@ -200,6 +200,7 @@ const viaje = (() => {
   ]
   function here() {
     const q = biomas.at()
+    if (vigias.current()) return [1,2,0][q.chamber]
     if (q && !q.refuge && q.titan === undefined) return -1 - biomas.places.indexOf(q)
     if (q?.titan === 3) return -5
     if (q?.refuge) return 3
@@ -338,12 +339,13 @@ const viaje = (() => {
     art('M-11 22H11L0 40Z', ice, ink, 4)
     pop()
     marco.medal(x, y, 'lia', ice, marco.liaFace, 25)
+    vigias.progress()
     // Chapter and the story so far
     rect(0, 0, 1280, 104, grad(0, 0, 0, 104, '#060a1af2', '#060a1a00'))
     marco.say(n === 5 ? 'EPÍLOGO' : 'CAPÍTULO ' + ['I', 'II', 'III', 'IV', 'V'][n], 640, 28, 20, gold, { track: 5 })
-    marco.headline(chapters[n][0], 640, 66, 42)
+    marco.headline(vigias.current()?.name || chapters[n][0], 640, 66, 42)
     marco.plate(640, 668, 1240, 88, false, gold)
-    marco.say(recap(n), 640, 652, 22, ivory, { face: 'Georgia', room: 1190 })
+    marco.say(vigias.current()?.clue || recap(n), 640, 652, 22, ivory, { face: 'Georgia', room: 1190 })
     marco.say(n === 5 ? 'Una nueva señal recorre la Tierra' : 'Ahora:  ' + historia.goal(), 640, 686, 20, gold, { face: 'Georgia', room: 1190 })
     if (touch) marco.say('Toca para seguir', 1196, 28, 18, '#c6cbe0', { face: 'Georgia', align: 'right' })
     else marco.say(walk.from === undefined && !walk.then ? 'A / D  Mapa de la zona      Esc  Seguir' : 'Intro  Seguir', 1196, 28, 18, '#c6cbe0', { face: 'Georgia', align: 'right' })

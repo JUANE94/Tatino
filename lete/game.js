@@ -79,16 +79,6 @@ const intro = [
   'Mi madre estudiaba las plantas que crecían entre los circuitos. Anoche despertó la semilla de mi máscara.',
   'Una raíz roja me guía por las vías inundadas. Al este, una campana repite mi nombre.',
 ]
-const garden = [
-  'La voz de una niña',
-  '«Mamá me ató este hilo para no perderme en la plaza. Si aún recuerdas el camino, ¿puedes llevarme a casa?»',
-  'El hilo se convierte en el Velo. Salta y pulsa K en el aire para cruzar el abismo del oeste.',
-]
-const west = [
-  'La voz de mi madre',
-  '«Lía, cada amanecer el reactor quema un recuerdo. Un día te olvidé la cara. Ayer, tu nombre.»',
-  '«Escondí estas dos voces para que pudieras abrir el reloj. Perdóname por dejarte elegir.»',
-]
 const whispers = [
   [
     0,
@@ -113,7 +103,7 @@ const whispers = [
   ],
 ]
 whispers.push(...biomas.whispers)
-const life = () => 5 + memories.size + extraLife() + Number(arsenal.knows('corazon')) + Number(encargos.has('a1'))
+const life = () => 5 + memories.size + vigias.lifeBonus() + extraLife() + Number(arsenal.knows('corazon')) + Number(encargos.has('a1'))
 const endings = [
   [
     'La primera noche',
@@ -280,6 +270,7 @@ function room(i, x, keep = false) {
   arsenal.enter()
   viaje.clear()
   historia.clear()
+  vigias.reset()
   criaturas.clear()
   guia.clear()
   marco.reset()
@@ -352,9 +343,11 @@ function target() {
   if (biomas.at()) return biomas.target()
   if (area === 2) return cleared ? 'Elige el destino del reloj' : ''
   if (area === 1) return bells ? 'Regresa a la ciudad  •  Oeste' : 'Busca la campana  •  Este'
+  if (bells === 2 && !vigias.has(2)) return 'Archivo  •  Sello central'
   return ['Sigue el hilo  •  Este', 'Cruza el abismo  •  Oeste', 'Entra en el Refugio  •  Ciudad'][bells]
 }
 function interact() {
+  if (vigias.current()) return vigias.interact()
   const other = historia.interact() || arsenal.interact()
   if (other) return other
   for (const [id, x, y, name, words] of whispers) {
@@ -388,7 +381,7 @@ function interact() {
   if (area === 0) {
     if (near(1170))
       return bells === 2
-        ? ['Entrar al Refugio', () => historia.enterRefuge()]
+        ? (vigias.has(2) ? ['Entrar al Refugio', () => historia.enterRefuge()] : ['El archivo de las horas', () => vigias.enter(2)])
         : [
             'Escanear sello',
             () =>
@@ -401,32 +394,12 @@ function interact() {
                 () => (scene = 'play'),
               ),
           ]
-    if (near(152) && bells === 1)
-      return [
-        'Tocar la campana',
-        () => {
-          bells = 2
-          historia.save()
-          chime()
-          read(west, () => (room(0, 938), viaje.open(2)))
-        },
-      ]
+    if (near(152) && bells === 1) return ['La estación de bombeo', () => vigias.enter(1)]
     if (near(152) && bells === 2) return ['Volver a la ciudad', () => room(0, 938)]
     if (near(2020)) return ['Ir al invernadero', () => (room(1, 108), bells || viaje.open(0))]
   }
   if (area === 1) {
-    if (near(2410) && !bells)
-      return [
-        'Tocar la campana',
-        () => {
-          bells = 1
-          historia.save()
-          chime()
-          read(touch ? [garden[0], garden[1], garden[2].replace('pulsa K', 'pulsa Velo')] : garden, () =>
-            (room(0, 970), viaje.open(1)),
-          )
-        },
-      ]
+    if (near(2410) && !bells) return ['El vivero de cristal', () => vigias.enter(0)]
     if (near(90) || (near(2410) && bells)) return ['Volver a la ciudad', () => room(0, 1920)]
   }
   if (area === 2 && cleared && near(640))
@@ -455,7 +428,8 @@ function harm(e, blow, strong = blow > 2) {
   if (e !== boss) {
     criaturas.fallen(e)
     arsenal.fallen(e)
-  } else if (e.jailer !== undefined) historia.defeated(e)
+  } else if (e.vigia !== undefined) vigias.defeated(e)
+  else if (e.jailer !== undefined) historia.defeated(e)
   else {
     cleared = true
     shots = []
@@ -477,7 +451,7 @@ function heroStep() {
   }
   if (pressed.w) p.buffer = 7
   if (d && !p.dash && !p.slash) p.dir = d
-  if (p.buffer && (p.coyote || ((memories.size || biomas.swims()) && p.extra)) && !p.dash) {
+  if (p.buffer && (p.coyote || ((memories.size || vigias.has(1) || biomas.swims()) && p.extra)) && !p.dash) {
     if (!p.coyote) {
       p.wing = 31
       p.extra = false
@@ -566,7 +540,7 @@ function heroStep() {
       const blow = (p.again ? 1 : arsenal.cut(p.chain)) + guia.answer(e.x, e.y - 50)
       if (e !== boss && !criaturas.shield(e, p.chain === 3 || arsenal.has.arm === 1 ? 3 : blow)) continue
       if (e !== boss) golpes.knock(e, dx)
-      harm(e, blow, p.chain === 3)
+      harm(e, blow + vigias.strike(e, p.chain), p.chain === 3)
       arsenal.struck(e, p.chain === 3)
     }
   }
@@ -627,6 +601,7 @@ function rouse(b) {
   return true
 }
 function bossStep(b) {
+  if (b.vigia !== undefined) return vigias.combat(b)
   if (b.jailer !== undefined) return historia.guard(b)
   if (rouse(b)) return
   if (b.hit) b.hit--
@@ -699,6 +674,8 @@ function update() {
   if (scene !== 'play') return
   explore()
   biomas.step()
+  vigias.step()
+  if (scene !== 'play') return
   guia.step()
   arsenal.step()
   historia.step()
@@ -727,7 +704,7 @@ function update() {
     s.t--
     if (s.t > 0 && hypot(p.x - s.x, p.y - 42 - s.y) < 30) {
       s.t = 0
-      damage(s.x)
+      if (!vigias.protect(s)) damage(s.x)
     }
   }
   shots = shots.filter((s) => s.t > 0)
@@ -950,6 +927,7 @@ function backcloth(w, menu) {
     c.scale(page.width / w, page.height / 720)
     if ((menu || (!area && exterior)) && vida.usable('estacion')) c.drawImage(vida.images.estacion, 0, 0, w, 720)
     else if (exterior) tierra.vista(area, w, 720)
+    else if (vigias.current()) c.drawImage(picture, 0, vigias.current().chamber * 540 + 2, 971, 535, 0, 0, w, 720)
     else c.drawImage(picture, 0, 0, w, 720)
     if (!menu) {
       // Distance: the painting softens, darkens and sinks in mist, so the figures stand out.
@@ -1176,7 +1154,7 @@ function hud() {
   const action = interact()
   if (action)
     hint((touch ? 'Usar' : teclas.name('e')) + '   ·   ' + action[0], clamp(p.x - cam, 175, 1105), p.y - viewY - 152)
-  if (!touch && !area && !bells && clock < 460) {
+  if (!touch && !area && !bells && !biomas.at() && clock < 460) {
     rect(0, 630, 1280, 90, grad(0, 630, 0, 705, '#01071600', '#010716fa'))
     text(
       teclas.line(['ad', 'Mover'], ['w', 'Saltar'], ['j', 'Cortar'], ['e', 'Usar'], ['escape', 'Pausa']),
@@ -1187,7 +1165,7 @@ function hud() {
       'Georgia',
     )
   }
-  if (!area && bells === 1 && p.x < 1000 && p.x > 370 && p.y > 300 && p.y < 655)
+  if (!biomas.at() && !area && bells === 1 && p.x < 1000 && p.x > 370 && p.y > 300 && p.y < 655)
     hint(touch ? 'Salta y pulsa Velo' : 'Salta y pulsa K en el aire', clamp(548 - cam, 167, 1080), 361)
   if (arrival > 0 && !boss) {
     push()
@@ -1234,6 +1212,7 @@ function world() {
     }
   }
   biomas.world()
+  vigias.world()
   historia.world()
   encargos.world()
   arsenal.world()
@@ -1248,11 +1227,12 @@ function world() {
   if (trial) trialActors()
   else if (boss) furia.aura(boss)
   const jailed = !trial && boss?.jailer !== undefined
-  if (jailed) {
+  if (!trial && boss?.vigia !== undefined) vigias.drawBoss(boss)
+  else if (jailed) {
     historia.warnings(boss)
     vida.body(boss.x - 300, boss.y - 370, 600, 390, () => historia.jailer(boss), boss.hit / 32)
   } else if (!trial && boss) judgement(boss)
-  if (!trial && boss && !jailed) vida.body(boss.x - 330, boss.y - 430, 660, 450, () => warden(boss), boss.hit / 32)
+  if (!trial && boss && boss.vigia === undefined && !jailed) vida.body(boss.x - 330, boss.y - 430, 660, 450, () => warden(boss), boss.hit / 32)
   for (const a of shades) {
     push()
     c.globalAlpha = a.t * 0.031
@@ -1260,6 +1240,7 @@ function world() {
     pop()
   }
   if (trial) giftArt()
+  vigias.companion()
   drawCourier()
   for (const s of shots) {
     if (vida.shot(s)) continue
@@ -1290,6 +1271,7 @@ function world() {
       explorationHud()
       furia.title()
       if (!trial) viaje.hud()
+      vigias.hud()
     }
   }
   if (scene === 'map') atlas()
@@ -1314,6 +1296,7 @@ function words(s, y) {
   return y + 17
 }
 function overlay() {
+  if (scene === 'story' && vigias.awarding()) return vigias.prize()
   rect(0, 0, 1280, 720, '#030819ab')
   marco.plate(640, 360, 980, 500, false, gold, 26)
   rule(640, 155, 232)
@@ -1347,6 +1330,7 @@ function overlay() {
 }
 function draw() {
   if (scene === 'loading') return
+  if (scene === 'diario') return vigias.journal()
   if (scene === 'prologo') return viaje.prologue()
   if (scene === 'viaje') return viaje.map()
   if (guia.back === 'title') marco.title()
@@ -1373,6 +1357,7 @@ function tap(k) {
   if (scene === 'loading') return
   if (k === 'm' && master) return hush()
   if (scene === 'ajustes') return guia.settingsKey(k)
+  if (scene === 'diario') return vigias.key(k)
   if (scene === 'equipo') return arsenal.key(k)
   if (scene === 'prologo') return ['enter', 'e', 'w', 'j'].includes(k) ? viaje.turn() : k === 'escape' ? viaje.turn(true) : undefined
   if (scene === 'viaje') return viaje.key(k)
@@ -1538,6 +1523,7 @@ canvas.onpointerdown = (e) => {
     y = ((e.clientY - box.top) * 720) / box.height
   if (scene === 'ajustes') return guia.settingsPointer(x, y)
   if (scene === 'prologo' || scene === 'viaje') return tap('enter')
+  if (scene === 'diario') return vigias.pointer(x, y)
   if (scene === 'equipo') return arsenal.pointer(x, y)
   if (scene === 'encargo') return encargos.pointer(x, y)
   if (marco.mine()) return marco.pointer(x, y)
@@ -1680,7 +1666,7 @@ function frame(t) {
   between(delta / (1000 / 60), draw)
   music()
 }
-Promise.all([...bg.map((i) => i.decode()), ...Object.entries(vida.images).map(([name, img]) => ['pluma', 'fauna'].includes(name) ? img.decode() : img.decode().catch(() => {})), document.fonts.load('600 23px Templo').catch(() => {})])
+Promise.all([...bg.map((i) => i.decode()), ...Object.entries(vida.images).map(([name, img]) => ['pluma', 'fauna', 'vigias', 'camaras'].includes(name) ? img.decode() : img.decode().catch(() => {})), document.fonts.load('600 23px Templo').catch(() => {})])
   .then(() => {
     scene = 'title'
     resize()

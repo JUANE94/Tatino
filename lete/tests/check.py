@@ -19,7 +19,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     page.set_content('<script>window.requestAnimationFrame=()=>{}</script>' + html)
     page.wait_for_function("scene==='title'", polling=50, timeout=6000)
     # The offline build must contain both family portraits and the playable character sheets.
-    missing = page.evaluate("""() => ['semilla', 'madre', 'pluma', 'fauna', 'arcos', 'estacion']
+    missing = page.evaluate("""() => ['semilla', 'madre', 'pluma', 'fauna', 'arcos', 'estacion', 'vigias', 'camaras']
         .filter(name => !vida.usable(name) || !vida.images[name].src.startsWith('data:image/webp'))""")
     assert not missing, missing
     page.evaluate('learn()')

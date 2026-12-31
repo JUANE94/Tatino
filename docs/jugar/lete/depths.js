@@ -176,7 +176,7 @@ function currentUnderfoot() {
   return (
     p.ground &&
     depths &&
-    depths.tiles.some(([x, y, w, k]) => k === 'wind' && p.y === y && p.x >= x - 7 && p.x <= x + w + 7)
+    depths.tiles.some(([x, y, w, k]) => (k === 'wind' || (k === 'tide' && vigias.has(1))) && p.y === y && p.x >= x - 7 && p.x <= x + w + 7)
   )
 }
 function jumpSpeed(speed) {
@@ -336,7 +336,7 @@ function atlas() {
   mapChart(true)
   if (!biomas.at()) text(shelves[area].names[1], 640, 574, 21, gold)
   text(
-    '●  Lía       ✦  Reliquia       ↑  Corriente de salto       ' +
+    vigias.current() ? 'Dorado   Mecanismo      Blanco   Carta      Azul   Faro      Rojo   Vigía' : '●  Lía       ✦  Reliquia       ↑  Corriente de salto       ' +
       (touch ? 'Bajar' : teclas.down()) +
       '  ·  Descender',
     640,
@@ -353,6 +353,7 @@ function atlas() {
   }
 }
 function explorationTip() {
+  if (vigias.current()) return vigias.tip(vigias.current())
   if (criaturas.tip()) return criaturas.tip().text
   if (!depths) return ''
   if (biomas.tip()) return biomas.tip()

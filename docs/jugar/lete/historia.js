@@ -59,6 +59,7 @@ const historia = (() => {
   for (const q of [...places, refuge]) biomas.add(q)
   const gates = [660, 1030, 1400, 2150]
   const who = {
+    ...Object.fromEntries(vigias.chambers.map((q, i) => ['vigia' + i, [q.who, q.hue]])),
     0: ['Atlas', '#ffb066'], 1: ['Cronos', '#c9a2ff'], 2: ['Prometeo', '#5ff2dc'], 3: ['Medusa', '#7dff9a'],
     lia: ['Lía', '#a8ffff'], madre: ['Mnemósine', '#ffe9a8'], helios: ['Helios', '#ffd483'],
   }
@@ -180,7 +181,7 @@ const historia = (() => {
   let memo
   function save() {
     if (trial) return
-    memo = { v: 1, bells, memories: [...memories], relics: [...relics], heard: [...biomas.heard], freed: [...freed], told: [...told], quests: [...encargos.done], visits, bag: arsenal.pack() }
+    memo = { v: 1, camara: vigias.current()?.chamber ?? null, bells, memories: [...memories], relics: [...relics], heard: [...biomas.heard], freed: [...freed], told: [...told], quests: [...encargos.done], visits, bag: arsenal.pack() }
     keep(slotName, JSON.stringify(memo))
   }
   function saved() {
@@ -226,12 +227,12 @@ const historia = (() => {
     visits = places.map((_, i) => floor(o.visits[i]) || 0)
     arsenal.unpack(o.bag)
     for (const n of freed) if (n < 3) arsenal.has.arms.add(n + 1)
-    if (bells === 2) biomas.visit(refuge, 330)
-    else room(0, bells ? 970 : 930)
+    vigias.resume(o)
     chime()
   }
   const summary = () => {
     const o = saved()
+    if (vigias.chambers[o.camara]) return vigias.chambers[o.camara].name + '   ·   ' + (o.told.includes('duelo' + o.camara) ? 'Sala del vigía' : o.told.includes('faro' + o.camara) ? 'Segundo tramo' : 'Entrada')
     return `${titans(o.freed)} / 3 titanes   ·   ${o.memories.length} recuerdos   ·   ${floor(o.bag.ecos) || 0} ecos`
   }
   const stats = () => [
@@ -244,13 +245,17 @@ const historia = (() => {
     [biomas.places.filter((q) => memories.has(q.tale[0])).length + ' / 4', 'Lugares ocultos'],
   ]
   function goal() {
+    const chamber = vigias.current()
+    if (chamber) return chamber.name + '   ·   ' + (boss ? 'Vence a ' + chamber.who : vigias.target(chamber))
+    if (bells === 2 && !vigias.has(2) && !biomas.at() && !area) return 'Entra en el Archivo por la esclusa de la ciudad.'
     if (encargos.active()) return encargos.now.quest.rule
+    if (vigias.delivery()) return 'Entrega las cartas junto a la hoguera para despertar a Lumbre.'
     const q = level()
     if (q?.titan === 3) return freed.has(3) ? 'El jardín está en calma. Vuelve a la puerta cuando quieras.' : 'Rompe los tres sellos y enfréntate a Medusa. Cuando abra los ojos, dale la espalda.'
     if (q) return freed.has(q.titan) ? `${who[q.titan][0]} ya es libre. Vuelve a la puerta cuando quieras.` : `Rompe los tres sellos y vence a ${jailers[q.titan].name} para liberar a ${who[q.titan][0]}.`
     if (biomas.at() && !inRefuge()) return 'Reúne las tres voces perdidas para despertar un recuerdo.'
     if (area === 2) return cleared ? 'Decide el destino del reloj.' : 'Vence a Helios.'
-    if (!bells) return 'Busca la campana del invernadero, al este. Hay puertas ocultas en las rutas altas y profundas.'
+    if (!bells) return 'Busca la campana del invernadero, al este. Dalia guarda el camino al vivero.'
     if (bells === 1) return 'Vuelve a la ciudad y cruza el abismo del oeste con el Velo.'
     return titans() < 3 ? 'Desde el Refugio, tras la esclusa de la ciudad, libera a los tres titanes.' : 'Los titanes son libres. Abre el reloj desde el Refugio.'
   }
@@ -299,6 +304,7 @@ const historia = (() => {
     if (level() && near(96)) return ['Volver al Refugio', () => enterRefuge(gates[level().titan])]
     if (!inRefuge()) return null
     if (near(110)) return ['Volver a la ciudad', () => (arsenal.gather(), room(0, 1050))]
+    if (near(476, 66) && vigias.delivery()) return ['Entregar las cartas', vigias.deliver]
     if (near(330)) return ['Armas y habilidades', () => arsenal.open()]
     for (let n = 0; n < 3; n++) {
       if (near(gates[n])) return ['Entrar', () => enterLevel(n)]
@@ -325,6 +331,7 @@ const historia = (() => {
   }
   function target() {
     if (encargos.active()) return encargos.target()
+    if (vigias.delivery()) return 'Correo   ·   Junto a la hoguera'
     if (inRefuge()) return titans() === 3 ? 'Abre el reloj  •  Este' : 'Siguiente prisión  •  ' + who[viaje.nextPrison()][0]
     const n = biomas.count(level())
     return freed.has(level().titan) ? (level().titan === 3 ? 'Jardín en calma' : 'Titán libre') + '  •  Vuelve a la puerta' : n < 3 ? 'Sellos rotos  •  ' + n + ' / 3' : boss ? '' : (level().titan === 3 ? 'Medusa' : 'El carcelero') + ' espera  •  Este'
@@ -801,6 +808,8 @@ const historia = (() => {
         c = screen
       }
       c.drawImage(liaPage.canvas, x - 320, y - 520)
+    } else if (String(id).startsWith('vigia')) {
+      vigias.portrait(Number(id.slice(5)), x, y)
     } else if (id === 'madre') {
       tierra.mother(x, y)
     } else if (id === 'helios') {
@@ -905,6 +914,7 @@ const historia = (() => {
   }
   function foe() {
     if (!boss) return null
+    if (boss.vigia !== undefined) return boss
     return boss.jailer === undefined ? { name: 'Helios', hp: boss.hp, max: boss.max, hue: '#ffc65a' } : boss
   }
   function hud() {

@@ -3,6 +3,8 @@
 const vida = (() => {
   const { ceil, sign } = Math
   const files = {
+    vigias: 'assets/vigias.webp',
+    camaras: 'assets/camaras.webp',
     pluma: 'assets/pluma.webp',
     arcos: 'assets/arcos.webp',
     estacion: 'assets/estacion.webp',
@@ -93,7 +95,7 @@ const vida = (() => {
     c.scale(K, K)
     c.translate(32, 42)
     // Keep the material-specific ledges and landmarks inside the hidden rooms.
-    if (!biomas.at() || biomas.at().refuge) return tierra.deck(w, ground, r.light)
+    if (!biomas.at() || biomas.at().refuge || vigias.current()) return tierra.deck(w, ground, r.light)
     if (ground) {
       tile(tint('piedra', 'muro', r.dark, r.side), 0, 30, w, 96, from)
       tile(tint('piedra', 'raiz', r.dark, r.side), 0, 116, w, 86, from)
@@ -201,7 +203,7 @@ const vida = (() => {
     shafts = {}
   function depth(menu) {
     const r = look()
-    if (!menu && biomas.at() && usable('piedra') && zone().w > 1280)
+    if (!menu && biomas.at() && !vigias.current() && usable('piedra') && zone().w > 1280)
       for (let i = 0; i < 16; i++) {
         const x = i * 310 + seed(i) * 90 - cam * 0.55
         if (x < -120 || x > 1400 || zonas.clears(x)) continue
@@ -570,7 +572,7 @@ const vida = (() => {
     }
     fallen = fallen.filter((f) => f.t < 42)
     for (const s of shots) if (time % 3 === 0) embers(s.x, s.y, 1, s.reflected ? ice : [jade, violet, sun][area], 7)
-    if (boss?.hp > 0 && boss.jailer === undefined) guardian(boss)
+    if (boss?.hp > 0 && boss.jailer === undefined && boss.vigia === undefined) guardian(boss)
     for (const b of bits) {
       b.t++
       b.x += b.vx

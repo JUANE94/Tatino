@@ -1,12 +1,28 @@
 # Ecos de la Tierra
 
-El mar cubrió las ciudades y la noche duró siete generaciones. La ciencia y la magia sobrevivieron en los túneles. Juntas encendieron un sol artificial que consume un recuerdo por cada amanecer. Lía recibe una señal en su casco cuando una semilla echa raíces en el receptor.
+El mar cubrió las ciudades y la noche duró siete generaciones. La ciencia y la magia sobrevivieron en los túneles. Juntas encendieron un sol artificial que consume un recuerdo por cada amanecer. Lía recibe una señal en su máscara cuando una semilla echa raíces en el receptor.
 
 ## Jugar
 
 Abre [Ecos de la Tierra](../docs/jugar/lete/index.html) desde la web del proyecto. Para jugar sin red, ejecuta `python3 lete/build.py Ecos-de-la-Tierra.html` desde la raíz y abre el archivo en el navegador. La ruta web y las claves de guardado se conservan para las partidas anteriores.
 
-Lía lleva una máscara de lechuza, una capa de plumas y un sable curvo. En la estación inundada de la Ciudad sumergida, el cristal de la máscara se ilumina cerca de las compuertas. Al ver el aviso, pulsa **E** o toca **Usar**. Recupera las dos voces para abrir la esclusa del Refugio.
+Lía lleva una máscara de lechuza, una capa de plumas y un sable curvo. En la estación inundada de la Ciudad sumergida, el cristal de la máscara se ilumina cerca de las compuertas. Al ver el aviso, pulsa **E** o toca **Usar**. Sigue el hilo hacia el este y busca la campana al fondo del invernadero. Elige **Empezar la historia** para jugar la campaña.
+
+## Las cámaras de los vigías
+
+Cada cámara tiene dos faros. Al llegar al primero recuperarás la vida y el juego guardará tu progreso. El segundo te permite reintentar el duelo sin repetir el nivel. Pulsa **Tab** o toca el minimapa para ver el mecanismo, los faros, la carta y el vigía. Usa **E** junto al mecanismo para abrir el paso.
+
+| Entrada | Cámara y vigía | Don |
+| --- | --- | --- |
+| Campana del invernadero | Vivero de cristal · Dalia | El Velo de espinas permite cruzar el abismo, dañar enemigos y romper barreras rojas con **K**. |
+| Campana del oeste | Estación de bombeo · Bronce | El Impulso de marea garantiza el doble salto y activa los surtidores azules. |
+| Sello central de la ciudad | Archivo de las horas · El Archivista | El Eco del filo añade dos puntos de daño al tercer golpe del combo. |
+
+En la estación, pulsa **S** o **Bajar** sobre la válvula para descender. En el Archivo, salta desde las flechas azules para subir al péndulo. Al vencer a los tres vigías llegarás al Refugio, donde empiezan las prisiones de los titanes.
+
+Abre el **Diario de vigías** en la pausa para leer las cartas y consultar los dones. Desde el Refugio puedes elegir **Volver a la cámara** para recuperar una carta o repetir el duelo. Usa **A** y **D** para cambiar de cámara y **Intro** para entrar, o toca la cámara y el botón. El segundo faro te deja volver al Refugio sin combatir de nuevo.
+
+Reúne las tres cartas para ganar un punto de vida máxima. Entrégalas en **Correo**, a la derecha de la hoguera del Refugio, para despertar a **Lumbre**. La lechuza intercepta un proyectil enemigo que fuera a herirte y recarga su luz en ocho segundos.
 
 ## Ascenso
 
