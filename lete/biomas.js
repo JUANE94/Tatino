@@ -150,7 +150,7 @@ const biomas = (() => {
     const q = places.find((q) => q.area === area && p.ground && p.y === q.y && abs(p.x - q.x) < 62)
     return q ? ['Entrar', () => enter(q.n)] : null
   }
-  const target = () => vigias.current() ? vigias.target(here) : (!here.tale ? historia.target() : done(here) ? 'Recuerdo despierto  •  Vuelve a la puerta' : count(here) === 3 ? 'Busca el recuerdo' : 'Voces perdidas  •  ' + count(here) + ' / 3')
+  const target = () => linea.current() ? linea.target(here) : vigias.current() ? vigias.target(here) : (!here.tale ? historia.target() : done(here) ? 'Recuerdo despierto  •  Vuelve a la puerta' : count(here) === 3 ? 'Busca el recuerdo' : 'Voces perdidas  •  ' + count(here) + ' / 3')
   const tip = () => (!here || !told ? '' : count(here) === 3 && !done(here) ? (here.tale ? 'Las tres voces despiertan un recuerdo' : 'Los sellos se rompen: el carcelero espera al este') : told > 150 || !count(here) ? here.tip : (here.tale ? 'Voz perdida  ·  ' : 'Sello roto  ·  ') + count(here) + ' / 3')
   // A hidden memory only appears once its three voices are together.
   const silent = (name) => !!here && name === here.tale?.[0] && count(here) < 3
@@ -245,6 +245,7 @@ const biomas = (() => {
     const dot = (x, y, col, s) => {
       oval(mx(x), my(y) - (big ? 7 : 2), big ? 7 * s : 2.6 * s, big ? 7 * s : 2.6 * s, col, ink, 1)
     }
+    if (linea.current()) return linea.chart(mx,my,big)
     if (vigias.current()) return vigias.chart(dot, here)
     if (here && !here.tale) return historia.chart(dot)
     if (!here) for (const q of places) q.area === area && dot(q.x, q.y, done(q) ? '#6b7891' : q.hue, 1)

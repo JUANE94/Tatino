@@ -8,6 +8,20 @@ Abre [Ecos de la Tierra](../docs/jugar/lete/index.html) desde la web del proyect
 
 Lía lleva una máscara de lechuza, una capa de plumas y un sable curvo. En la estación inundada de la Ciudad sumergida, el cristal de la máscara se ilumina cerca de las compuertas. Al ver el aviso, pulsa **E** o toca **Usar**. Sigue el hilo hacia el este y busca la campana al fondo del invernadero. Elige **Empezar la historia** para jugar la campaña.
 
+## La línea nueve
+
+Pulsa **E** o **Usar** en la cabina donde empieza Lía para abrir la red de ascensores. Elige destino con las flechas e **Intro**, o tócalo. Con **Tab** en la red puedes consultar la guía de autómatas y habilidades. En las galerías, **Tab** abre el mapa local.
+
+| Galería opcional | Cómo entrar | Poder de dos engranajes |
+| --- | --- | --- |
+| Colmena de Ámbar | Desde la Ciudad sumergida | **Aguijón** añade dos puntos de daño al primer impacto en el aire de cada salto. |
+| Mina del Leviatán | Repara la Colmena y vence a Dalia | **Coraza de nácar** garantiza un escudo al cambiar de sala, o dos si tienes Piel de mármol. |
+| Observatorio lunar | Repara la Mina y vence a Bronce | **Pulso astral** libera una onda cada cuatro impactos del sable. |
+
+En cada galería, sube por la primera cabina, pisa la plataforma central para conectar el relé y baja por la segunda cabina. **E** llama al ascensor si está en el otro piso. El relé guarda el progreso. Reconecta el motor del extremo derecho para desplegar un puente permanente. La Colmena también da acceso directo al Invernadero.
+
+La red enlaza la Ciudad, el Invernadero, el Refugio y el primer faro de las tres cámaras a medida que los descubres. Busca tres engranajes en cada galería. Reunir los nueve otorga dos puntos más de vida máxima.
+
 ## Las cámaras de los vigías
 
 Cada cámara tiene dos faros. Al llegar al primero recuperarás la vida y el juego guardará tu progreso. El segundo te permite reintentar el duelo sin repetir el nivel. Pulsa **Tab** o toca el minimapa para ver el mecanismo, los faros, la carta y el vigía. Usa **E** junto al mecanismo para abrir el paso.
@@ -122,3 +136,5 @@ Los vídeos son conceptuales. La prueba incluye versiones jugables de los tres d
 El juego usa Canvas y Web Audio. La música de los jefes se ha renderizado con FluidSynth y el banco de sonidos TimGM6mb. La tipografía Cinzel se distribuye con su [licencia OFL](assets/OFL.txt).
 
 Desde esta carpeta ejecuta `python3 build.py` para crear el HTML autónomo. Con Python, Playwright y Chromium instalados, ejecuta `python3 tests/check.py` para recorrer las tres rutas, vencer a los tres jefes, completar Ascenso y Eclipse, comprobar ambos finales, las diez rutas secundarias, la reproducción de las tres piezas y los controles táctiles sin acceso a la red.
+
+Ejecuta `python3 tests/linea.py` para recorrer las tres galerías con los controles de Lía, comprobar los ascensores, reunir los nueve engranajes y verificar el guardado. `python3 tests/vigias.py` comprueba las cámaras y las partidas anteriores.

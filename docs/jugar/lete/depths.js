@@ -303,7 +303,8 @@ function mapChart(big) {
   const w = big ? 1010 : 310,
     h = big ? 370 : 51
   const mx = (x) => (x / zone().w - 0.5) * w
-  const my = (y) => ((y - 490) / 2400) * h
+  const gallery = linea.current()
+  const my = gallery ? (y) => ((y + 60) / 1550) * h : (y) => ((y - 490) / 2400) * h
   push(big ? 640 : 1008, big ? 356 : 53)
   inset(0, 0, w + 30, h + 12, '#030b1ed9', '#dbc69e78', 9)
   function tile(x, y, width, k) {
@@ -319,6 +320,7 @@ function mapChart(big) {
     if (!relics.has(biomas.key(i))) star(mx(x), my(y) - (big ? 7 : 2), big ? 15 : 5, gold)
   })
   biomas.chart(mx, my, big)
+  linea.station(mx, my, big)
   const r = big ? 8 : 3.6
   glow(mx(p.x), my(p.y), 4 * r, jade, 0.8)
   oval(mx(p.x), my(p.y), r, r, ice, ink, 1)
@@ -336,7 +338,7 @@ function atlas() {
   mapChart(true)
   if (!biomas.at()) text(shelves[area].names[1], 640, 574, 21, gold)
   text(
-    vigias.current() ? 'Dorado   Mecanismo      Blanco   Carta      Azul   Faro      Rojo   Vigía' : '●  Lía       ✦  Reliquia       ↑  Corriente de salto       ' +
+    linea.current() ? 'Línea dorada   Ascensor     Estrella   Engranaje     Círculo   Andén' : vigias.current() ? 'Dorado   Mecanismo      Blanco   Carta      Azul   Faro      Rojo   Vigía' : '●  Lía       ✦  Reliquia       ↑  Corriente de salto       ' +
       (touch ? 'Bajar' : teclas.down()) +
       '  ·  Descender',
     640,
@@ -353,6 +355,7 @@ function atlas() {
   }
 }
 function explorationTip() {
+  if (linea.current()) return linea.tip(linea.current())
   if (vigias.current()) return vigias.tip(vigias.current())
   if (criaturas.tip()) return criaturas.tip().text
   if (!depths) return ''

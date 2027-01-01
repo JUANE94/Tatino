@@ -186,7 +186,7 @@ const marco = (() => {
     shown = '',
     sure = false
   const onTitle = () => scene === 'title' || (scene === 'ajustes' && guia.back === 'title')
-  const again = () => vigias.current() ? vigias.enter(vigias.current().chamber, true) : (encargos.active() ? encargos.retry() : biomas.at() ? biomas.begin(biomas.at().n) : room(area, [930, 108, 170][area]))
+  const again = () => linea.current() ? linea.enter(linea.current().rail, true) : vigias.current() ? vigias.enter(vigias.current().chamber, true) : (encargos.active() ? encargos.retry() : biomas.at() ? biomas.begin(biomas.at().n) : room(area, [930, 108, 170][area]))
   const settings = () => guia.open()
   function items() {
     if (onTitle()) {
@@ -353,7 +353,7 @@ const marco = (() => {
       say(arsenal.summary(), 640, 394, 23, arsenal.arm().hue, { face: 'Georgia', room: 1100 })
       say(touch ? 'Toca el arma del marcador para cambiarla' : teclas.line(['j', 'Cortar'], ['k', 'Velo'], ['e', 'Usar'], ['l', 'Poder'], ['g', 'Cambiar de arma'], ['tab', 'Mapa']), 640, 446, 21, pale, { face: 'Georgia', room: 1180 })
     }
-    if (!trial) say('Cartas   ' + vigias.letters() + ' / 3      ' + vigias.summary(), 640, 490, 19, '#c2eaff', { room: 1140 })
+    if (!trial) say('Engranajes   ' + linea.total() + ' / 9     Cartas   ' + vigias.letters() + ' / 3      ' + vigias.summary(), 640, 490, 19, '#c2eaff', { room: 1140 })
     buttons()
     prompts(694, [['Intro', 'Elegir']])
   }

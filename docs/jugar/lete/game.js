@@ -103,7 +103,7 @@ const whispers = [
   ],
 ]
 whispers.push(...biomas.whispers)
-const life = () => 5 + memories.size + vigias.lifeBonus() + extraLife() + Number(arsenal.knows('corazon')) + Number(encargos.has('a1'))
+const life = () => 5 + memories.size + (!trial && linea.total() === 9 ? 2 : 0) + vigias.lifeBonus() + extraLife() + Number(arsenal.knows('corazon')) + Number(encargos.has('a1'))
 const endings = [
   [
     'La primera noche',
@@ -271,6 +271,7 @@ function room(i, x, keep = false) {
   viaje.clear()
   historia.clear()
   vigias.reset()
+  linea.reset()
   criaturas.clear()
   guia.clear()
   marco.reset()
@@ -347,6 +348,8 @@ function target() {
   return ['Sigue el hilo  •  Este', 'Cruza el abismo  •  Oeste', 'Entra en el Refugio  •  Ciudad'][bells]
 }
 function interact() {
+  const lift = linea.interact()
+  if (lift || linea.current()) return lift
   if (vigias.current()) return vigias.interact()
   const other = historia.interact() || arsenal.interact()
   if (other) return other
@@ -538,15 +541,17 @@ function heroStep() {
         continue
       p.hit.add(e)
       const blow = (p.again ? 1 : arsenal.cut(p.chain)) + guia.answer(e.x, e.y - 50)
+      if (linea.blocks(e)) continue
       if (e !== boss && !criaturas.shield(e, p.chain === 3 || arsenal.has.arm === 1 ? 3 : blow)) continue
       if (e !== boss) golpes.knock(e, dx)
-      harm(e, blow + vigias.strike(e, p.chain), p.chain === 3)
+      harm(e, blow + linea.bonus(e) + vigias.strike(e, p.chain), p.chain === 3)
       arsenal.struck(e, p.chain === 3)
     }
   }
   if (pressed.e && scene === 'play') interact()?.[1]()
 }
 function monsterStep(e) {
+  if (e.automata !== undefined) return linea.enemy(e)
   const dx = p.x - e.x,
     dy = p.y - e.y
   if (criaturas.turn(e, dx, dy)) return
@@ -668,12 +673,15 @@ function update() {
   fade = max(0, fade - 0.033)
   if (arrival) arrival--
   if (shake) shake--
-  descend()
-  if (trial) trialStep()
-  else heroStep()
+  if (!linea.move()) {
+    descend()
+    if (trial) trialStep()
+    else heroStep()
+  }
   if (scene !== 'play') return
   explore()
   biomas.step()
+  linea.step()
   vigias.step()
   if (scene !== 'play') return
   guia.step()
@@ -927,6 +935,7 @@ function backcloth(w, menu) {
     c.scale(page.width / w, page.height / 720)
     if ((menu || (!area && exterior)) && vida.usable('estacion')) c.drawImage(vida.images.estacion, 0, 0, w, 720)
     else if (exterior) tierra.vista(area, w, 720)
+    else if (linea.current()) c.drawImage(picture, 0, linea.current().rail * 540 + 3, 971, 533, 0, 0, w, 720)
     else if (vigias.current()) c.drawImage(picture, 0, vigias.current().chamber * 540 + 2, 971, 535, 0, 0, w, 720)
     else c.drawImage(picture, 0, 0, w, 720)
     if (!menu) {
@@ -1098,7 +1107,7 @@ function lia(x, y, d, s, q, ghost) {
     oval(0, 0, 32, 5, '#03081bc0')
     ribbon(false)
   }
-  if (q?.inv && time % 6 < 3) c.globalAlpha *= 0.55
+  if (q?.inv && time % 6 < 3 && !linea.riding()) c.globalAlpha *= 0.55
   cuerpo.figure(q, ghost)
   if (atk && !blow) {
     push(3, -45, 1, 1, -1.34 + (17 - atk) * 0.149)
@@ -1213,6 +1222,7 @@ function world() {
   }
   biomas.world()
   vigias.world()
+  linea.world()
   historia.world()
   encargos.world()
   arsenal.world()
@@ -1220,8 +1230,9 @@ function world() {
   vida.matter()
   for (const e of foes)
     if (abs(e.y - viewY - 360) < 550 && abs(e.x - cam - 640) < 760) {
+      linea.warning(e)
       criaturas.behind(e)
-      vida.body(e.x - 90, e.y - (zonas.id() ? 184 : 122), 180, zonas.id() ? 222 : 132, () => zonas.creature(e) || monster(e), e.hit / 14)
+      vida.body(e.x - 90, e.y - (zonas.id() ? 184 : 122), 180, zonas.id() ? 222 : 132, () => linea.render(e) || zonas.creature(e) || monster(e), e.hit / 14)
       criaturas.front(e)
     }
   if (trial) trialActors()
@@ -1330,6 +1341,7 @@ function overlay() {
 }
 function draw() {
   if (scene === 'loading') return
+  if (scene === 'linea') return linea.menu()
   if (scene === 'diario') return vigias.journal()
   if (scene === 'prologo') return viaje.prologue()
   if (scene === 'viaje') return viaje.map()
@@ -1357,6 +1369,7 @@ function tap(k) {
   if (scene === 'loading') return
   if (k === 'm' && master) return hush()
   if (scene === 'ajustes') return guia.settingsKey(k)
+  if (scene === 'linea') return linea.key(k)
   if (scene === 'diario') return vigias.key(k)
   if (scene === 'equipo') return arsenal.key(k)
   if (scene === 'prologo') return ['enter', 'e', 'w', 'j'].includes(k) ? viaje.turn() : k === 'escape' ? viaje.turn(true) : undefined
@@ -1523,6 +1536,7 @@ canvas.onpointerdown = (e) => {
     y = ((e.clientY - box.top) * 720) / box.height
   if (scene === 'ajustes') return guia.settingsPointer(x, y)
   if (scene === 'prologo' || scene === 'viaje') return tap('enter')
+  if (scene === 'linea') return linea.pointer(x,y)
   if (scene === 'diario') return vigias.pointer(x, y)
   if (scene === 'equipo') return arsenal.pointer(x, y)
   if (scene === 'encargo') return encargos.pointer(x, y)
@@ -1666,7 +1680,7 @@ function frame(t) {
   between(delta / (1000 / 60), draw)
   music()
 }
-Promise.all([...bg.map((i) => i.decode()), ...Object.entries(vida.images).map(([name, img]) => ['pluma', 'fauna', 'vigias', 'camaras'].includes(name) ? img.decode() : img.decode().catch(() => {})), document.fonts.load('600 23px Templo').catch(() => {})])
+Promise.all([...bg.map((i) => i.decode()), ...Object.entries(vida.images).map(([name, img]) => ['pluma', 'fauna', 'vigias', 'camaras', 'tornos', 'linea'].includes(name) ? img.decode() : img.decode().catch(() => {})), document.fonts.load('600 23px Templo').catch(() => {})])
   .then(() => {
     scene = 'title'
     resize()

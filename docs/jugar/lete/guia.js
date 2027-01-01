@@ -509,7 +509,8 @@ const guia = (() => {
     if (noticeTime && scene === 'play') {
       push()
       c.globalAlpha = min(1, noticeTime / 18)
-      text(notice, 640, 232, 27, gold, 'Templo', 1.5)
+      if (linea.current()) hint(notice, 640, arrival ? 246 : 138, 18)
+      else text(notice, 640, 232, 27, gold, 'Templo', 1.5)
       pop()
     }
     button()
@@ -518,6 +519,7 @@ const guia = (() => {
     begin, school, say, step, clear, world, overlay, button, onButton, dashed, perfect, answer, lift,
     opinable, giveOpinion, sentinel, lessonKey, lessonMenu, lessonHud, open, settings, settingsKey, settingsPointer,
     pauseRows,
+    get showingNotice() { return noticeTime > 0 },
     get back() {
       return scene === 'ajustes' ? back : scene
     },

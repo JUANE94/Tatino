@@ -3,6 +3,8 @@
 const vida = (() => {
   const { ceil, sign } = Math
   const files = {
+    linea: 'assets/linea.webp',
+    tornos: 'assets/tornos.webp',
     vigias: 'assets/vigias.webp',
     camaras: 'assets/camaras.webp',
     pluma: 'assets/pluma.webp',
@@ -95,7 +97,7 @@ const vida = (() => {
     c.scale(K, K)
     c.translate(32, 42)
     // Keep the material-specific ledges and landmarks inside the hidden rooms.
-    if (!biomas.at() || biomas.at().refuge || vigias.current()) return tierra.deck(w, ground, r.light)
+    if (!biomas.at() || biomas.at().refuge || vigias.current() || linea.current()) return tierra.deck(w, ground, r.light)
     if (ground) {
       tile(tint('piedra', 'muro', r.dark, r.side), 0, 30, w, 96, from)
       tile(tint('piedra', 'raiz', r.dark, r.side), 0, 116, w, 86, from)
@@ -203,7 +205,7 @@ const vida = (() => {
     shafts = {}
   function depth(menu) {
     const r = look()
-    if (!menu && biomas.at() && !vigias.current() && usable('piedra') && zone().w > 1280)
+    if (!menu && biomas.at() && !vigias.current() && !linea.current() && usable('piedra') && zone().w > 1280)
       for (let i = 0; i < 16; i++) {
         const x = i * 310 + seed(i) * 90 - cam * 0.55
         if (x < -120 || x > 1400 || zonas.clears(x)) continue
@@ -682,7 +684,7 @@ const vida = (() => {
       const { x, y } = f.e
       f.e.x = 0
       f.e.y = 28
-      body(-90, zonas.id() ? -156 : -70, 180, zonas.id() ? 226 : 140, () => zonas.creature(f.e) || monster(f.e), 0.7 * (1 - f.t / 14))
+      body(-90, zonas.id() ? -156 : -70, 180, zonas.id() ? 226 : 140, () => linea.render(f.e) || zonas.creature(f.e) || monster(f.e), 0.7 * (1 - f.t / 14))
       Object.assign(f.e, { x, y })
       pop()
     }

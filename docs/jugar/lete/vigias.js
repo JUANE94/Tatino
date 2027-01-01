@@ -54,12 +54,12 @@ const vigias = (() => {
   const lifeBonus = () => !trial && letters() === 3 ? 1 : 0
   const summary = () => chambers.filter((q, i) => has(i)).map(q => q.gift).join('   ·   ')
   let waves = [], notice = '', timer = 0, echo = null
-  function enter(i, back = false) {
+  function enter(i, back = false, station) {
     const src = chambers[i], tiles = [...src.tiles, [3880,590,1280]]
     // Estos índices no desplazan los de las prisiones en partidas antiguas.
     const q = { ...src, chamber: i, n: 12 + i, w: 5160, tiles, land: tiles, voices: [], prizes: [], hunters: src.foes,
       flavor: src.area, look: biomas.places[[2,1,2][i]].look, image: vida.images.camaras }
-    const spawn = back ? checkpoint(i) : 126
+    const spawn = station ?? (back ? checkpoint(i) : 126)
     biomas.visit(q, spawn)
     if (spawn > 126) foes = foes.filter(e => e.x > spawn)
     historia.save()
@@ -72,7 +72,7 @@ const vigias = (() => {
       if (save.camara === undefined || historia.told.has('refugio')) mark('don', 2)
     }
     const i = save.camara
-    if (Number.isInteger(i) && chambers[i] && (i === bells || has(2))) enter(i, true)
+    if (Number.isInteger(i) && chambers[i] && (i === bells || has(i))) enter(i, true)
     else if (bells === 2 && has(2)) biomas.visit(historia.refuge, 330)
     else room(0, bells ? 970 : 930)
   }
@@ -84,7 +84,7 @@ const vigias = (() => {
     echo = null
   }
   function leave(i) {
-    if (has(i)) return historia.enterRefuge()
+    if (has(i) && has(2)) return historia.enterRefuge()
     if (i === 0) room(1, 2410)
     else room(0, i === 1 ? 152 : 1170)
     historia.save()
@@ -93,7 +93,7 @@ const vigias = (() => {
     const q = current()
     if (!q || boss || !p.ground) return
     const i = q.chamber, [x, y, name] = q.lever
-    if (has(i) && p.x >= 3740 && p.x <= 4060 && p.y === 590) return ['Regresar al Refugio', () => leave(i)]
+    if (has(i) && p.x >= 3740 && p.x <= 4060 && p.y === 590) return [has(2) ? 'Regresar al Refugio' : 'Salir de la cámara', () => leave(i)]
     if (p.x < 174 && p.y === 590) return ['Salir de la cámara', () => leave(i)]
     if (!flag('llave', i) && abs(p.x - x) < 93 && p.y === y)
       return [name, () => {
@@ -150,7 +150,7 @@ const vigias = (() => {
     shots = []
     chime()
     story(q, q.peace, () => {
-      if (has(i)) return historia.enterRefuge()
+      if (has(i)) return leave(i)
       mark('don', i)
       bells = min(2, i + 1)
       arsenal.scatter(p.x, p.y - 78, 35)
