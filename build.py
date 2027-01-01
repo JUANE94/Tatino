@@ -19,7 +19,7 @@ def swap(text, old, new):
 
 
 def lete():
-    """Ecos del Olympo completo, guardado como texto hasta que se elige en el menú."""
+    """Ecos de la Tierra completo, guardado como texto hasta que se elige en el menú."""
     with TemporaryDirectory() as folder:
         path = Path(folder) / 'ecos.html'
         run([sys.executable, base / 'lete/build.py', path], check=True)
@@ -38,7 +38,7 @@ for name in ('ornamentos.js', 'mandos.js', 'opinion.js', 'movimiento.js', 'arena
     if name == 'musica.js':
         song = b64encode((base / 'musica/una-sola-vida.mp3').read_bytes()).decode()
         code = swap(code, 'musica/una-sola-vida.mp3', 'data:audio/mpeg;base64,' + song)
-        # The other pieces already travel inside Ecos del Olympo, in this order.
+        # The other pieces already travel inside Ecos de la Tierra, in this order.
         code = swap(code, '  const loud', '''  const packed = document.querySelector('#ecos-datos').textContent.match(/data:audio\\/mpeg;base64,[\\w+/=]+/g)
   ;[files.mar, files.sombra, files.marcha] = packed
   const loud''')

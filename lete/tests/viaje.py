@@ -1,4 +1,4 @@
-"""El viaje de Ecos del Olympo: prólogo, capítulos, mapa y entradas de los jefes. Dibujarlos nunca cambia la partida."""
+"""El viaje de Ecos de la Tierra: prólogo, capítulos, mapa y entradas de los jefes. Dibujarlos nunca cambia la partida."""
 import shutil
 import sys
 from pathlib import Path

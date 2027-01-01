@@ -1,4 +1,4 @@
-"""Teclas de Ecos del Olympo, volúmenes de los dos juegos y élites de la historia."""
+"""Teclas de Ecos de la Tierra, volúmenes de los dos juegos y élites de la historia."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path

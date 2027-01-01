@@ -1,4 +1,4 @@
-"""Encargos de los titanes y movimientos de las armas de Ecos del Olympo."""
+"""Encargos de los titanes y movimientos de las armas de Ecos de la Tierra."""
 import shutil
 from pathlib import Path
 

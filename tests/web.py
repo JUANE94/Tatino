@@ -1,4 +1,4 @@
-"""Abre la web como en GitHub Pages, bajo /Tatino/: portada, juego y Ecos del Olympo."""
+"""Abre la web como en GitHub Pages, bajo /Tatino/: portada, juego y Ecos de la Tierra."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path

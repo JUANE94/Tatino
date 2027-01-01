@@ -1,4 +1,4 @@
-"""Historia de Ecos del Olympo: caminos de las prisiones, carceleros, armas, habilidades, diálogos, menús y partida guardada."""
+"""Historia de Ecos de la Tierra: caminos de las prisiones, carceleros, armas, habilidades, diálogos, menús y partida guardada."""
 import shutil
 import sys
 from pathlib import Path
