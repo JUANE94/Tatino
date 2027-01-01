@@ -7,9 +7,9 @@ const clamp = (v, a, b) => min(b, max(a, v)),
   rnd = () => Math.random(),
   seed = (i) => sin(i * 935.38) * 0.5 + 0.5
 const ink = '#060e1e',
-  ivory = '#fff4d2',
+  ivory = '#effffc',
   ice = '#a8ffff',
-  gold = '#ffd483',
+  gold = '#a4f5de',
   rose = '#ff8b89'
 let scene = 'loading',
   time = 0,
@@ -45,7 +45,7 @@ const bg = ['assets/mar.webp', 'assets/jardin.webp', 'assets/oro.webp'].map((url
 })
 const zones = [
   {
-    name: 'Atrio del Lete',
+    name: 'Ciudad sumergida',
     w: 2120,
     hue: ice,
     land: [
@@ -57,7 +57,7 @@ const zones = [
     ],
   },
   {
-    name: 'Jardín del sueño',
+    name: 'Invernadero',
     w: 2550,
     hue: '#ffb2da',
     land: [
@@ -70,24 +70,14 @@ const zones = [
       [2170, 590, 380],
     ],
   },
-  { name: 'El reloj del cielo', w: 1280, hue: gold, land: [[0, 590, 1280]] },
+  { name: 'El reactor solar', w: 1280, hue: '#ffd483', land: [[0, 590, 1280]] },
 ]
 for (const [i, level] of passages.entries()) zones[i].land.push(...level.tiles)
 const zone = () => (trial ? trial.zone : biomas.at() || zones[area])
 const intro = [
   'El encargo',
-  'Mi madre recogía las últimas palabras de los muertos. Cuando el río se llevó su voz, encontré un hilo rojo entre sus labios.',
-  'Al otro extremo, bajo las raíces del Olimpo, una campana pronunció mi nombre.',
-]
-const garden = [
-  'La voz de una niña',
-  '«Mamá me ató este hilo para no perderme en la plaza. Si aún recuerdas el camino, ¿puedes llevarme a casa?»',
-  'El hilo se convierte en el Velo. Salta y pulsa K en el aire para cruzar el abismo del oeste.',
-]
-const west = [
-  'La voz de mi madre',
-  '«Lía, el Olimpo sigue en pie porque cada amanecer el reloj quema un recuerdo. Un día te olvidé la cara. Ayer, tu nombre.»',
-  '«Escondí estas dos voces para que pudieras abrir el reloj. Perdóname por dejarte elegir.»',
+  'Mi madre estudiaba las plantas que crecían entre los circuitos. Anoche despertó la semilla de mi máscara.',
+  'Una raíz roja me guía por las vías inundadas. Al este, una campana repite mi nombre.',
 ]
 const whispers = [
   [
@@ -95,14 +85,14 @@ const whispers = [
     1510,
     476,
     'La vendedora',
-    '«Las granadas valían dos monedas. A tu madre le cobraba una. Nunca me dijo que era Mnemósine, la titánide de la memoria.»',
+    '«A tu madre le cambiaba semillas por pilas. Un día me trajo una que brillaba en la oscuridad. Aún alumbra la tienda.»',
   ],
   [
     1,
     924,
     420,
     'El alfarero',
-    '«Modelé ese casco para una niña, con arcilla del río. Su madre me pidió una rendija muy estrecha. Dijo que así le dolería menos ver el mundo.»',
+    '«Modelé esa lechuza con los aislantes de porcelana de los trenes. Tu madre escondió una semilla en el oído y le cantó hasta que brilló.»',
   ],
   [
     1,
@@ -113,16 +103,16 @@ const whispers = [
   ],
 ]
 whispers.push(...biomas.whispers)
-const life = () => 5 + memories.size + extraLife() + Number(arsenal.knows('corazon')) + Number(encargos.has('a1'))
+const life = () => 5 + memories.size + (!trial && linea.total() === 9 ? 2 : 0) + vigias.lifeBonus() + extraLife() + Number(arsenal.knows('corazon')) + Number(encargos.has('a1'))
 const endings = [
   [
-    'El primer olvido',
-    'Corté la hebra que movía el sol. La aurora se detuvo sobre el mar y en la plaza sonaron mil nombres a la vez.',
+    'La primera noche',
+    'Corté el hilo del reactor. A oscuras, plantamos la semilla. Cada hoja nueva encendió una ventana de la ciudad.',
     'Oí la risa de mi madre. Por primera vez no venía de una campana.',
   ],
   [
-    'La última mensajera',
-    'Até mi hilo al reloj. Por cada amanecer que le quedaba al mundo le entregué un día de mi vida.',
+    'El precio del alba',
+    'Conecté mi hilo al reloj del reactor. Los invernaderos se encendieron. A cambio, le entregué mis recuerdos.',
     'Una mujer vino a abrazarme. Lloraba y decía que era mi madre. Le pregunté su nombre.',
   ],
 ]
@@ -280,6 +270,8 @@ function room(i, x, keep = false) {
   arsenal.enter()
   viaje.clear()
   historia.clear()
+  vigias.reset()
+  linea.reset()
   criaturas.clear()
   guia.clear()
   marco.reset()
@@ -351,10 +343,14 @@ function damage(x, pit = false, idle = false) {
 function target() {
   if (biomas.at()) return biomas.target()
   if (area === 2) return cleared ? 'Elige el destino del reloj' : ''
-  if (area === 1) return bells ? 'Regresa al atrio  •  Oeste' : 'Busca la campana  •  Este'
-  return ['Sigue el hilo  •  Este', 'Cruza el abismo  •  Oeste', 'Entra en el Refugio  •  Atrio'][bells]
+  if (area === 1) return bells ? 'Regresa a la ciudad  •  Oeste' : 'Busca la campana  •  Este'
+  if (bells === 2 && !vigias.has(2)) return 'Archivo  •  Sello central'
+  return ['Sigue el hilo  •  Este', 'Cruza el abismo  •  Oeste', 'Entra en el Refugio  •  Ciudad'][bells]
 }
 function interact() {
+  const lift = linea.interact()
+  if (lift || linea.current()) return lift
+  if (vigias.current()) return vigias.interact()
   const other = historia.interact() || arsenal.interact()
   if (other) return other
   for (const [id, x, y, name, words] of whispers) {
@@ -388,46 +384,26 @@ function interact() {
   if (area === 0) {
     if (near(1170))
       return bells === 2
-        ? ['Entrar al Refugio', () => historia.enterRefuge()]
+        ? (vigias.has(2) ? ['Entrar al Refugio', () => historia.enterRefuge()] : ['El archivo de las horas', () => vigias.enter(2)])
         : [
-            'Leer el sello',
+            'Escanear sello',
             () =>
               read(
                 [
-                  'La puerta del reloj',
-                  '«Dos voces abren este umbral. Una duerme entre amapolas, al este. La otra espera al otro lado del abismo.»',
-                  'El agua me devuelve el reflejo de una niña que lleva mi mismo hilo.',
+                  'La esclusa sellada',
+                  '«Acceso al Refugio. Sintoniza la campana del invernadero al este y la de la estación al oeste.»',
+                  'El escáner ilumina mi muñeca. El sello tiene el mismo dibujo que mi hilo.',
                 ],
                 () => (scene = 'play'),
               ),
           ]
-    if (near(152) && bells === 1)
-      return [
-        'Tocar la campana',
-        () => {
-          bells = 2
-          historia.save()
-          chime()
-          read(west, () => (room(0, 938), viaje.open(2)))
-        },
-      ]
-    if (near(152) && bells === 2) return ['Volver al atrio', () => room(0, 938)]
-    if (near(2020)) return ['Entrar al jardín', () => (room(1, 108), bells || viaje.open(0))]
+    if (near(152) && bells === 1) return ['La estación de bombeo', () => vigias.enter(1)]
+    if (near(152) && bells === 2) return ['Volver a la ciudad', () => room(0, 938)]
+    if (near(2020)) return ['Ir al invernadero', () => (room(1, 108), bells || viaje.open(0))]
   }
   if (area === 1) {
-    if (near(2410) && !bells)
-      return [
-        'Tocar la campana',
-        () => {
-          bells = 1
-          historia.save()
-          chime()
-          read(touch ? [garden[0], garden[1], garden[2].replace('pulsa K', 'pulsa Velo')] : garden, () =>
-            (room(0, 970), viaje.open(1)),
-          )
-        },
-      ]
-    if (near(90) || (near(2410) && bells)) return ['Volver al atrio', () => room(0, 1920)]
+    if (near(2410) && !bells) return ['El vivero de cristal', () => vigias.enter(0)]
+    if (near(90) || (near(2410) && bells)) return ['Volver a la ciudad', () => room(0, 1920)]
   }
   if (area === 2 && cleared && near(640))
     return [
@@ -455,7 +431,8 @@ function harm(e, blow, strong = blow > 2) {
   if (e !== boss) {
     criaturas.fallen(e)
     arsenal.fallen(e)
-  } else if (e.jailer !== undefined) historia.defeated(e)
+  } else if (e.vigia !== undefined) vigias.defeated(e)
+  else if (e.jailer !== undefined) historia.defeated(e)
   else {
     cleared = true
     shots = []
@@ -477,7 +454,7 @@ function heroStep() {
   }
   if (pressed.w) p.buffer = 7
   if (d && !p.dash && !p.slash) p.dir = d
-  if (p.buffer && (p.coyote || ((memories.size || biomas.swims()) && p.extra)) && !p.dash) {
+  if (p.buffer && (p.coyote || ((memories.size || vigias.has(1) || biomas.swims()) && p.extra)) && !p.dash) {
     if (!p.coyote) {
       p.wing = 31
       p.extra = false
@@ -564,15 +541,17 @@ function heroStep() {
         continue
       p.hit.add(e)
       const blow = (p.again ? 1 : arsenal.cut(p.chain)) + guia.answer(e.x, e.y - 50)
+      if (linea.blocks(e)) continue
       if (e !== boss && !criaturas.shield(e, p.chain === 3 || arsenal.has.arm === 1 ? 3 : blow)) continue
       if (e !== boss) golpes.knock(e, dx)
-      harm(e, blow, p.chain === 3)
+      harm(e, blow + linea.bonus(e) + vigias.strike(e, p.chain), p.chain === 3)
       arsenal.struck(e, p.chain === 3)
     }
   }
   if (pressed.e && scene === 'play') interact()?.[1]()
 }
 function monsterStep(e) {
+  if (e.automata !== undefined) return linea.enemy(e)
   const dx = p.x - e.x,
     dy = p.y - e.y
   if (criaturas.turn(e, dx, dy)) return
@@ -627,6 +606,7 @@ function rouse(b) {
   return true
 }
 function bossStep(b) {
+  if (b.vigia !== undefined) return vigias.combat(b)
   if (b.jailer !== undefined) return historia.guard(b)
   if (rouse(b)) return
   if (b.hit) b.hit--
@@ -693,12 +673,17 @@ function update() {
   fade = max(0, fade - 0.033)
   if (arrival) arrival--
   if (shake) shake--
-  descend()
-  if (trial) trialStep()
-  else heroStep()
+  if (!linea.move()) {
+    descend()
+    if (trial) trialStep()
+    else heroStep()
+  }
   if (scene !== 'play') return
   explore()
   biomas.step()
+  linea.step()
+  vigias.step()
+  if (scene !== 'play') return
   guia.step()
   arsenal.step()
   historia.step()
@@ -727,7 +712,7 @@ function update() {
     s.t--
     if (s.t > 0 && hypot(p.x - s.x, p.y - 42 - s.y) < 30) {
       s.t = 0
-      damage(s.x)
+      if (!vigias.protect(s)) damage(s.x)
     }
   }
   shots = shots.filter((s) => s.t > 0)
@@ -817,13 +802,15 @@ function leaf(col, light) {
   }
 }
 function plant(x, y, h, tint, i) {
-  const wob = sin(time * 0.02 + i) * 3
-  line(x, y, x + wob, y - h, '#32687d', 1.8)
-  push(x + wob, y - h, 1, 1, wob * 0.1)
-  glow(0, 0, 27, tint, 0.35)
-  for (let j = 0; j < 5; j++)
-    oval(4 * sin(j * 1.257), 4 * cos(j * 1.257), 2.6, 5.5, tint + 'ae', null, 0, -j * 1.257)
-  star(0, 0, 5)
+  const sway = sin(time * 0.023 + i) * 0.08
+  push(x, y, (i % 3 ? 1 : -1) * h / 46, h / 46, sway)
+  art('M0 2C-6 -20 11 -60 24 -34C10 -55 -3 -20 3 2M0 0Q-25 -9 -19 -24Q-2 -18 0 -7Q9 -22 18 -17Q11 -2 0 0', '#081325')
+  art('M0 -1Q-6 -14 -16 -20M0 -7Q4 -14 14 -16M1 -20Q10 -49 22 -36', null, '#526488', 1)
+  push(23, -35, 1, 1, sway * -3)
+  glow(0, 7, 23, tint, 0.43)
+  art('M-8 9Q-6 7 -5 1Q0 -7 5 1Q6 7 9 9L3 7L0 11L-3 7Z', grad(0, -4, 0, 10, '#334566', tint, '#e1ecff'))
+  star(0, 10, 4)
+  pop()
   pop()
 }
 // Platforms are painted once. Flowers and motes on them keep moving.
@@ -919,21 +906,23 @@ function ledge(x, y, w) {
   }
   if (!vida.slab(x, y, w)) c.drawImage(ledges.get(k), x - 32, y - 42)
   if (!zonas.bare()) for (let i = 0; i < w / 95; i++) {
-    const a = x + seed(i * 13 + 2) * (w - 27)
+    const a = x + seed(i * 13 + x + w + 2) * (w - 27)
     if (i % 3 === 0) foliage(a, y, 0.59, ink, '#44748b', i)
-    if (i % 2 === 0) plant(a + 6, y, 22 + seed(i + 9) * 19, tint, i)
+    if (i % 4 === 1 && w > 210 && !area) tierra.lilies(a, y, 0.27 + 0.22 * seed(x + i))
+    else if (i % 2 === 0) plant(a + 6, y, 22 + seed(x + i + 9) * 19, tint, i)
   }
 }
 // The picture, its veils and, where the view does not move, its dark corners: one page instead of four layers.
 const still = () => zone().w <= 1280
 const cloths = new Map()
 function backcloth(w, menu) {
-  const picture = biomas.picture()
+  const exterior = menu || !biomas.at()
+  const picture = exterior ? bg[menu ? 0 : area] : biomas.picture()
   if (!picture.complete || !picture.naturalWidth) return bg[area]
   const duel = !menu && !!trial?.duel,
     dark = !menu && still(),
     wild = !menu && furia.full(),
-    key = [biomas.slot(), w, canvas.width, duel, dark, wild].join()
+    key = [biomas.slot(), exterior, menu, w, canvas.width, duel, dark, wild].join()
   if (!cloths.has(key)) {
     if (cloths.size > 5) cloths.clear()
     const page = document.createElement('canvas'),
@@ -944,14 +933,18 @@ function backcloth(w, menu) {
     c = page.getContext('2d')
     c.imageSmoothingQuality = 'high'
     c.scale(page.width / w, page.height / 720)
-    c.drawImage(picture, 0, 0, w, 720)
+    if ((menu || (!area && exterior)) && vida.usable('estacion')) c.drawImage(vida.images.estacion, 0, 0, w, 720)
+    else if (exterior) tierra.vista(area, w, 720)
+    else if (linea.current()) c.drawImage(picture, 0, linea.current().rail * 540 + 3, 971, 533, 0, 0, w, 720)
+    else if (vigias.current()) c.drawImage(picture, 0, vigias.current().chamber * 540 + 2, 971, 535, 0, 0, w, 720)
+    else c.drawImage(picture, 0, 0, w, 720)
     if (!menu) {
       // Distance: the painting softens, darkens and sinks in mist, so the figures stand out.
       const far = document.createElement('canvas')
       far.width = Math.ceil(page.width / 2.4)
       far.height = Math.ceil(page.height / 2.4)
       far.getContext('2d').drawImage(page, 0, 0, far.width, far.height)
-      c.globalAlpha = 0.72
+      c.globalAlpha = 0.32
       c.drawImage(far, 0, 0, w, 720)
       c.globalAlpha = 1
       rect(0, 0, w, 720, '#0a122c2e')
@@ -966,11 +959,32 @@ function backcloth(w, menu) {
   }
   return cloths.get(key)
 }
+// The red petals travel with the wind at two different depths.
+function petals(menu) {
+  push()
+  for (let i = 0; i < 24; i++) {
+    const t = time * 0.018 + i * 7.3
+    const u = i * 319 + t * 32 + 48 * sin(t) - (menu ? 0 : cam * (i % 2 ? 0.36 : 0.78))
+    const x = ((u % 1420) + 1420) % 1420 - 70
+    const y = ((time * (0.25 + seed(i) * 0.44) + 293 * i) % 780) - 30 + 18 * cos(t)
+    push(x, y, 0.5 + 0.5 * seed(i), 0.58 + 0.42 * sin(t * 2), 0.6 * cos(t) - 0.2)
+    c.globalAlpha = i % 2 ? 0.6 : 0.9
+    art('M-10 0Q-4 -9 10 -3Q2 6 -10 0Z', '#d1254e', '#60102d', 1)
+    art('M-9 0Q-4 -6 9 -3Q-2 -3 -9 0', '#ff8593')
+    pop()
+  }
+  pop()
+}
 function atmosphere(menu = false) {
   const w = menu || area === 2 ? 1280 : 1510
   c.drawImage(backcloth(w, menu), (-cam / (zone().w - 1280 || 1)) * (w - 1280), 0, w, 720)
   if (!menu && !biomas.at()) altitudeArt()
+  if (rico && (menu || (!area && !biomas.at()))) {
+    tierra.rain(menu)
+    if (!menu) tierra.cables()
+  }
   vida.depth(menu)
+  if (rico && !menu && area === 1) petals(false)
   for (let i = 0; i < 100; i++) {
     const x =
       ((i * 339.72 + time * (0.05 + (i % 4) * 0.12) + sin(time * 0.013 + i) * 21 - cam * 0.36 + 1400) %
@@ -1008,7 +1022,11 @@ function foreground() {
   // The dark leaves never change: they are one strip that slides.
   const at = (((3100 - cam * 1.2) % 1450) + 1450) % 1450
   for (const d of [-1450, 0]) c.drawImage(hedge(), at + d - 80, 560, 1450, 160)
-  for (let i = 1; i < 38; i += 5) plant(((i * 179 + at) % 1450) - 80, 737, 51 + seed(i) * 26, tint, i)
+  for (let i = 1; i < 38; i += 5) {
+    const x = ((i * 179 + at) % 1450) - 80
+    if ((!area || scene === 'title') && i % 2) tierra.lilies(x, 756, 0.78 + 0.5 * seed(i), i % 3 ? 1 : -1)
+    else plant(x, 732, 45 + seed(i) * 32, tint, i)
+  }
   for (const d of [-1, 1]) {
     push(d < 0 ? 0 : 1280, 0, -d, 1)
     c.drawImage(branches(), 0, 0, 330, 190)
@@ -1047,52 +1065,19 @@ function halo(x, y, r, col, n) {
   }
   pop()
 }
-function monument(x, bell = false, dim = false) {
-  const col = dim ? '#65818e' : gold
-  push(x, 590)
-  const w = bell ? 0.72 : 1
-  c.scale(w, w)
-  glow(0, -132, 235, col, 0.3)
-  art(
-    'M-97 0L-92 -163Q-92 -263 0 -296Q92 -263 92 -163L97 0Z',
-    grad(0, -282, 0, 0, '#0b1325', '#173349', '#080e1a'),
-    ink,
-    6,
-  )
-  art('M-83 -4L-80 -163Q-80 -256 0 -279Q80 -256 80 -163L83 -4', null, '#688797', 6)
-  art('M-65 -4L-65 -163Q-65 -239 0 -262Q65 -239 65 -163L65 -4', null, col, 1.5)
-  for (const d of [-1, 1]) {
-    push(0, 0, d, 1)
-    art('M70 0V-174L52 -190H108L95 -174V0Z', grad(67, 0, 97, 0, '#0d162a', '#4d6371', ink), ink, 4)
-    art('M67 -180H99M62 -188H105M69 -27H97M82 -168V-53', null, col, 1.7)
-    foliage(78, -185, 1.3, ink, '#528086', d)
-    pop()
+// The bell swings around its hanging loop, independently of the stone arch.
+function chimeArt(x, y, size, angle, dim = false) {
+  push(x, y, size, size, angle)
+  if (dim) c.globalAlpha *= 0.55
+  if (vida.usable('relicario')) c.drawImage(vida.images.relicario, 774, 8, 762, 984, -76, -17, 152, 196)
+  else art('M-71 134Q-44 97 -43 42Q-36 4 0 4Q36 4 43 42Q44 97 71 134Q0 154 -71 134Z', gold, ink, 5)
+  if (!dim) {
+    glow(0, 72, 58, ice, 0.65)
+    star(0, 72, 16 + 7 * sin(time * 0.09))
   }
-  halo(0, -136, 51, col + 'ac', 24)
-  if (bell) {
-    push(0, -135, 1, 1, sin(time * 0.04) * 0.09)
-    line(0, -22, 0, -105, col, 2)
-    oval(0, 31, 9, 10, col)
-    art(
-      'M-36 24C-10 13 -36 -30 0 -37C36 -30 10 13 36 24Q0 33 -36 24Z',
-      grad(-27, 0, 28, 0, '#43273d', col, '#734036'),
-      ink,
-      4,
-    )
-    art('M-30 20Q0 26 30 20M-19 -22Q0 -17 19 -22', null, ivory, 2)
-    star(0, -5, 18)
-    pop()
-  } else {
-    for (const d of [-1, 1]) {
-      oval(20 * d, -134, 12, 17, bells >= (d < 0 ? 1 : 2) ? col : ink, col)
-      star(20 * d, -135, 9)
-    }
-    line(0, -81, 0, 0, col)
-  }
-  star(0, -276, 23, col)
-  glow(0, -142, 85, col, 0.29)
   pop()
 }
+const monument = tierra.station
 function ribbon(running) {
   for (let j = 0; j < 2; j++) {
     const path = new Path2D(),
@@ -1111,18 +1096,6 @@ function ribbon(running) {
     paint(path, j ? '#8f2247' : '#e8484a', '#5a122e', 2)
   }
 }
-// Painted pieces of Lía: place in the sheet, joint and scale (herramientas/personajes.js)
-const wardrobe = {
-  lia: [777, 0, 246, 291, 154, 218, 0.262],
-  crest: [0, 386, 232, 151, 212, 275, 0.262],
-}
-function piece(name, px, py, turn = 0) {
-  if (!vida.usable('heroes')) return
-  const [x, y, w, h, u, v, k] = wardrobe[name]
-  push(px, py, k, k, turn)
-  c.drawImage(vida.images.heroes, x, y, w, h, -u, -v, w, h)
-  pop()
-}
 function lia(x, y, d, s, q, ghost) {
   if (!cuerpo.ready()) return
   const atk = q?.slash || 0,
@@ -1134,7 +1107,7 @@ function lia(x, y, d, s, q, ghost) {
     oval(0, 0, 32, 5, '#03081bc0')
     ribbon(false)
   }
-  if (q?.inv && time % 6 < 3) c.globalAlpha *= 0.55
+  if (q?.inv && time % 6 < 3 && !linea.riding()) c.globalAlpha *= 0.55
   cuerpo.figure(q, ghost)
   if (atk && !blow) {
     push(3, -45, 1, 1, -1.34 + (17 - atk) * 0.149)
@@ -1190,7 +1163,7 @@ function hud() {
   const action = interact()
   if (action)
     hint((touch ? 'Usar' : teclas.name('e')) + '   ·   ' + action[0], clamp(p.x - cam, 175, 1105), p.y - viewY - 152)
-  if (!touch && !area && !bells && clock < 460) {
+  if (!touch && !area && !bells && !biomas.at() && clock < 460) {
     rect(0, 630, 1280, 90, grad(0, 630, 0, 705, '#01071600', '#010716fa'))
     text(
       teclas.line(['ad', 'Mover'], ['w', 'Saltar'], ['j', 'Cortar'], ['e', 'Usar'], ['escape', 'Pausa']),
@@ -1201,7 +1174,7 @@ function hud() {
       'Georgia',
     )
   }
-  if (!area && bells === 1 && p.x < 1000 && p.x > 370 && p.y > 300 && p.y < 655)
+  if (!biomas.at() && !area && bells === 1 && p.x < 1000 && p.x > 370 && p.y > 300 && p.y < 655)
     hint(touch ? 'Salta y pulsa Velo' : 'Salta y pulsa K en el aire', clamp(548 - cam, 167, 1080), 361)
   if (arrival > 0 && !boss) {
     push()
@@ -1233,7 +1206,7 @@ function world() {
     if (area !== 2 && !biomas.at()) {
       const x = area ? 98 : 2020
       glow(x, 490, 103, zone().hue, 0.35)
-      text(area ? '‹  Atrio' : 'Jardín  ›', x, 425, 24, ivory, 'Templo', 2)
+      text(area ? '‹  Ciudad' : 'Invernadero  ›', x, 425, 24, ivory, 'Templo', 2)
       star(x, 513, 24 + sin(time * 0.071) * 6)
     }
     for (const tile of zone().land) if (tile[1] > viewY - 200 && tile[1] < viewY + 784) ledge(...tile)
@@ -1248,6 +1221,8 @@ function world() {
     }
   }
   biomas.world()
+  vigias.world()
+  linea.world()
   historia.world()
   encargos.world()
   arsenal.world()
@@ -1255,18 +1230,20 @@ function world() {
   vida.matter()
   for (const e of foes)
     if (abs(e.y - viewY - 360) < 550 && abs(e.x - cam - 640) < 760) {
+      linea.warning(e)
       criaturas.behind(e)
-      vida.body(e.x - 90, e.y - (zonas.id() ? 184 : 122), 180, zonas.id() ? 222 : 132, () => zonas.creature(e) || monster(e), e.hit / 14)
+      vida.body(e.x - 90, e.y - (zonas.id() ? 184 : 122), 180, zonas.id() ? 222 : 132, () => linea.render(e) || zonas.creature(e) || monster(e), e.hit / 14)
       criaturas.front(e)
     }
   if (trial) trialActors()
   else if (boss) furia.aura(boss)
   const jailed = !trial && boss?.jailer !== undefined
-  if (jailed) {
+  if (!trial && boss?.vigia !== undefined) vigias.drawBoss(boss)
+  else if (jailed) {
     historia.warnings(boss)
     vida.body(boss.x - 300, boss.y - 370, 600, 390, () => historia.jailer(boss), boss.hit / 32)
   } else if (!trial && boss) judgement(boss)
-  if (!trial && boss && !jailed) vida.body(boss.x - 330, boss.y - 430, 660, 450, () => warden(boss), boss.hit / 32)
+  if (!trial && boss && boss.vigia === undefined && !jailed) vida.body(boss.x - 330, boss.y - 430, 660, 450, () => warden(boss), boss.hit / 32)
   for (const a of shades) {
     push()
     c.globalAlpha = a.t * 0.031
@@ -1274,6 +1251,7 @@ function world() {
     pop()
   }
   if (trial) giftArt()
+  vigias.companion()
   drawCourier()
   for (const s of shots) {
     if (vida.shot(s)) continue
@@ -1304,6 +1282,7 @@ function world() {
       explorationHud()
       furia.title()
       if (!trial) viaje.hud()
+      vigias.hud()
     }
   }
   if (scene === 'map') atlas()
@@ -1328,6 +1307,7 @@ function words(s, y) {
   return y + 17
 }
 function overlay() {
+  if (scene === 'story' && vigias.awarding()) return vigias.prize()
   rect(0, 0, 1280, 720, '#030819ab')
   marco.plate(640, 360, 980, 500, false, gold, 26)
   rule(640, 155, 232)
@@ -1335,7 +1315,7 @@ function overlay() {
     const [name, a, b] = scene === 'end' ? endings[ending] : dialog
     marco.headline(name, 640, 214, 50, 880)
     words(b, words(a, 298))
-    if (scene === 'end') text('Lía se une a los titanes en El asalto al Olimpo', 640, 508, 18, ivory, 'Georgia')
+    if (scene === 'end') text('Ecos de la Tierra', 640, 508, 18, ivory, 'Georgia')
     text(
       scene === 'end' ? 'Continuar' : touch ? 'Toca para continuar' : 'Continuar   ·   E',
       640,
@@ -1348,12 +1328,12 @@ function overlay() {
   } else if (scene === 'choose') {
     marco.headline('El precio del alba', 640, 222, 50)
     words(
-      'Puedo romper el reloj y devolver los recuerdos a los muertos, o pagar con los míos para que vuelva a salir el sol.',
+      'Puedo apagar el reactor y confiar en la semilla de mi madre, o alimentarlo con mis recuerdos.',
       309,
     )
     for (let i = 0; i < 2; i++) {
       const x = 444 + i * 392
-      text(i ? 'Ofrecer mi hilo' : 'Romper el reloj', x, 454, 24, choice === i ? gold : ivory)
+      text(i ? 'Ofrecer mi hilo' : 'Apagar el reactor', x, 454, 24, choice === i ? gold : ivory)
       if (i === choice) rule(x, 488, 147)
     }
     text(touch ? 'Toca tu elección' : 'A / D   Elegir         E   Confirmar', 640, 544, 19, ivory, 'Georgia')
@@ -1361,6 +1341,8 @@ function overlay() {
 }
 function draw() {
   if (scene === 'loading') return
+  if (scene === 'linea') return linea.menu()
+  if (scene === 'diario') return vigias.journal()
   if (scene === 'prologo') return viaje.prologue()
   if (scene === 'viaje') return viaje.map()
   if (guia.back === 'title') marco.title()
@@ -1387,6 +1369,8 @@ function tap(k) {
   if (scene === 'loading') return
   if (k === 'm' && master) return hush()
   if (scene === 'ajustes') return guia.settingsKey(k)
+  if (scene === 'linea') return linea.key(k)
+  if (scene === 'diario') return vigias.key(k)
   if (scene === 'equipo') return arsenal.key(k)
   if (scene === 'prologo') return ['enter', 'e', 'w', 'j'].includes(k) ? viaje.turn() : k === 'escape' ? viaje.turn(true) : undefined
   if (scene === 'viaje') return viaje.key(k)
@@ -1473,9 +1457,11 @@ function joinTitans() {
   } catch {}
   if (mandos.embedded) window.parent.postMessage('titanomaquia:lia', '*')
 }
-// Back to the game selector, when this page was opened from it.
+// Direct web links and the embedded game share the same title-screen action.
+const selectorURL = document.querySelector('link[rel="up"]')?.href
 function leave() {
   if (mandos.embedded) window.parent.postMessage('titanomaquia:volver', '*')
+  else if (selectorURL) location.assign(selectorURL)
 }
 const alias = (k) =>
   ({ arrowright: 'd', arrowleft: 'a', ' ': 'w', arrowup: 'w', arrowdown: 's', shift: 'k', p: 'escape' })[k] ||
@@ -1550,6 +1536,8 @@ canvas.onpointerdown = (e) => {
     y = ((e.clientY - box.top) * 720) / box.height
   if (scene === 'ajustes') return guia.settingsPointer(x, y)
   if (scene === 'prologo' || scene === 'viaje') return tap('enter')
+  if (scene === 'linea') return linea.pointer(x,y)
+  if (scene === 'diario') return vigias.pointer(x, y)
   if (scene === 'equipo') return arsenal.pointer(x, y)
   if (scene === 'encargo') return encargos.pointer(x, y)
   if (marco.mine()) return marco.pointer(x, y)
@@ -1692,7 +1680,7 @@ function frame(t) {
   between(delta / (1000 / 60), draw)
   music()
 }
-Promise.all([...bg.map((i) => i.decode()), ...Object.values(vida.images).map((i) => i.decode().catch(() => {})), document.fonts.load('600 23px Templo').catch(() => {})])
+Promise.all([...bg.map((i) => i.decode()), ...Object.entries(vida.images).map(([name, img]) => ['pluma', 'fauna', 'vigias', 'camaras', 'tornos', 'linea'].includes(name) ? img.decode() : img.decode().catch(() => {})), document.fonts.load('600 23px Templo').catch(() => {})])
   .then(() => {
     scene = 'title'
     resize()
@@ -1707,5 +1695,5 @@ Promise.all([...bg.map((i) => i.decode()), ...Object.values(vida.images).map((i)
   })
   .catch(() => {
     document.querySelector('main').textContent =
-      'Faltan los archivos de arte. Abre la edición completa de Ecos del Olympo.'
+      'Faltan los archivos de arte. Abre la edición completa de Ecos de la Tierra.'
   })

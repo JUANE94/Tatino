@@ -2,13 +2,13 @@
 <html lang="es">
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Titanomaquia · Juega gratis en tu navegador</title>
-<meta name="description" content="Tres dioses. Una sola vida. Elige a Atlas, Cronos o Prometeo y asalta el Olimpo. Gratis, sin instalar nada, en el ordenador y en el móvil." />
+<title>Ecos de la Tierra y El asalto al Olimpo · Titanomaquia</title>
+<meta name="description" content="Explora con Lía una Tierra inundada donde cada amanecer cuesta un recuerdo. O elige un titán y asalta el Olimpo. Dos juegos gratis en el navegador." />
 <meta name="theme-color" content="#12050a" />
 <link rel="canonical" href="https://juane94.github.io/Tatino/" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="Titanomaquia · El asalto al Olimpo" />
-<meta property="og:description" content="Tres dioses. Una sola vida. Juega gratis en tu navegador." />
+<meta property="og:title" content="Ecos de la Tierra y El asalto al Olimpo" />
+<meta property="og:description" content="Explora con Lía una Tierra inundada donde cada amanecer cuesta un recuerdo. O elige un titán y asalta el Olimpo. Dos juegos gratis en el navegador." />
 <meta property="og:url" content="https://juane94.github.io/Tatino/" />
 <meta property="og:image" content="https://juane94.github.io/Tatino/img/compartir.jpg" />
 <meta property="og:image:width" content="1200" />
@@ -69,7 +69,7 @@
   .controles h3 { font-size: 21px; margin: 0 0 4px }
   .controles h3:not(:first-child) { margin-top: 22px }
 
-  .ecos { background: linear-gradient(#04182cd0, #04182cee), url(jugar/lete/assets/mar.webp) center / cover }
+  .ecos { background: linear-gradient(#04182cd0, #04182cee), url(jugar/arte/tierra.webp) center / cover }
   .ecos p { max-width: 34em; margin-top: 14px }
   .ecos p + .jugar { margin-top: 22px }
   .ecos ul { list-style: none; margin: 34px 0 36px; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px }
@@ -105,17 +105,34 @@
 <header class="portada banda">
   <div>
     <h1>Titanomaquia</h1>
-    <p class="lema">Tres dioses. Una sola vida.</p>
-    <p>Elige a tu titán y asalta el Olimpo. Gratis y sin instalar nada, en el ordenador y en el móvil.</p>
-    <div class="acciones"><a class="jugar" href="jugar/">Jugar ahora</a><a href="#trailer">Ver el tráiler</a><a href="#ecos">Ecos del Olympo</a></div>
+    <p class="lema">Dos aventuras en el navegador.</p>
+    <p>Sigue a Lía por las ruinas de la Tierra o únete a los titanes en su asalto al Olimpo.</p>
+    <div class="acciones"><a class="jugar" href="jugar/">Elegir juego</a><a href="jugar/lete/">Jugar a Ecos de la Tierra</a><a href="#ecos">Guía de Lía</a></div>
   </div>
 </header>
 
 <main>
+  <section class="ecos banda" id="ecos">
+    <div class="dentro">
+      <h2>Ecos de la Tierra</h2>
+      <p>El mar cubrió las ciudades. Un hechizo y un reactor mantienen encendido el sol, a costa de los recuerdos de los supervivientes. Una semilla acaba de transmitir la voz de Mnemósine. Su hija Lía sigue la señal desde la Ciudad sumergida.</p>
+      <ul>
+        <li><img src="img/dalia.jpg" width="1280" height="720" loading="lazy" alt="Lía y Dalia entre los rosales del Vivero de cristal" /><h3>La primera campana</h3><p>Avanza a la derecha hasta el Invernadero. Vence a Dalia para conseguir el Velo de espinas y cruzar el abismo del oeste.</p></li>
+        <li><img src="img/ascensor.jpg" width="1280" height="720" loading="lazy" alt="Cabina de la línea nueve en la Mina del Leviatán" /><h3>La línea nueve</h3><p>Pulsa E o toca Usar junto a la cabina inicial. En cada galería, sube hasta el relé y baja por el otro pozo para reparar el motor y desplegar el puente.</p></li>
+        <li><img src="img/observatorio.jpg" width="1280" height="720" loading="lazy" alt="Lía se acerca al relé del Observatorio lunar bajo un cielo violeta" /><h3>Nueve engranajes</h3><p>Dos piezas de la misma galería te dan un poder. Las nueve aumentan tu vida máxima. Pulsa Tab con la red abierta para consultar la guía de campo de la red.</p></li>
+        <li><img src="img/lumbre.jpg" width="1280" height="720" loading="lazy" alt="Lía y la lechuza Lumbre junto a la hoguera del Refugio" /><h3>El Refugio</h3><p>Lleva las tres cartas de los vigías al Correo para despertar a Lumbre. Después puedes contar con su ayuda para liberar a los titanes y llegar hasta Helios.</p></li>
+      </ul>
+      <p>Elige Empezar la historia para jugar la campaña. Usa A y D para moverte, Espacio para saltar y J para atacar. El progreso se guarda en tu navegador.</p>
+      <a class="jugar" href="jugar/lete/">Jugar a Ecos de la Tierra</a>
+      <p><a href="https://github.com/JUANE94/Tatino/blob/main/lete/README.md">Guía completa de la campaña y los controles</a></p>
+    </div>
+  </section>
+
   <section class="trailer banda" id="trailer">
     <div class="dentro">
-      <h2>Ares, Poseidón y Zeus te esperan</h2>
-      <video controls playsinline preload="none" poster="img/trailer.jpg" src="video/trailer.mp4" aria-label="Tráiler de Titanomaquia y Ecos del Olympo, 32 segundos"></video>
+      <h2>El asalto al Olimpo</h2>
+      <p>Elige un titán para desafiar a Ares, Poseidón y Zeus. Al completar la historia de Ecos de la Tierra también podrás elegir a Lía. Este tráiler muestra la edición anterior.</p>
+      <video controls playsinline preload="none" poster="img/trailer.jpg" src="video/trailer.mp4" aria-label="Tráiler de la edición anterior de Titanomaquia, 32 segundos"></video>
     </div>
   </section>
 
@@ -135,24 +152,9 @@
     </div>
   </section>
 
-  <section class="ecos banda" id="ecos">
-    <div class="dentro">
-      <h2>Ecos del Olympo</h2>
-      <p>El segundo juego, gratis y en la misma página. Lía sigue la voz de su madre por el río del olvido, con un velo rojo, una espada y dos alas. Por el camino descubre qué la une a Atlas, Cronos y Prometeo, los libera de sus prisiones y aprende a luchar con sus armas. Un mapa ilustrado sigue su viaje, de la orilla del Lete a las puertas del Olimpo.</p>
-      <ul>
-        <li><img src="img/ceto.webp" width="960" height="540" loading="lazy" alt="Lía salta ante las fauces de Ceto, el monstruo del mar" /><h3>Ceto</h3><p>Salta por encima de su aliento.</p></li>
-        <li><img src="img/morfeo.webp" width="960" height="540" loading="lazy" alt="Lía vuela frente a Morfeo, una polilla gigante con ojos en las alas" /><h3>Morfeo</h3><p>Devuélvele sus disparos con la espada.</p></li>
-        <li><img src="img/helios.webp" width="960" height="540" loading="lazy" alt="Lía lanza un tajo de luz contra Helios, el sol caído" /><h3>Helios</h3><p>Esquiva su carga y responde con el Filo del Alba.</p></li>
-        <li><img src="img/medusa.webp" width="960" height="540" loading="lazy" alt="Lía da la espalda a la mirada verde de Medusa en un jardín de estatuas" /><h3>Medusa</h3><p>Cuando abra los ojos, dale la espalda.</p></li>
-      </ul>
-      <p>Si terminas su aventura, Lía se une a los titanes en El asalto al Olimpo.</p>
-      <a class="jugar" href="jugar/lete/">Jugar a Ecos del Olympo</a>
-    </div>
-  </section>
-
   <section class="controles banda">
     <div class="dentro">
-      <h2>Cómo se juega</h2>
+      <h2>Controles del asalto</h2>
       <dl>
         <dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>Moverte</dd>
         <dt><kbd>Espacio</kbd></dt><dd>Saltar</dd>
@@ -174,6 +176,6 @@
 <footer class="banda">
   <h2>El Olimpo no va a caer solo</h2>
   <a class="jugar" href="jugar/">Jugar ahora</a>
-  <nav aria-label="Más"><a href="https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v35.zip">Descargar para jugar sin conexión</a><a href="https://github.com/JUANE94/Tatino">Código en GitHub</a></nav>
+  <nav aria-label="Más"><a href="https://github.com/JUANE94/Tatino#jugar-sin-conexión">Versión actual sin conexión</a><a href="https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v35.zip">Descargar la edición anterior (V35)</a><a href="https://github.com/JUANE94/Tatino">Código en GitHub</a></nav>
 </footer>
 </html>

@@ -1,50 +1,8 @@
-// El cuerpo de Lía: piernas con rodillas, brazos con codos y una postura para cada momento (herramientas/lia.js).
+// El cuerpo de Lía: piernas con rodillas, brazos con codos y una postura para cada momento.
 // Solo dibuja: las posturas siguen a la partida y nunca la cambian.
 const cuerpo = (() => {
-  const page = new Image()
-  page.src = '../arte/lia.webp'
-  const ready = () => page.complete && page.naturalWidth > 0 && vida.usable('heroes')
-  // Place in the sheet and joint
-  const rig = {
-    pecho: [0, 0, 143, 163, 68, 139],
-    bufanda: [147, 0, 172, 77, 83, 31],
-    hombro: [323, 0, 100, 77, 48, 49],
-    brazo: [427, 0, 56, 116, 27, 26],
-    ante: [487, 0, 169, 85, 27, 42],
-    mano: [660, 0, 184, 81, 27, 47],
-    muslo: [848, 0, 67, 110, 33, 24],
-    pierna: [919, 0, 81, 114, 35, 36],
-    bota: [1004, 0, 116, 64, 33, 19],
-    falda: [1124, 0, 221, 146, 107, 15],
-    falda_atras: [0, 167, 256, 118, 182, 18],
-    falda_giro: [260, 167, 366, 100, 180, 21],
-  }
-  const K = 0.215, // units of the game for each pixel of the sheet
-    THIGH = 72.6 * K,
-    SHIN = 63.8 * K,
-    SOLE = 41 * K,
-    ARM = 68 * K,
-    FORE = 97 * K
-  // The limbs of the far side are the same pieces, in shade.
-  let shade = null
-  function far() {
-    if (shade) return shade
-    shade = document.createElement('canvas')
-    shade.width = page.naturalWidth
-    shade.height = page.naturalHeight
-    const g = shade.getContext('2d')
-    g.drawImage(page, 0, 0)
-    g.globalCompositeOperation = 'source-atop'
-    g.fillStyle = '#0a1030a0'
-    g.fillRect(0, 0, shade.width, shade.height)
-    return shade
-  }
-  function part(name, x, y, turn = 0, back = false) {
-    const [a, b, w, h, u, v] = rig[name]
-    push(x, y, K, K, turn)
-    c.drawImage(back ? far() : page, a, b, w, h, -u, -v, w, h)
-    pop()
-  }
+  const ready = () => vida.usable('pluma')
+  const THIGH = 15.6, SHIN = 13.72, SOLE = 8.82, ARM = 14.62, FORE = 20.86
 
   // ---- Postures. hip, front and back foot from the ground under her; hand from the shoulder of the sword,
   // off from the other one; lean and head in radians; turn: angle of the weapon; behind: the sword goes behind the helm.
@@ -232,10 +190,27 @@ const cuerpo = (() => {
   }
   function leg(x, y, fx, fy, dark) {
     const q = limb(x, y, fx, fy - SOLE, THIGH, SHIN, -1)
-    part('muslo', x, y, q.up - PI / 2, dark)
-    // On the ground the sole stays flat; in the air the foot hangs from the leg.
-    part('bota', q.ex, q.ey, (q.low - PI / 2) * clamp(-fy / 8, 0, 0.8), dark)
-    part('pierna', q.x, q.y, q.low - PI / 2, dark)
+    const shade = dark ? '#070b18' : '#1a2336'
+    push(x, y, 1, 1, q.up)
+    art('M-4 -5Q8 -8 19 -4V4L-4 6Z', shade, ink, 2)
+    pop()
+    push(q.x, q.y, 1, 1, q.low)
+    art('M-3 -5L15 -3L16 4L-3 5Z', shade, ink, 2)
+    if (!dark) art('M-2 -5L10 -3L5 -2L0 -1Z', '#8795a7')
+    pop()
+    push(q.ex, q.ey, 1, 1, (q.low - PI / 2) * clamp(-fy / 8, 0, 0.8))
+    art('M-4 -2Q1 2 11 5L12 8H-5Z', shade, ink, 1.8)
+    if (!dark) line(-4, 0, 4, -2, '#c09c69', 1.2)
+    pop()
+  }
+  function sleeve(x, y, q, dark) {
+    line(x, y, q.x, q.y, ink, 10)
+    oval(q.x, q.y, 5, 5, ink)
+    push(q.x, q.y, 1, 1, q.low)
+    art('M-3 -5Q10 -7 20 -4V4L-4 5Z', dark ? ink : '#222c41', ink, 2)
+    if (!dark) art('M1 -5L17 -4L12 -2L3 -2ZM14 -4L17 4L19 4L17 -4Z', '#b69d78')
+    pop()
+    oval(q.ex, q.ey, 5, 5, '#141725', ink, 1.5)
   }
   function figure(q, ghost) {
     const o = ghost ? dash : q === p && now ? now : walk(null),
@@ -243,27 +218,22 @@ const cuerpo = (() => {
       s2 = at(o, -7, -24),
       free = limb(...s2, s2[0] + o.ox, s2[1] + o.oy, ARM, FORE, 1),
       arm = limb(...s1, s1[0] + o.ax, s1[1] + o.ay, ARM, FORE, 1)
-    part('brazo', ...s2, free.up - PI / 2, true)
-    part('mano', free.x, free.y, free.low, true)
+    sleeve(...s2, free, true)
     leg(o.hx - 4, o.hy + 1, o.bx, o.by, true)
     leg(o.hx + 4, o.hy + 1, o.fx, o.fy, false)
-    part(o.skirt, o.hx, o.hy, o.lean * 0.6)
-    part('pecho', o.hx, o.hy, o.lean)
+    push(o.hx, o.hy, 1, 1, o.lean)
+    tierra.cloak(o.skirt === 'falda_atras' || ghost)
+    pop()
     const sword = () => {
-      part('brazo', ...s1, arm.up - PI / 2)
+      sleeve(...s1, arm, false)
       push(arm.ex, arm.ey, 1, 1, o.turn)
       arsenal.blade(!trial && (q === p || scene === 'charla') && scene !== 'title' ? arsenal.has.arm : 0)
       pop()
-      part('ante', arm.x, arm.y, arm.low)
-      part('hombro', ...s1, o.lean * 0.6)
+      oval(arm.ex, arm.ey, 5, 5, '#151c29', ink, 1.4)
     }
-    part('bufanda', ...at(o, 0, -26), o.lean)
     if (o.behind) sword()
-    // Living shadow under a pale helm; the crest follows the movement.
-    push(...at(o, 2, -38), 1, 1, o.head)
-    piece('crest', 0, 0, o.crest)
-    piece('lia', 0, 0)
-    glow(9, -11, 14 + 2 * sin(time * 0.09), ice, 0.6)
+    push(...at(o, 3, -48), 1, 1, o.head + 0.45 * o.crest)
+    tierra.mask(q === p && !!q && tierra.scanning())
     pop()
     if (!o.behind) sword()
   }

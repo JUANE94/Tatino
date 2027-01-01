@@ -59,6 +59,7 @@ const historia = (() => {
   for (const q of [...places, refuge]) biomas.add(q)
   const gates = [660, 1030, 1400, 2150]
   const who = {
+    ...Object.fromEntries(vigias.chambers.map((q, i) => ['vigia' + i, [q.who, q.hue]])),
     0: ['Atlas', '#ffb066'], 1: ['Cronos', '#c9a2ff'], 2: ['Prometeo', '#5ff2dc'], 3: ['Medusa', '#7dff9a'],
     lia: ['Lía', '#a8ffff'], madre: ['Mnemósine', '#ffe9a8'], helios: ['Helios', '#ffd483'],
   }
@@ -70,17 +71,17 @@ const historia = (() => {
   ]
   // ---- What they say
   const first = [
-    ['madre', 'Lía. Las dos campanas te han traído hasta mí. Aquí el reloj todavía no alcanza a quemar nada.'],
+    ['madre', 'Lía, has recuperado mi voz. En este servidor todavía quedan recuerdos de antes del Colapso.'],
     ['lia', 'Eres tú. Suenas como en casa.'],
-    ['madre', 'La puerta de Helios se mueve con tres agujas, y a cada una encadenó un titán: Cronos, mi hermano, y Atlas y Prometeo, mis sobrinos.'],
+    ['madre', 'El reloj regula el reactor solar. Helios ató un titán a cada aguja. Son mi hermano Cronos y mis sobrinos, Atlas y Prometeo.'],
     ['lia', 'Nunca me dijiste que tuviéramos familia.'],
-    ['madre', 'El reloj quema lo que alguien ama en voz alta. Callarlos fue mi manera de guardarlos.'],
+    ['madre', 'Helios rastrea los nombres en la red. Si te los decía, también te encontraría a ti.'],
     ['madre', 'Suéltalos. Rompe los tres sellos de cada prisión y vence a su carcelero. Empieza por Atlas, que es quien está más cerca. No se acordarán de ti: tendrás que contárselo tú.'],
   ]
   const calls = [
     [[0, '¿Quién anda ahí abajo? No hagas ruido. Si pierdo la cuenta, se cae el cielo.'], ['lia', '¿Qué cuentas?'], [0, 'No lo sé. Eso es lo que me quitaron.']],
     [[1, 'Llegas tarde. O pronto. Aquí es lo mismo: esta torre la construí yo.'], ['lia', '¿Tú hiciste el reloj?'], [1, 'Lo hice para que nadie se perdiera una puesta de sol. Mira en qué lo ha convertido Helios.']],
-    [[2, '¡Eh, la del casco! Si vienes a ver cómo me come el pájaro, el espectáculo es al amanecer.'], ['lia', 'Vengo a que hoy no haya función.'], [2, 'Me caes bien. Cuidado con el suelo: está vivo.']],
+    [[2, '¡Eh, la de la máscara! Si vienes a ver cómo me come el pájaro, el espectáculo es al amanecer.'], ['lia', 'Vengo a que hoy no haya función.'], [2, 'Me caes bien. Cuidado con el suelo: está vivo.']],
     [[3, 'Vete. Todo el que viene a salvarme acaba de adorno.'], ['lia', '¿Quién te hizo esto?'], [3, 'El mismo sol que buscas. Yo cantaba en el templo de tu madre, y él no soportaba que alguien más brillara.'], [3, 'Si sigues, dame la espalda cuando se abra el ojo. No sé cerrarlo sola.']],
   ]
   const thanks = [
@@ -138,22 +139,22 @@ const historia = (() => {
     [1, 'Las tres agujas están sueltas. Detrás de esa puerta solo queda él.'],
     [0, 'Yo aguanto el techo. Tú ve hacia delante.'],
     [2, 'Y si se apaga la luz, me llevo la culpa. Tengo práctica.'],
-    ['lia', 'Mi madre os calló para guardaros. Yo voy a decir vuestros nombres hasta que me oiga el Olimpo.'],
+    ['lia', 'Mi madre os calló para guardaros. Hoy voy a transmitir vuestros nombres por toda la red.'],
     [1, 'Entonces entra, sobrina. Esta vez no llegas tarde.'],
   ]
   const farewell = [
     [
       [0, 'Escucha. En la plaza están gritando nombres.'],
       [2, 'Y el sol, parado. Va a hacer falta mucho fuego. Qué lástima, con lo poco que me gusta.'],
-      ['lia', 'Arriba siguen los que encendieron el reloj. Construirán otro.'],
-      [1, 'Zeus no perdona una puerta rota. Tendremos que llegar antes que él.'],
-      ['lia', 'Pues no vayamos a pedir perdón. Vayamos al Olimpo.'],
+      ['lia', 'La semilla se ha abierto. Sus raíces han llegado a las líneas del metro.'],
+      [1, 'Los sensores marcan oxígeno en la superficie. Lía, podemos salir.'],
+      ['lia', 'Quiero ver el cielo. El de verdad.'],
     ],
     [
       [2, 'Prima. ¿Sabes quiénes somos?'],
       ['lia', 'No. Pero estoy cansada, y con vosotros no tengo miedo.'],
       [0, 'Atlas, Prometeo, Cronos y Lía. Yo te lo cuento cada noche, hasta que se te quede.'],
-      [1, 'Quien inventó este precio sigue sentado en el Olimpo. Vamos a devolvérselo.'],
+      [1, 'La red guarda una copia de tu voz. Podemos empezar por ahí.'],
       ['lia', 'Entonces decidme otra vez vuestros nombres. Por el camino.'],
     ],
   ]
@@ -180,7 +181,7 @@ const historia = (() => {
   let memo
   function save() {
     if (trial) return
-    memo = { v: 1, bells, memories: [...memories], relics: [...relics], heard: [...biomas.heard], freed: [...freed], told: [...told], quests: [...encargos.done], visits, bag: arsenal.pack() }
+    memo = { v: 1, galeria: linea.current()?.rail ?? null, camara: vigias.current()?.chamber ?? null, bells, memories: [...memories], relics: [...relics], heard: [...biomas.heard], freed: [...freed], told: [...told], quests: [...encargos.done], visits, bag: arsenal.pack() }
     keep(slotName, JSON.stringify(memo))
   }
   function saved() {
@@ -226,12 +227,14 @@ const historia = (() => {
     visits = places.map((_, i) => floor(o.visits[i]) || 0)
     arsenal.unpack(o.bag)
     for (const n of freed) if (n < 3) arsenal.has.arms.add(n + 1)
-    if (bells === 2) biomas.visit(refuge, 330)
-    else room(0, bells ? 970 : 930)
+    if (Number.isInteger(o.galeria) && linea.routes[o.galeria]) linea.enter(o.galeria, true)
+    else vigias.resume(o)
     chime()
   }
   const summary = () => {
     const o = saved()
+    if (linea.routes[o.galeria]) return linea.routes[o.galeria].name + '   ·   ' + o.told.filter(k => String(k).startsWith('resina')).length + ' / 9 engranajes'
+    if (vigias.chambers[o.camara]) return vigias.chambers[o.camara].name + '   ·   ' + (o.told.includes('duelo' + o.camara) ? 'Sala del vigía' : o.told.includes('faro' + o.camara) ? 'Segundo tramo' : 'Entrada')
     return `${titans(o.freed)} / 3 titanes   ·   ${o.memories.length} recuerdos   ·   ${floor(o.bag.ecos) || 0} ecos`
   }
   const stats = () => [
@@ -244,15 +247,20 @@ const historia = (() => {
     [biomas.places.filter((q) => memories.has(q.tale[0])).length + ' / 4', 'Lugares ocultos'],
   ]
   function goal() {
+    if (linea.current()) return linea.target(linea.current())
+    const chamber = vigias.current()
+    if (chamber) return chamber.name + '   ·   ' + (boss ? 'Vence a ' + chamber.who : vigias.target(chamber))
+    if (bells === 2 && !vigias.has(2) && !biomas.at() && !area) return 'Entra en el Archivo por la esclusa de la ciudad.'
     if (encargos.active()) return encargos.now.quest.rule
+    if (vigias.delivery()) return 'Entrega las cartas junto a la hoguera para despertar a Lumbre.'
     const q = level()
     if (q?.titan === 3) return freed.has(3) ? 'El jardín está en calma. Vuelve a la puerta cuando quieras.' : 'Rompe los tres sellos y enfréntate a Medusa. Cuando abra los ojos, dale la espalda.'
     if (q) return freed.has(q.titan) ? `${who[q.titan][0]} ya es libre. Vuelve a la puerta cuando quieras.` : `Rompe los tres sellos y vence a ${jailers[q.titan].name} para liberar a ${who[q.titan][0]}.`
     if (biomas.at() && !inRefuge()) return 'Reúne las tres voces perdidas para despertar un recuerdo.'
     if (area === 2) return cleared ? 'Decide el destino del reloj.' : 'Vence a Helios.'
-    if (!bells) return 'Busca la campana del jardín, al este. Hay puertas ocultas en las rutas altas y profundas.'
-    if (bells === 1) return 'Vuelve al atrio y cruza el abismo del oeste con el Velo.'
-    return titans() < 3 ? 'Desde el Refugio, tras la puerta del atrio, libera a los tres titanes.' : 'Los titanes son libres. Abre el reloj desde el Refugio.'
+    if (!bells) return 'Busca la campana del invernadero, al este. Dalia guarda el camino al vivero.'
+    if (bells === 1) return 'Vuelve a la ciudad y cruza el abismo del oeste con el Velo.'
+    return titans() < 3 ? 'Desde el Refugio, tras la esclusa de la ciudad, libera a los tres titanes.' : 'Los titanes son libres. Abre el reloj desde el Refugio.'
   }
 
   // ---- Dialogues
@@ -298,7 +306,8 @@ const historia = (() => {
     if (encargos.active()) return null
     if (level() && near(96)) return ['Volver al Refugio', () => enterRefuge(gates[level().titan])]
     if (!inRefuge()) return null
-    if (near(110)) return ['Volver al atrio', () => (arsenal.gather(), room(0, 1050))]
+    if (near(110)) return ['Volver a la ciudad', () => (arsenal.gather(), room(0, 1050))]
+    if (near(476, 66) && vigias.delivery()) return ['Entregar las cartas', vigias.deliver]
     if (near(330)) return ['Armas y habilidades', () => arsenal.open()]
     for (let n = 0; n < 3; n++) {
       if (near(gates[n])) return ['Entrar', () => enterLevel(n)]
@@ -325,6 +334,7 @@ const historia = (() => {
   }
   function target() {
     if (encargos.active()) return encargos.target()
+    if (vigias.delivery()) return 'Correo   ·   Junto a la hoguera'
     if (inRefuge()) return titans() === 3 ? 'Abre el reloj  •  Este' : 'Siguiente prisión  •  ' + who[viaje.nextPrison()][0]
     const n = biomas.count(level())
     return freed.has(level().titan) ? (level().titan === 3 ? 'Jardín en calma' : 'Titán libre') + '  •  Vuelve a la puerta' : n < 3 ? 'Sellos rotos  •  ' + n + ' / 3' : boss ? '' : (level().titan === 3 ? 'Medusa' : 'El carcelero') + ' espera  •  Este'
@@ -760,22 +770,6 @@ const historia = (() => {
     titan(q.titan, x, 590, 0.46, -1)
     if (!loose) for (const y of [470, 520]) oval(x, y, 52, 13, null, '#8b93ad', 7)
   }
-  // The prologue shows them before their names can be told.
-  let dim = null
-  function shade(n, x, y, k, dir) {
-    if (!images.titanes.naturalWidth) return
-    if (!dim) {
-      dim = Object.assign(document.createElement('canvas'), { width: 1350, height: 440 })
-      const q = dim.getContext('2d')
-      q.drawImage(images.titanes, 0, 0, 1350, 440, 0, 0, 1350, 440)
-      q.globalCompositeOperation = 'source-atop'
-      q.fillStyle = '#080c20a8'
-      q.fillRect(0, 0, 1350, 440)
-    }
-    push(x, y + 2 * sin(time * 0.03 + n), dir * k, k)
-    c.drawImage(dim, n * 450, 0, 450, 440, -225, -400, 450, 440)
-    pop()
-  }
   function home() {
     biomas.gate(110, 590, { area: 0, hue: ice, image: bg[0] }, false, 0.8)
     // The fire of Prometeo's hearth
@@ -817,7 +811,11 @@ const historia = (() => {
         c = screen
       }
       c.drawImage(liaPage.canvas, x - 320, y - 520)
-    } else if (id === 'madre' || id === 'helios') {
+    } else if (String(id).startsWith('vigia')) {
+      vigias.portrait(Number(id.slice(5)), x, y)
+    } else if (id === 'madre') {
+      tierra.mother(x, y)
+    } else if (id === 'helios') {
       glow(x, y - 180, 300, who[id][1], 0.9)
       push(x, y - 180, 1, 1, time * 0.004)
       for (const r of [96, 122]) oval(0, 0, r, r, null, who[id][1], 3)
@@ -919,6 +917,7 @@ const historia = (() => {
   }
   function foe() {
     if (!boss) return null
+    if (boss.vigia !== undefined) return boss
     return boss.jailer === undefined ? { name: 'Helios', hp: boss.hp, max: boss.max, hue: '#ffc65a' } : boss
   }
   function hud() {
@@ -935,7 +934,7 @@ const historia = (() => {
   }
   return {
     places, refuge, gates, freed, told, council, danger: () => ({ rocks, shocks }), save, saved, forget, reset, resume, summary, wake, drop, wave, calm, stats, goal, say, next, interact, enterRefuge, enterLevel,
-    target, step, clear, guard, defeated, finish, claim, jailer, warnings, world, companions, talkScreen, prizeScreen, chart, hud, farewell, wrap, level, inRefuge, titan, titans, shade,
+    target, step, clear, guard, defeated, finish, claim, jailer, warnings, world, companions, talkScreen, prizeScreen, chart, hud, farewell, wrap, level, inRefuge, titan, titans,
     get talk() {
       return talk
     },

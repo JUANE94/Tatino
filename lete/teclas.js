@@ -1,4 +1,4 @@
-// Teclas de Ecos del Olympo: cada acción guarda una principal, que se cambia en Ajustes, y sus alternativas.
+// Teclas de Ecos de la Tierra: cada acción guarda una principal, que se cambia en Ajustes, y sus alternativas.
 const teclas = (() => {
   const actions = [
     ['a', 'Izquierda', 'Palanca'],

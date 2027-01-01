@@ -102,8 +102,8 @@ const pantallas = (() => {
     if (epopeya.shown()) return epopeya.regions()
     if (mode === 'title')
       return [
-        { x: 24, y: 58, w: 210, h: 162, act: epopeya.enter },
-        { x: 246, y: 58, w: 210, h: 162, act: openEcos },
+        { x: 57, y: 58, w: 176, h: 162, act: epopeya.enter },
+        { x: 247, y: 58, w: 176, h: 162, act: openEcos },
         ...row(230, 20, [['Desafío del día', enterDaily], ['Primeros pasos', enterGuide], ['Ajustes', openControls], full() || sound()]),
       ]
     if (mode === 'menu')
@@ -138,11 +138,49 @@ const pantallas = (() => {
     return [{ x: 214, y: 0, w: 52, h: 40, act: pause }]
   }
 
-  function clipped(r, fn) {
+  // Two lancets on the title screen, four smaller ones for the titans.
+  const sanctuary = arena.picture('santuario')
+  function chapel() {
+    c.fillStyle = '#040917'
+    c.fillRect(0, 0, 480, 270)
+    if (sanctuary.naturalWidth) c.drawImage(shrunk(sanctuary, 480, 270), 0, 0, 480, 270)
+    c.fillStyle = fade(0, 0, 0, 270, '#02061640', '#06091a00', '#020416aa')
+    c.fillRect(0, 0, 480, 270)
+    arena.motes(arena.realms[2])
+  }
+  function lancet({ x, y, w, h }, on, color, fn) {
+    const mid = x + w / 2, right = x + w, foot = y + h, shoulder = y + w * 0.37
+    const arch = new Path2D(`M${mid} ${y}
+      C${mid + w * 0.12} ${y + 13} ${right} ${y + 9} ${right} ${shoulder}
+      V${foot - 6}l-6 6H${x + 6}l-6 -6V${shoulder}
+      C${x} ${y + 9} ${mid - w * 0.12} ${y + 13} ${mid} ${y}Z`)
+    const metal = fade(0, y, 0, foot, ivory, on ? gold : '#9d7958', on ? ivory : '#eed8a6', '#80583f', gold)
+    ink2(arch, ink, ink, 5)
+    ink2(arch, null, metal, on ? 3.8 : 2.6)
     c.save()
-    c.clip(plate(r.x, r.y, r.w, r.h, 9))
+    c.clip(arch)
     fn()
+    ink2(arch, null, ink, 5)
+    ink2(arch, null, metal, 1)
     c.restore()
+    for (const d of [-1, 1]) {
+      at(mid, y, d, 1, 0, () => {
+        art('M0 1Q9 8 25 6Q15 10 11 8Q16 14 29 13Q18 17 10 11Z', ink, metal, 0.6)
+        art('M5 5Q15 4 20 0L15 6Z', metal)
+      })
+      at(mid + d * w / 2, shoulder, d, 1, 0, () => {
+        art('M0 -14Q1 -6 6 -4L2 -2L0 14L-2 -2L-6 -4Q-2 -6 0 -14Z', ink, gold, 0.65)
+        star(0, -4, 3.5, on ? ivory : gold)
+      })
+    }
+    at(mid, y + 3, 1, 1, 0, () => {
+      art('M0 -9L6 0L0 10L-6 0Z', ink, gold, 0.9)
+      art('M0 -6L3.5 0L0 6L-3.5 0Z', on ? color : '#465275')
+      if (on) {
+        glow(0, 0, 18, color, 0.7)
+        star(0, 0, 6 + sin(tick * 0.05))
+      }
+    })
   }
   function veil(top = 'c0', bottom = 'f0') {
     const { veil: v } = arena.realm()
@@ -169,40 +207,43 @@ const pantallas = (() => {
     return lifts[i]
   }
   function titleScreen() {
-    arena.sky()
-    veil('d0')
+    chapel()
     const [a, b, ...rest] = regions()
     text('ELIGE TU LEYENDA', 240, 18, 8, gold, { track: 3 })
-    headline('TITANOMAQUIA', 44, 28)
+    headline('TITANOMAQUIA', 46, 32)
+    rule(240, 54, 74)
     ;[a, b].forEach((r, i) => {
       const on = focus === i
       if (on) glow(r.x + r.w / 2, r.y + r.h / 2, 165, i ? '#7de9ee' : '#ff9168', 0.6)
-      clipped(r, () => {
-        if (i) arena.cover.naturalWidth && c.drawImage(shrunk(arena.cover, r.w, r.h), r.x, r.y, r.w, r.h)
-        else {
-          const { image } = arena.realms[0]
-          if (image.naturalWidth) c.drawImage(shrunk(image, 288, 162), r.x - 30, r.y - 4, 288, 162)
-          glow(r.x + 105, r.y + 100, 110, '#ff8a3d', 0.4)
-          for (const [n, x, y, dir, s] of [[0, 42, 126, 1, 1.4], [2, 180, 126, -1, 1.4], [1, 98, 128, 1, 1.55]])
-            arena.fighter(n, { x: r.x + x, y: r.y + y, dir, step: 0 }, s)
+      lancet(r, on, i ? '#7de9ee' : '#ff9168', () => {
+        const image = i ? arena.cover : arena.realms[0].image
+        if (image.naturalWidth) c.drawImage(shrunk(image, 288, 162), r.x - (i ? 84 : 74), r.y, 288, 162)
+        c.fillStyle = fade(0, r.y + 52, 0, r.y + 126, '#060a1a00', '#060a1a77', '#060a1aff')
+        c.fillRect(r.x, r.y + 52, r.w, 110)
+        if (i) {
+          if (arena.explorer.naturalWidth) c.drawImage(arena.explorer, r.x + 4, r.y + 9, 170, 116)
+        } else {
+          // Two tiers keep all three faces and weapons clear of the caption.
+          for (const x of [43, 135]) {
+            disc(r.x + x, r.y + 95, 23, 3, '#090b19', gold + '80', 0.6)
+            glow(r.x + x, r.y + 95, 16, gold, 0.32)
+          }
+          disc(r.x + 83, r.y + 119, 32, 3, '#060a1a', '#c398ffa0', 0.5)
+          for (const [n, x, y, dir, scale] of [[0, 43, 95, 1, 0.91], [2, 135, 95, -1, 0.9], [1, 83, 119, 1, 1.1]])
+            arena.fighter(n, { x: r.x + x, y: r.y + y, dir, step: 0 }, scale)
         }
-        c.fillStyle = fade(0, r.y + 84, 0, r.y + r.h, '#060a1a00', '#060a1ae0', '#060a1af8')
-        c.fillRect(r.x, r.y + 84, r.w, 90)
+        rule(r.x + r.w / 2, r.y + 123, 75)
       })
-      const p = plate(r.x, r.y, r.w, r.h, 9)
-      ink2(p, null, ink, 4.5)
-      ink2(p, null, on ? ivory : gold + 'aa', on ? 2 : 1.1)
       const x = r.x + r.w / 2
-      text(i ? 'Ecos del Olympo' : 'El asalto al Olimpo', x, r.y + 138, 15, ivory, { room: 190 })
-      say(i ? 'Aventura de Lía  ·  Ceto, Morfeo y Helios' : 'Tres titanes contra tres dioses  ·  Una vida', x, r.y + 152, 8.4, pale, 194)
+      text(i ? 'Ecos de la Tierra' : 'El asalto al Olimpo', x, r.y + 138, 15, ivory, { room: 161 })
+      say(i ? 'Lía  ·  Ciencia y magia tras el Colapso' : 'Tres titanes contra tres dioses  ·  Una vida', x, r.y + 152, 8.4, pale, 164)
     })
     rest.forEach((r, i) => pill(r, i + 2))
     prompts(263, [['Enter', 'Elegir']])
     retos.draw()
   }
   function menu() {
-    arena.sky()
-    veil()
+    chapel()
     headline('EL ASALTO AL OLIMPO', 38, 25)
     rule(240, 49, 110)
     const seed = sharedSeed() === undefined ? '' : '  ·  Semilla ' + location.hash.slice(1).toUpperCase()
@@ -214,19 +255,27 @@ const pantallas = (() => {
       const on = focus === i,
         x = r.x + r.w / 2,
         a = shut ? '#8f96b8' : cast[n][1]
-      panel(r.x, r.y, r.w, r.h, on, a)
-      clipped(r, () => {
-        glow(x, 146, 70, a, on ? 0.75 : 0.45)
-        halo(x, 142, 46, a + '88', 24)
-        if (i === 1) arena.clock(x, 142, 34, tick)
-        if (i === 2) arena.phoenix(x - 14, 112, 1, tick, 0.75)
-        if (i === 3 && !shut) arena.thread(x, 142, 40, tick)
-        disc(x, 186, 36, 3, '#05030dbb')
-        if (shut) c.globalAlpha = 0.35
-        arena.fighter(n, { x: x + (i === 1 ? 3 : 0), y: 186, dir: 1, step: 0 }, 1.6 + 0.14 * lift(i, on))
+      lancet(r, on, a, () => {
+        const image = arena.realms[n === LIA ? 1 : [0, 8, 5][n]].image
+        if (image.naturalWidth) c.drawImage(shrunk(image, 248, 140), x - 124, r.y, 248, 140)
+        c.fillStyle = fade(0, r.y, 0, 218, ink + '50', ink + '66', '#030515')
+        c.fillRect(r.x, r.y, r.w, r.h)
+        const zoom = lift(i, on)
+        const foot = 182
+        glow(x, 146, 59, a, on ? 0.6 : 0.27)
+        if (i !== 1) halo(x, 148, 32, a + '66', 16)
+        c.fillStyle = fade(0, 158, 0, 187, '#04061600', '#040616')
+        c.fillRect(r.x, 158, r.w, 68)
+        disc(x, foot, 32, 3, '#040617', a + '99', 0.5)
+        if (shut) c.globalAlpha = 0.48
+        // Leave the entire figure, from helmet to boots, above the nameplate.
+        const scale = [1.32, 1.12, 1.15, 1.24][i]
+        arena.fighter(n, { x: x + [9, 2, 3, -3][i], y: foot, dir: 1, step: 0 }, scale + 0.05 * zoom)
+        c.globalAlpha = 1
+        rule(x, 188, 45)
       })
       text(cast[n][0], x, 203, 14, ivory, { track: 0.6, room: 94 })
-      say(shut ? 'Termina Ecos del Olympo' : powers[n].name, x, 216, 9.6, a, 94)
+      say(shut ? 'Termina Ecos de la Tierra' : powers[n].name, x, 216, 9.6, a, 94)
     })
     const n = retos.order[min(3, focus)]
     say(n === LIA && !practice && !retos.lia() ? 'Lía se une cuando terminas su aventura. En la práctica ya puedes probarla.' : powers[n].hint, 240, 237, 9.2, pale, 400)
@@ -248,7 +297,7 @@ const pantallas = (() => {
       arena.fighter(n, { x, y: 114, dir: 1, step: 0 }, 0.95)
       c.restore()
       text(cast[n][0], x, 61, 10.5, ivory, { track: 0.6 })
-      say(shut ? 'Termina Ecos del Olympo' : retos.record(n), x, 126, 8.2, cast[n][1], 102)
+      say(shut ? 'Termina Ecos de la Tierra' : retos.record(n), x, 126, 8.2, cast[n][1], 102)
     })
     all.forEach((r, i) => {
       if (i > 15) return pill(r, i)
@@ -493,18 +542,24 @@ const pantallas = (() => {
     trail[who] = trail[who] < ratio || trail[who] > 1 ? ratio : max(ratio, trail[who] - 0.006)
     at(x, 0, side, 1, 0, () => {
       const bar = (w) => new Path2D(`M38 18H${38 + w}L${34 + w} 26.5H38Z`)
-      ink2(bar(152), '#0a0f22', ink, 3.4)
+      const metal = fade(0, 15, 0, 30, '#af7446', ivory, gold, '#946039')
+      art('M32 16H190L206 22L190 28H32Z', ink, metal, 0.8)
+      art('M183 22L194 18L204 22L194 26Z', ink, metal, 0.6)
+      star(195, 22, 4, color)
+      ink2(bar(152), '#0a0f22', ink, 2)
       if (trail[who] > 0.02) ink2(bar(max(4, 152 * trail[who])), '#fff3d2aa')
       if (ratio > 0) {
         ink2(bar(max(4, 152 * ratio)), fade(0, 18, 0, 26, ivory, color, color))
       }
       for (let i = 1; i < 5; i++) line(38 + i * 30.4, 18, 37 + i * 30.4, 26.5, ink + '99', 0.7)
-      ink2(bar(152), null, gold, 1)
-      disc(23, 23, 17.5, 17.5, ink)
+      ink2(bar(152), null, metal, 0.8)
+      art('M23 1L29 8L45 22L32 36L23 45L14 36L2 22L15 8Z', ink, metal, 1)
+      disc(23, 23, 18.5, 18.5, ink, metal, 0.9)
+      star(23, 42, 4, color)
     })
     at(x + side * 23, 23, side, 1, 0, () => {
       if (picture) c.drawImage(picture, -17, -17, 34, 34)
-      disc(0, 0, 16, 16, null, gold, 1.5)
+      disc(0, 0, 16.5, 16.5, null, fade(0, -16, 0, 16, ivory, gold, '#9f6147', ivory), 1.1)
     })
     if (!picture) star(x + side * 23, 23, 15, color)
     text(name, x + side * 42, 14, 10.5, ivory, { align: side > 0 ? 'left' : 'right', track: 0.4 })
@@ -531,7 +586,10 @@ const pantallas = (() => {
     c.fillRect(42.6, 33.6, 60.8 * glory, 2.8)
     at(240, 20, U, U, 0, () => {
       art('M0 -44L38 0L0 44L-38 0Z', '#141b34', ink, 8)
-      art('M0 -44L38 0L0 44L-38 0Z', null, gold, 3)
+      art('M0 -44L38 0L0 44L-38 0Z', null, gold, 2)
+      art('M0 -35L30 0L0 35L-30 0Z', ink, '#997453', 1.5)
+      star(0, 41, 10, gold)
+      star(0, -41, 10, gold)
     })
     text(['I', 'II', 'III', 'IV'][level], 240, 23.6, 10.5, gold)
     c.fillStyle = gold

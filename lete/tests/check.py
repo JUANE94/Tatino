@@ -18,6 +18,10 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     html = path.read_text()
     page.set_content('<script>window.requestAnimationFrame=()=>{}</script>' + html)
     page.wait_for_function("scene==='title'", polling=50, timeout=6000)
+    # The offline build must contain both family portraits and the playable character sheets.
+    missing = page.evaluate("""() => ['semilla', 'madre', 'pluma', 'fauna', 'arcos', 'estacion', 'vigias', 'camaras', 'tornos', 'linea']
+        .filter(name => !vida.usable(name) || !vida.images[name].src.startsWith('data:image/webp'))""")
+    assert not missing, missing
     page.evaluate('learn()')
     page.add_script_tag(content=(here / 'campaign.js').read_text())
     for i in [0, 1]:
@@ -89,9 +93,14 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     phone.evaluate("()=>{tap('escape');tap('q')}")
     phone.touchscreen.tap(286,283)
     phone.wait_for_function('trial&&trial.index===0')
-    phone.locator('[data-k=w]').tap()
+    # Resolve the target once so a second layout check cannot outlast the jump.
+    button = phone.locator('[data-k=w]')
+    button.wait_for(state='visible')
+    box = button.bounding_box()
+    jump = (box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+    phone.touchscreen.tap(*jump)
     phone.wait_for_function("!keys.w&&p.y<545")
-    phone.locator('[data-k=w]').tap()
+    phone.touchscreen.tap(*jump)
     phone.wait_for_function("p.wing>0")
     phone.wait_for_function('p.ground',timeout=3000)
     phone.touchscreen.tap(621, 29)

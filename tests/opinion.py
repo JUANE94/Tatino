@@ -51,7 +51,7 @@ with sync_playwright() as pw:
     assert page.evaluate("!opinion.open && mode==='lost'")
     print(text)
 
-    # From the pause, with a finger; then Ecos del Olympo
+    # From the pause, with a finger; then Ecos de la Tierra
     phone = dict(viewport={'width': 844, 'height': 390}, has_touch=True, is_mobile=True)
     page = opened('index.html', **phone)
     page.wait_for_function("mode==='title'")

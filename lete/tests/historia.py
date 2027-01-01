@@ -1,4 +1,4 @@
-"""Historia de Ecos del Olympo: caminos de las prisiones, carceleros, armas, habilidades, diálogos, menús y partida guardada."""
+"""Historia de Ecos de la Tierra: caminos de las prisiones, carceleros, armas, habilidades, diálogos, menús y partida guardada."""
 import shutil
 import sys
 from pathlib import Path
@@ -21,7 +21,7 @@ with sync_playwright() as pw:
         page.wait_for_function(READY, polling=50)
         page.evaluate("""()=>{learn();window.go=n=>{for(let i=0;i<n;i++){update();pressed={}}};window.hit=k=>{const s=scene;tap(k);if(s==='play')go(1)};window.check=(ok,w)=>{if(!ok)throw Error(w)}
           window.put=(x,y)=>{p.x=x;p.y=y;p.vx=p.vy=0;p.inv=60;freeze=0;go(2)}
-          window.fresh=(n)=>{historia.forget();start();hit('e');bells=2;if(n!==undefined){historia.told.add('llamada'+n);historia.enterLevel(n)}}}""")
+          window.fresh=(n)=>{historia.forget();start();hit('e');bells=2;historia.told.add('don2');if(n!==undefined){historia.told.add('llamada'+n);historia.enterLevel(n)}}}""")
 
     load()
     # Every step of the prisons can be reached with the plain jump. Pendulums count at the middle of their swing.

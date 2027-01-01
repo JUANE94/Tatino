@@ -89,7 +89,7 @@ const luz = (() => {
     }
     if (flash > 0) {
       page.globalCompositeOperation = 'source-atop'
-      page.globalAlpha = flash
+      page.globalAlpha = flash * 0.65
       page.fillStyle = '#fff6e2'
       page.fillRect(0, 0, w, h)
     }
@@ -113,9 +113,26 @@ const luz = (() => {
       }
     }))
   }
+  // A low-resolution fan of light, reused by every scene in the same realm.
+  function shafts(r) {
+    return (r.shafts ||= arena.kit.sheet(320, 220, 0.5, () => {
+      const { fade, seed } = arena.kit
+      for (let i = 0; i < 16; i++) {
+        const x = 120 + seed(i + 11) * 160, w = 3 + seed(i * 5) * 19
+        const base = (x - 120) * 1.65
+        c.fillStyle = fade(0, 0, 0, 220, r.light + '00', r.light + '24', r.light + '00')
+        c.fill(new Path2D(`M${x} 0h${w}L${base + w * 2} 220H${base}Z`))
+      }
+    }))
+  }
   function fog(r, scroll = 0) {
     const page = mist(r),
       old = c.globalAlpha
+    if (rich) {
+      const drift = 11 * sin(tick * 0.009) - 30 * sin(scroll * 0.006)
+      c.globalAlpha = old * (0.54 + 0.19 * cos(tick * 0.015))
+      c.drawImage(shafts(r), 64 + drift, -14, 320, 220)
+    }
     for (const [y, h, speed, a, k] of [[146, 88, -0.18, 0.75, 0.4]]) {
       const x = -((((tick * speed + scroll * k) % 480) + 480) % 480)
       c.globalAlpha = old * a
@@ -157,7 +174,15 @@ const luz = (() => {
       k = 1 - t,
       old = c.globalCompositeOperation
     c.globalCompositeOperation = 'lighter'
-    glow(x, y, r, color, 0.36 * k)
+    glow(x, y, r, color, 0.19 * k)
+    if (rich && t < 0.48) {
+      const energy = 1 - t / 0.48
+      at(x, y, r / 44, energy, 0.42 * sin(x), () => {
+        c.globalAlpha *= energy
+        arena.kit.art('M-58 0Q-8 -1 -4 -4L0 -24L3 -3L58 0L3 3L0 24L-4 4Z', ivory)
+        glow(0, 0, 22, color, 0.4)
+      })
+    }
     at(x, y, 1, 1, x * 0.7, () => {
       for (let i = 0; i < 9; i++) {
         const a = (i * PI * 2) / 9 + sin(i * 91 + x) * 0.3,

@@ -1,6 +1,6 @@
 // Alternate rules for the trials. The campaign owns its own room layout and progression.
 let trial = null
-const arenas = ['Atrio del Lete', 'Ceto', 'Jardín del sueño', 'Morfeo', 'Reloj del cielo', 'Helios']
+const arenas = ['Ciudad sumergida', 'Ceto', 'Invernadero', 'Morfeo', 'Reactor solar', 'Helios']
 const courses = [
   {
     w: 4450,
@@ -873,7 +873,8 @@ function drawCourier() {
   if (!trial) t = clock / 60
   if (p.wing) {
     const k = min(1, (32 - p.wing) * 0.15, p.wing * 0.085)
-    giftWings(p.x, p.y - 52, 0.8 * k, k)
+    if (vida.usable('fauna')) tierra.flight(p.x, p.y - 52, p.wing, k)
+    else giftWings(p.x, p.y - 52, 0.8 * k, k)
   }
   if (p.rope) {
     const r = p.rope,
@@ -891,6 +892,7 @@ function drawCourier() {
     }
   }
   const spin = p.rope ? p.rope.theta * 0.38 * p.rope.dir : 0
+  if (rico && p.dash) tierra.wake(p.x, p.y, p.dir, p.dash)
   vida.drawVeil()
   push(p.x, p.y - 50, 1, 1, spin)
   if (golpes.mine()) vida.body(-178, -166, 356, 256, () => lia(0, 50, p.dir, 1, p))
@@ -1107,7 +1109,7 @@ function trialMenu() {
   }
   const next = won
     ? trial.index === 5
-      ? 'Volver al atrio'
+      ? 'Volver a la ciudad'
       : 'Siguiente prueba'
     : lost
       ? 'Reintentar'

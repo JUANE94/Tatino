@@ -22,8 +22,35 @@ const bestias = (() => {
     cuerpo: [363, 1721, 292, 543, 144, 288, 1.0526],
     lanza: [659, 1721, 156, 550, 78, 321, 1.1111],
   }
+  // Source rectangles on custodios.webp and bounds relative to each moving joint.
+  // Ceto's two rows of teeth meet at the same hinge even when the skull turns.
+  const guardians = {
+    craneo: [12, 0, 495, 400, -439, -346, 620, 420],
+    mandibula: [519, 180, 485, 216, -417, -32, 481, 206],
+    alta: [1032, 20, 500, 416, -12, -312, 379, 343],
+    baja: [1032, 20, 500, 416, -8, -226, 238, 240],
+    morfeo: [126, 450, 254, 555, -148, -271, 296, 555],
+    cuerpo: [567, 430, 408, 588, -182, -251, 364, 528],
+    oro: [1090, 451, 419, 550, -23, -303, 285, 488],
+  }
+  const portraits = {
+    Ceto: [92, 111, 280, 280],
+    Morfeo: [152, 506, 208, 208],
+    Helios: [665, 462, 210, 210],
+  }
+  function portrait(name) {
+    if (!portraits[name] || !vida.usable('custodios')) return false
+    c.drawImage(vida.images.custodios, ...portraits[name], 0, 0, 90, 90)
+    return true
+  }
   const ready = () => page.complete && page.naturalWidth > 0
   function part(name, px = 0, py = 0, turn = 0, sx = 1, sy = 1) {
+    if (guardians[name] && vida.usable('custodios')) {
+      push(px, py, sx, name === 'baja' ? -sy : sy, turn)
+      c.drawImage(vida.images.custodios, ...guardians[name])
+      pop()
+      return
+    }
     if (!ready()) return
     const [x, y, w, h, u, v, k] = rig[name]
     push(px, py, k * sx, k * sy, turn)
@@ -31,30 +58,43 @@ const bestias = (() => {
     pop()
   }
 
-  // Small creatures: a moth with a helm and a beetle with a shield for a back.
+  // Los polinizadores y los recolectores todavía llevan sensores de la red.
+  // El cristal se abre en el mismo instante en que comienza el aviso del golpe.
   function monster(e) {
-    const cue = e.wind > 0,
-      big = e.elite ? 1.18 : 1
+    const cue = e.wind > 0, big = e.elite ? 1.18 : 1
+    const lens = cue ? '#ff4e53' : e.elite ? '#f477ef' : '#ffc476'
+    const pulse = sin(clock * 0.13 + e.phase)
     push(e.x, e.y, e.dir * big, big)
+    const sheet = vida.images.fauna
+    if (e.elite) glow(0, -42, 94, lens, 0.48)
     if (e.fly) {
-      const beat = sin(clock * 0.2 + e.phase)
-      push(0, -36, 1, 1, cue ? -0.12 : 0.05 * sin(clock * 0.05 + e.phase))
-      for (const d of [-1, 1]) part('ala', d * 5, 1, d * (cue ? -0.3 : -0.08 + 0.2 * beat), d * (cue ? 1.05 : 0.78 + 0.22 * beat), 1)
-      part('polilla', 0, 1.5 * beat)
-      glow(0, -2, 24, cue ? rose : '#ffbf5a', 0.7)
+      push(0, -39 + 3 * pulse, 1, 1, cue ? -0.15 : pulse * 0.09)
+      for (const d of [-1, 1]) {
+        const beat = sin(clock * 0.32 + e.phase)
+        push(d * 4, -6, d, 0.95 + 0.13 * beat, d * (cue ? -0.16 : 0.36 + beat * 0.38))
+        c.drawImage(sheet, 5, 620, 605, 615, -4, -57, 72, 61)
+        pop()
+      }
+      c.drawImage(sheet, 756, 8, 351, 623, -24, -54, 48, 92)
+      for (const d of [-1, 1]) glow(d * 3, -26, cue ? 16 : 6, lens, 0.69)
       pop()
     } else {
-      const stride = (j) => sin(clock * 0.13 + j * 2.1) * (cue ? 0.08 : 0.34)
-      for (const [j, x] of [-34, -3, 25].entries()) part('pata2', x, -20, stride(j + 1.5))
-      push(0, -38 + sin(clock * 0.1) * 1.4, cue ? 1.08 : 1, cue ? 0.86 : 1, cue ? 0.1 : 0)
-      part('escarabajo')
-      glow(51, 8, 20, cue ? rose : '#ffbf5a', 0.7)
+      for (let j = 0; j < 6; j++) {
+        const x = (j % 3 - 1) * 29
+        push(x, -25, x > 0 ? -1 : 1, 1, cue ? 0 : sin(clock * 0.15 + 2.4 * j) * 0.32)
+        art('M-8 -2L-15 9L-8 26L-4 12L9 4Z', '#25243a', ink, 2.6)
+        art('M-13 9L-10 5L-6 7L-10 10Z', '#ebc585')
+        pop()
+      }
+      push(0, -13 + 1.6 * pulse, 1, cue ? 0.87 : 1)
+      c.drawImage(sheet, 18, 95, 626, 463, -55, -59, 117, 59)
+      glow(39, -18, 20, lens, 0.62)
+      star(39, -18, cue ? 10 : 4, lens)
       pop()
-      for (const [j, x] of [-47, -18, 13].entries()) part('pata', x, -20, stride(j))
     }
     if (cue) {
       glow(0, -40, 70, rose, 0.5)
-      star(0, e.fly ? -112 : -106, 16 + sin(clock * 0.25) * 5, rose)
+      star(0, e.fly ? -110 : -103, 16 + sin(clock * 0.25) * 5, rose)
     }
     pop()
   }
@@ -62,7 +102,19 @@ const bestias = (() => {
   // Ceto: the neck stays, the skull and the jaw part around one hinge.
   function ceto(x, y, s, open, eye, rot) {
     push(x, y, s * 1.03, s * 1.03, rot)
-    part('cuello', 90, 20, 0.02 * sin(t * 1.4))
+    push(90, 20, 1, 1, 0.02 * sin(t * 1.4))
+    part('cuello')
+    if (vida.usable('custodios')) {
+      // The overlapping scales turn with the neck, independently of the jaw.
+      for (let i = 0; i < 6; i++) {
+        push(50 + i * 44, -142 + i * 42, 0.84, 0.84, 0.59)
+        art('M-42 -12Q-4 -46 67 -6L49 64L-18 134Q-4 60 -42 -12Z', grad(-30, 0, 62, 70, '#082340', '#176280', '#07152b'), '#050c20', 6)
+        art('M-39 -10Q-4 -41 63 -5L52 7Q0 -17 -39 -10Z', grad(0, -26, 0, 6, '#ffeead', '#b57638', '#48243a'))
+        art('M-2 15L25 1L4 57L-11 71Z', '#2bc7e2', '#0d3a56', 4)
+        pop()
+      }
+    }
+    pop()
     const jaw = -0.42 * open + 0.05,
       skull = 0.13 * open
     art(`M-290 ${-10 - 60 * open}L120 -70L130 120L-150 ${140 + 110 * open}Z`, '#03060f')
@@ -114,6 +166,6 @@ const bestias = (() => {
     pop()
     pop()
   }
-  return { ready, monster, ceto, dream, warden }
+  return { ready, portrait, monster, ceto, dream, warden }
 })()
 const { monster, ceto, dream, warden } = bestias

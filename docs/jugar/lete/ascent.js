@@ -367,7 +367,7 @@ function ascentMenu() {
           ? 'El río te reclama'
           : pause
             ? 'Pausa'
-            : 'Ecos del Olympo'
+            : 'Ecos de la Tierra'
   text(tag, x, 76, 21, color, 'Templo', 4)
   const heading = confirm
     ? '¿Volver al inicio?'
@@ -392,7 +392,7 @@ function ascentMenu() {
   } else if (prize) {
     line1 = gift.story
     line2 = gift.line
-    label = end ? 'Jugar Eclipse' : area === 0 ? 'Ir al Jardín del sueño' : 'Ir al Reloj del cielo'
+    label = end ? 'Jugar Eclipse' : area === 0 ? 'Ir al Invernadero' : 'Ir al Reactor solar'
   } else if (end) {
     line1 = 'El río guarda tres nombres más. El tuyo sigue en la orilla.'
     line2 = 'Has vencido a los tres guardianes en su forma más fuerte.'
@@ -421,7 +421,7 @@ function ascentMenu() {
       ? 'Tu hilo sigue intacto. Los poderes que robaste te acompañan.'
       : 'Tres guardianes custodian la voz de tu madre.'
     line2 = 'Véncelos, roba sus dones y úsalos contra el siguiente.'
-    label = altar.next ? 'Continuar   ·   ' + next : 'Entrar al Atrio'
+    label = altar.next ? 'Continuar   ·   ' + next : 'Entrar a la ciudad'
   }
   text(line1, x, 238, 23, ivory, 'Georgia', 0, 400)
   text(line2, x, 277, 22, color, 'Georgia')

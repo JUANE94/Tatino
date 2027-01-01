@@ -145,6 +145,18 @@ const golpes = (() => {
       edge.lineTo(cos(u) * (r - 3), sin(u) * (r - 3))
     }
     paint(edge, null, light, 3.4)
+    if (!rico) return
+    // Astillas de luz en la cara exterior del filo, sin ampliar su alcance.
+    for (let i = 0; i < 7; i++) {
+      const t = (i + 1) / 8, angle = a + (b - a) * t
+      const length = (i % 3 + 1) * 4
+      push(0, 0, 1, b > a ? 1 : -1, angle)
+      push(r + 3 + (i % 3) * 3, 0, 1, length / 10)
+      art('M0 0L-1 -16L2 -5Z', i % 2 ? light : hue)
+      pop()
+      pop()
+    }
+    glow(cos(b) * r, sin(b) * r, 47, light, 0.41)
   }
   // In the world, over Lía
   function world() {

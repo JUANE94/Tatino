@@ -1,4 +1,4 @@
-// Criaturas de Ecos del Olympo: segundos ataques, escudos y élites.
+// Criaturas de Ecos de la Tierra: segundos ataques, escudos y élites.
 const criaturas = (() => {
   const times = { leap: [44, 34], ward: [18, 120], dive: [50, 56], fan: [52, 8] }
   const lessons = {

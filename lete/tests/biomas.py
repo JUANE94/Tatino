@@ -1,4 +1,4 @@
-"""Lugares ocultos de Ecos del Olympo: entrada, voces, recuerdo, regreso, caminos posibles y reglas de cada bioma."""
+"""Lugares ocultos de Ecos de la Tierra: entrada, voces, recuerdo, regreso, caminos posibles y reglas de cada bioma."""
 import shutil
 from pathlib import Path
 

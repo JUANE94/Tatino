@@ -1,4 +1,4 @@
-// Armas, habilidades, ecos y cofres de la historia de Ecos del Olympo.
+// Armas, habilidades, ecos y cofres de la historia de Ecos de la Tierra.
 const arsenal = (() => {
   // reach: how much further than the blade; cut: damage of the three blows; wait: steps between blows
   const weapons = [
@@ -289,9 +289,12 @@ const arsenal = (() => {
       art('M42 -14L62 -17L66 9L44 8Z', '#d8a45c', ink, 3)
       vida.usable('fuego') ? (push(60, 6, 1, 1, PI / 2 - 0.25), vida.fire(0, 6, 70, 'cian', 0, 3), pop()) : glow(74, -4, 34, weapons[3].hue, 1)
       glow(76, -4, 40, weapons[3].hue, 0.7)
-    } else {
-      art('M-6 -2L9 -6L42 -5Q66 -6 74 -23Q69 -2 48 2H8L-5 3Z', ivory, ink, 2.4)
-      art('M10 -6L7 6M2 0L28 -1', null, gold, 3)
+    } else if (vida.usable('pluma')) tierra.sabre()
+    else {
+      art('M-7 -4L14 -5L56 -8L77 -17L64 -2L22 4H-7Z', '#d2fffb', ink, 2.8)
+      art('M15 2L22 -3L58 -6L69 -11L59 -3Z', '#39b8bc')
+      art('M9 -11L17 -6L21 6L10 9Z', '#214255', ink, 1.8)
+      star(15, -1, 5, ice)
     }
   }
   function world() {

@@ -303,7 +303,7 @@ const encargos = (() => {
       weapon = own ? 0 : quest.id[1] === '2' ? quest.titan + 1 : null
     rect(0, 0, 1280, 720, '#060a1ae6')
     glow(260, 330, 380, hue, 0.45)
-    if (own) star(250, 330, 120 + 8 * sin(time * 0.05), ivory)
+    if (own) tierra.mother(220, 530, -1)
     else historia.titan(quest.titan, 250, 530, 0.98)
     marco.plate(800, 330, 800, 390, false, hue, 24)
     const lines = (s, y, size, col) => historia.wrap(s, 700, size).forEach((l, i) => marco.say(l, 800, y + i * size * 1.4, size, col, { face: 'Georgia' }))

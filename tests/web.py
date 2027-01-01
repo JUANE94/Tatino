@@ -1,4 +1,4 @@
-"""Abre la web como en GitHub Pages, bajo /Tatino/: portada, juego y Ecos del Olympo."""
+"""Abre la web como en GitHub Pages, bajo /Tatino/: portada, juego y Ecos de la Tierra."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -50,8 +50,12 @@ with TemporaryDirectory() as root, sync_playwright() as p:
         lete = browser.new_page()
         lete.on('response', lambda r: r.status >= 400 and bad.append(f'{r.status} {r.url}'))
         lete.on('pageerror', lambda e: bad.append(str(e)))
-        lete.goto(home + 'jugar/lete/index.html')
-        lete.wait_for_timeout(400)
+        lete.goto(home + 'jugar/lete/')
+        lete.wait_for_function("scene === 'title'")
+        assert lete.evaluate("marco.items().some(item => item[0] === 'Elegir juego')")
+        lete.keyboard.press('Escape')
+        lete.wait_for_url(home + 'jugar/index.html')
+        lete.wait_for_function("mode === 'title'")
         assert not bad, bad
         lete.close()
         page.close()
