@@ -66,7 +66,7 @@ python3 build.py Titanomaquia.html
 
 El primero incluye solo la aventura de Lía. El segundo integra también el Asalto y el selector. Los ZIP con nombres antiguos y el paquete V35 corresponden a ediciones anteriores.
 
-La portada de GitHub Pages se edita en [docs/index.html](docs/index.html) y sus capturas están en [docs/img](docs/img). El script [web.py](web.py) reconstruye `docs/jugar/` y `docs/video/` desde las fuentes. Tras cambiar scripts, imágenes o recursos, ejecuta
+La portada de GitHub Pages, dedicada a Ecos de la Tierra, abre el juego en un marco y se edita en [docs/index.html](docs/index.html) y sus capturas están en [docs/img](docs/img). El script [web.py](web.py) reconstruye `docs/jugar/` y `docs/video/` desde las fuentes. Tras cambiar scripts, imágenes o recursos, ejecuta
 
 ```sh
 python3 web.py

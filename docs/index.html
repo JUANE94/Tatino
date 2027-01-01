@@ -1,181 +1,413 @@
 <!doctype html>
 <html lang="es">
+<head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Ecos de la Tierra y El asalto al Olimpo · Titanomaquia</title>
-<meta name="description" content="Explora con Lía una Tierra inundada donde cada amanecer cuesta un recuerdo. O elige un titán y asalta el Olimpo. Dos juegos gratis en el navegador." />
-<meta name="theme-color" content="#12050a" />
+<title>Ecos de la Tierra</title>
+<meta name="claude:search" content="Página del videojuego Ecos de la Tierra, una aventura de acción y plataformas 2D de tipo metroidvania que se juega dentro de la propia página. Reúne la historia, la campaña, los jefes, las galerías, las armas, los encargos, los lugares ocultos, la música y los controles. Ilustración nocturna en verde azulado con una heroína con máscara de lechuza y un hilo rojo." />
+<meta name="description" content="Guía a Lía por una Tierra inundada donde cada amanecer cuesta un recuerdo. Aventura de acción y plataformas 2D, gratis en el navegador." />
+<meta name="theme-color" content="#06171f" />
 <link rel="canonical" href="https://juane94.github.io/Tatino/" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="Ecos de la Tierra y El asalto al Olimpo" />
-<meta property="og:description" content="Explora con Lía una Tierra inundada donde cada amanecer cuesta un recuerdo. O elige un titán y asalta el Olimpo. Dos juegos gratis en el navegador." />
+<meta property="og:title" content="Ecos de la Tierra" />
+<meta property="og:description" content="Guía a Lía por una Tierra inundada donde cada amanecer cuesta un recuerdo. Gratis en el navegador." />
 <meta property="og:url" content="https://juane94.github.io/Tatino/" />
-<meta property="og:image" content="https://juane94.github.io/Tatino/img/compartir.jpg" />
+<meta property="og:image" content="https://juane94.github.io/Tatino/img/compartir-ecos.jpg" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:locale" content="es_ES" />
 <meta name="twitter:card" content="summary_large_image" />
-<link rel="icon" href="img/icono-180.png" />
-<link rel="apple-touch-icon" href="img/icono-180.png" />
-<link rel="preload" href="jugar/arte/cinzel.ttf" as="font" type="font/ttf" crossorigin />
+<link rel="icon" href="img/icono-ecos.png" />
+<link rel="apple-touch-icon" href="img/icono-ecos.png" />
 <style>
-  @font-face { font-family: Templo; src: url(jugar/arte/cinzel.ttf); font-weight: 400 900; font-display: swap }
-  :root { color-scheme: dark; --noche: #12050a; --hueso: #fff0d4; --oro: #ffd77f; --brasa: #ff6a3d }
+  @font-face { font-family: Templo; src: url(jugar/lete/assets/cinzel.ttf); font-weight: 400 900; font-display: swap }
+  :root { color-scheme: dark; --fondo: #06171f; --hueso: #f4ecd9; --suave: #b9cdd0; --hilo: #e5324a; --brote: #8ff0b0 }
   * { box-sizing: border-box; min-width: 0 }
-  html { scroll-behavior: smooth }
-  body { margin: 0; background: var(--noche); color: var(--hueso); font: 17px/1.55 Georgia, 'Times New Roman', serif; overflow-x: clip }
-  h1, h2, h3, .jugar { font-family: Templo, Georgia, serif; line-height: 1.08; text-wrap: balance }
-  h1, h2, h3, p, dl, dd { margin: 0 }
-  h2 { font-size: clamp(30px, 4.4vw, 50px); font-weight: 700 }
-  a { color: var(--oro); text-underline-offset: 4px }
-  a:focus-visible, video:focus-visible { outline: 3px solid var(--hueso); outline-offset: 4px }
-  img, video { display: block; max-width: 100% }
-  .banda { padding: clamp(48px, 7vw, 96px) max(5vw, 20px, env(safe-area-inset-right)) clamp(48px, 7vw, 96px) max(5vw, 20px, env(safe-area-inset-left)) }
-  .dentro { max-width: 1180px; margin: auto }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px }
+  body { margin: 0; background: var(--fondo); color: var(--hueso); font: 17px/1.55 Georgia, 'Times New Roman', serif; overflow-x: clip }
+  body.jugando { overflow: hidden }
+  h1, h2, h3, h4, button, .boton, nav a { font-family: Templo, Georgia, serif }
+  h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; padding: 0 }
+  h1, h2, h3, h4 { line-height: 1.1; text-wrap: balance }
+  h2 { font-size: clamp(30px, 4.2vw, 50px); font-weight: 700 }
+  h3 { font-size: clamp(22px, 2.2vw, 28px) }
+  h4 { font-size: 19px }
+  p { max-width: 62ch }
+  ul, ol { list-style: none }
+  a { color: var(--brote); text-underline-offset: 4px }
+  img { display: block; max-width: 100%; height: auto }
+  :focus-visible { outline: 3px solid var(--brote); outline-offset: 3px }
+  small { font-size: 14px; color: var(--suave) }
 
-  .portada { position: relative; min-height: min(100svh, 940px); display: grid; align-items: center; background: url(img/wide.webp) 72% 100% / cover }
-  .portada::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #12050ae6, #12050a99 34%, #12050a00 60%) }
-  .portada > div { position: relative; width: 100%; max-width: 1180px; margin: auto }
-  h1 { font-size: clamp(39px, 6.2vw, 84px); font-weight: 800; color: var(--oro); text-shadow: 0 3px 0 #2b0a0d, 0 0 40px #12050a }
-  .lema { font: 600 clamp(21px, 2.5vw, 32px)/1.25 Templo, Georgia, serif; margin: 14px 0 }
-  .portada p:not(.lema) { max-width: 25em; text-shadow: 0 1px 8px #12050a }
-  .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; margin-top: 28px }
-  .acciones > a { padding-block: 10px }
-  .jugar { display: inline-block; background: var(--oro); color: #2b0a0d; font-size: 23px; font-weight: 800; text-decoration: none; padding: 17px 36px 15px; border-radius: 4px; box-shadow: 0 5px 0 #a35a1e }
-  .acciones > .jugar { padding: 17px 36px 15px }
-  .jugar:hover { background: #ffe7ad }
-  .jugar:active { transform: translateY(4px); box-shadow: 0 1px 0 #a35a1e }
+  button, .boton { min-height: 48px; padding: 11px 22px 9px; border: 1px solid #f4ecd966; border-radius: 3px; background: #06171fb0; color: var(--hueso); font-size: 17px; font-weight: 700; cursor: pointer }
+  button:hover { border-color: var(--hueso); background: #12323f }
+  button.jugar { background: var(--hilo); border-color: var(--hilo); color: #fff; font-size: 22px; padding: 16px 34px 13px }
+  button.jugar:hover { background: #c81f38 }
 
-  .trailer { background: #2b0a0d }
-  .trailer .dentro { display: grid; gap: 28px }
-  video { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 4px }
+  .banda { padding: clamp(56px, 7vw, 104px) max(5vw, 18px, env(safe-area-inset-right, 0px)) clamp(56px, 7vw, 104px) max(5vw, 18px, env(safe-area-inset-left, 0px)) }
+  .dentro { max-width: 1200px; margin: auto }
+  .intro { margin: 14px 0 34px; color: var(--suave) }
+  .rejilla { display: grid; gap: 34px 24px }
+  .dos { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .tres { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .ficha img { width: 100%; aspect-ratio: 16/9; object-fit: cover; margin-bottom: 14px; border-radius: 3px }
+  .ficha p { margin-top: 6px }
+  .premio { color: var(--brote) }
 
-  .titanes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) }
-  .titanes article { padding: 40px clamp(18px, 3vw, 44px) 52px; text-align: center }
-  .titanes img { width: min(100%, 340px); height: auto; margin: auto }
-  .titanes h2 { margin: 18px 0 8px; font-size: clamp(28px, 3.4vw, 42px) }
-  .titanes p { max-width: 21em; margin: auto }
-  .atlas { background: #6e2f14 } .cronos { background: #38215f } .prometeo { background: #0b4a4b }
+  .menu { position: sticky; top: 0; z-index: 5; background: #06171ff2; border-bottom: 1px solid #ffffff1f }
+  .menu div { max-width: 1240px; margin: auto; display: flex; gap: 4px 24px; align-items: center; overflow-x: auto; padding: 6px max(18px, env(safe-area-inset-left, 0px)) }
+  .menu a { flex: none; color: var(--hueso); text-decoration: none; font-size: 15px; font-weight: 600; padding: 12px 0 }
+  .menu a:hover { color: var(--brote) }
+  .menu button { flex: none; min-height: 44px; margin-left: auto; background: var(--hilo); border-color: var(--hilo); font-size: 15px; position: sticky; right: 0; box-shadow: 0 0 0 8px var(--fondo), 20px 0 0 8px var(--fondo) }
 
-  .ruta .dentro { display: grid; grid-template-columns: 1fr 1fr; gap: 24px clamp(28px, 5vw, 72px) }
-  .ruta h2 { grid-column: 1 / -1; margin-bottom: 10px }
-  .ruta h3 { color: var(--oro); font-size: 23px; margin-bottom: 6px }
+  .portada { position: relative; min-height: min(94svh, 900px); display: grid; align-items: center; overflow: hidden }
+  .portada > img { position: absolute; left: 0; top: 0; width: 82%; height: 100%; max-width: none; object-fit: cover; object-position: 40% 30%; -webkit-mask: linear-gradient(90deg, #000 58%, #0000 78%); mask: linear-gradient(90deg, #000 58%, #0000 78%) }
+  .portada > div { position: relative; margin-left: 62%; padding: 40px max(4vw, 18px) 40px 0 }
+  h1 { font-size: clamp(40px, 5.4vw, 80px); font-weight: 800; line-height: .98 }
+  .portada p { margin: 20px 0 26px; text-shadow: 0 1px 8px var(--fondo) }
+  .botones { display: flex; flex-wrap: wrap; gap: 12px }
+  .portada small { display: block; margin-top: 18px }
 
-  .controles { background: #ecd9b4; color: #2a1210 }
-  .controles .dentro { display: grid; grid-template-columns: 1.25fr 1fr; gap: 36px clamp(28px, 5vw, 72px) }
-  .controles h2 { grid-column: 1 / -1 }
-  dl { display: grid; grid-template-columns: auto 1fr; gap: 12px 20px; align-items: center }
-  kbd { display: inline-block; min-width: 40px; padding: 6px 11px 5px; text-align: center; font: 700 16px/1.3 Georgia, serif; background: #fff6e2; border: 2px solid #2a1210; border-bottom-width: 5px; border-radius: 6px }
-  .controles h3 { font-size: 21px; margin: 0 0 4px }
-  .controles h3:not(:first-child) { margin-top: 22px }
+  .historia .dentro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .62fr); gap: 24px 64px; align-items: center }
+  .historia ol { display: grid; gap: 22px; margin-top: 30px }
+  .historia h4 { margin-bottom: 4px }
+  .historia li p { color: var(--suave) }
+  .historia figure { text-align: center }
+  .historia img { margin: auto; max-height: 760px; width: auto }
 
-  .ecos { background: linear-gradient(#04182cd0, #04182cee), url(jugar/arte/tierra.webp) center / cover }
-  .ecos p { max-width: 34em; margin-top: 14px }
-  .ecos p + .jugar { margin-top: 22px }
-  .ecos ul { list-style: none; margin: 34px 0 36px; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px }
-  .ecos li img { display: block; width: 100%; height: auto; border-radius: 8px }
-  .ecos li h3 { color: #a8ecff; font-size: 23px; margin-top: 14px }
-  .ecos li p { margin-top: 4px }
+  .campana { background: linear-gradient(#0a2a38f0, #0a2a38e8), url(jugar/lete/assets/horizonte.webp) center / cover }
+  .ruta { position: relative; display: grid; gap: 30px; margin-top: 36px; padding-left: 44px }
+  .ruta::before { content: ''; position: absolute; left: 11px; top: 12px; bottom: 12px; border-left: 3px solid var(--hilo) }
+  .ruta li { position: relative; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr) minmax(0, 1.2fr); gap: 4px 28px }
+  .ruta li::before { content: ''; position: absolute; left: -41px; top: 4px; width: 19px; height: 19px; border-radius: 50%; background: #0a2a38; border: 3px solid var(--hilo) }
+  .ruta li:last-child::before { background: var(--hilo) }
 
-  footer { text-align: center; background: var(--noche) }
-  footer .jugar { margin: 26px 0 34px }
-  footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 28px }
-  footer nav a { padding: 10px 0 }
+  .vigia { padding-block: 0; overflow: hidden }
+  .vigia .dentro { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 24px 56px; align-items: center; min-height: 560px }
+  .vigia:nth-of-type(odd) .dentro > img { order: 2 }
+  .vigia .dentro > img { max-height: 540px; width: auto; margin: 24px auto 0; align-self: end }
+  .vigia .dentro > div { padding: 40px 0 }
+  .vigia h3 { font-size: clamp(30px, 4vw, 48px) }
+  .vigia p { margin-top: 12px }
+  .vigia div img { margin-top: 22px; border-radius: 3px; width: min(100%, 520px) }
+  .dalia { background: #5a0f33 } .bronce { background: #0b4a4c } .archivista { background: #33205e }
+  .vigia .premio, .vigia a { color: #fff; font-weight: 700 }
 
-  @media (max-width: 1000px) and (min-width: 761px) and (min-height: 600px) {
-    .portada { align-items: start; min-height: 860px; background-position: 78% 100% }
-    .portada > div { margin-top: 0 }
+  .linea { background: #2a1a0b }
+  .refugio { background: #3b1f2b }
+  .arsenal { background: #06171f }
+  .ocultos { background: #0e3a5c }
+  .ascenso { background: #1d1440 }
+  .controles { background: #e9e1cc; color: #10222a }
+  .controles small, .controles .intro { color: #3d5158 }
+  .controles a { color: #a0142b }
+
+  .lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 28px; margin-top: 44px; padding-top: 30px; border-top: 1px solid #ffffff33 }
+  .lista p { margin-top: 4px }
+  .cuenta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px }
+  .cuenta b { display: block; font: 800 clamp(44px, 6vw, 76px)/1 Templo, Georgia, serif; color: var(--brote) }
+  .coleccion { background: #0c3b30 }
+
+  .armas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 22px; margin-top: 34px }
+  .armas li li { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 10px 0; border-top: 1px solid #ffffff2e }
+  .armas li li span { grid-column: 1 / -1; font-size: 15px; color: var(--suave) }
+  .armas ul { margin-top: 12px }
+  .armas b { font-weight: 700 }
+
+  .ascenso audio { width: 100%; height: 44px; margin-top: 14px }
+  .scroll { overflow-x: auto }
+  table { width: 100%; border-collapse: collapse; margin-top: 26px }
+  th { text-align: left; font: 700 16px Templo, Georgia, serif }
+  th, td { padding: 11px 14px 11px 0; border-bottom: 1px solid #10222a33 }
+  td:first-child { font-weight: 700 }
+  kbd { display: inline-block; min-width: 34px; padding: 3px 9px 2px; text-align: center; font: 700 15px/1.4 Georgia, serif; background: #fff; border: 1px solid #10222a; border-bottom-width: 4px; border-radius: 5px }
+  .ayuda { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin-top: 40px }
+  .ayuda p { margin-top: 5px; font-size: 16px }
+
+  footer { text-align: center; background: linear-gradient(#06171fd0, #06171ff5), url(jugar/lete/assets/estacion.webp) center / cover }
+  footer p { margin: 14px auto 26px }
+  footer .botones { justify-content: center }
+  footer nav { margin-top: 30px }
+
+  #juego { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background: #030914 }
+  #juego[hidden] { display: none }
+  #juego div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 12px }
+  #juego span { font: 700 16px Templo, Georgia, serif }
+  #juego button { min-height: 44px; font-size: 15px; padding: 8px 16px 6px }
+  #juego iframe { flex: 1; width: 100%; border: 0; display: block }
+  @media (max-height: 500px) { #juego div { display: none } }
+  #juego:fullscreen div { display: none }
+
+  @media (max-width: 1000px) { .armas, .ayuda { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+  @media (max-width: 640px) {
+    .portada { display: block; min-height: 0 }
+    .portada > img { position: static; width: 100%; height: auto; aspect-ratio: 1/1; object-position: 46% 0; -webkit-mask: linear-gradient(#000 70%, #0000); mask: linear-gradient(#000 70%, #0000) }
+    .portada > div { margin: -48px 0 0; padding: 0 18px 44px }
+    .portada p { margin: 14px 0 20px }
+    .tres, .dos, .lista, .historia .dentro, .ruta li { grid-template-columns: minmax(0, 1fr) }
+    .vigia .dentro { grid-template-columns: minmax(0, 1fr); gap: 0 }
+    .vigia .dentro > img, .vigia:nth-of-type(odd) .dentro > img { order: 0; max-height: 340px }
+    .vigia .dentro > div { padding: 24px 0 44px }
+    .historia img { max-height: 420px }
+    .cuenta { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    table, tbody, tr, td { display: block }
+    thead { display: none }
+    tr { padding: 12px 0; border-bottom: 1px solid #10222a33 }
+    td { border: 0; padding: 2px 0 }
+    td:nth-child(n+2)::before { content: attr(data-l) ': '; color: #3d5158 }
   }
-  @media (max-width: 760px) {
-    .portada { min-height: 0; align-items: start; background: url(img/tall.webp) 50% 100% / 100% auto no-repeat var(--noche); padding-top: 34px; padding-bottom: 112vw }
-    .portada::before { background: linear-gradient(var(--noche) calc(100% - 122vw), #12050a00 calc(100% - 92vw)) }
-    .portada > div { text-align: center }
-    .portada p:not(.lema) { margin: auto }
-    .acciones { justify-content: center }
-    .titanes { grid-template-columns: 1fr }
-    .titanes article { display: grid; grid-template-columns: 42% 1fr; gap: 4px 18px; align-items: center; text-align: left; padding-block: 20px }
-    .titanes img { grid-row: 1 / 3 }
-    .titanes h2 { margin: 0; align-self: end }
-    .titanes p { margin: 0; align-self: start }
-    .ruta .dentro, .controles .dentro, .ecos ul { grid-template-columns: 1fr }
-  }
+  @media (max-width: 520px) { .armas, .ayuda { grid-template-columns: minmax(0, 1fr) } }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
 </style>
+</head>
+<body>
 
-<header class="portada banda">
+<header class="portada">
+  <img src="jugar/lete/assets/semilla.webp" width="1671" height="941" alt="Lía, con máscara de lechuza, sostiene una semilla luminosa atada a un hilo rojo" />
   <div>
-    <h1>Titanomaquia</h1>
-    <p class="lema">Dos aventuras en el navegador.</p>
-    <p>Sigue a Lía por las ruinas de la Tierra o únete a los titanes en su asalto al Olimpo.</p>
-    <div class="acciones"><a class="jugar" href="jugar/">Elegir juego</a><a href="jugar/lete/">Jugar a Ecos de la Tierra</a><a href="#ecos">Guía de Lía</a></div>
+    <h1>Ecos de la Tierra</h1>
+    <p>El mar cubrió las ciudades y un sol artificial cobra un recuerdo por cada amanecer. Una semilla acaba de hablarle a Lía con la voz de su madre.</p>
+    <div class="botones"><button class="jugar" data-jugar="">Jugar ahora</button><button data-jugar="#prueba">Probar los poderes</button></div>
+    <small>Gratis en el navegador, sin instalar nada. Teclado, mando o pantalla táctil.</small>
   </div>
 </header>
 
+<nav class="menu" aria-label="Secciones"><div>
+  <a href="#historia">Historia</a><a href="#campana">Campaña</a><a href="#vigias">Vigías</a><a href="#linea">Línea nueve</a><a href="#refugio">Refugio</a><a href="#arsenal">Arsenal</a><a href="#ocultos">Secretos</a><a href="#ascenso">Ascenso</a><a href="#controles">Controles</a>
+  <button data-jugar="">Jugar</button>
+</div></nav>
+
 <main>
-  <section class="ecos banda" id="ecos">
+  <section class="historia banda" id="historia">
     <div class="dentro">
-      <h2>Ecos de la Tierra</h2>
-      <p>El mar cubrió las ciudades. Un hechizo y un reactor mantienen encendido el sol, a costa de los recuerdos de los supervivientes. Una semilla acaba de transmitir la voz de Mnemósine. Su hija Lía sigue la señal desde la Ciudad sumergida.</p>
-      <ul>
-        <li><img src="img/dalia.jpg" width="1280" height="720" loading="lazy" alt="Lía y Dalia entre los rosales del Vivero de cristal" /><h3>La primera campana</h3><p>Avanza a la derecha hasta el Invernadero. Vence a Dalia para conseguir el Velo de espinas y cruzar el abismo del oeste.</p></li>
-        <li><img src="img/ascensor.jpg" width="1280" height="720" loading="lazy" alt="Cabina de la línea nueve en la Mina del Leviatán" /><h3>La línea nueve</h3><p>Pulsa E o toca Usar junto a la cabina inicial. En cada galería, sube hasta el relé y baja por el otro pozo para reparar el motor y desplegar el puente.</p></li>
-        <li><img src="img/observatorio.jpg" width="1280" height="720" loading="lazy" alt="Lía se acerca al relé del Observatorio lunar bajo un cielo violeta" /><h3>Nueve engranajes</h3><p>Dos piezas de la misma galería te dan un poder. Las nueve aumentan tu vida máxima. Pulsa Tab con la red abierta para consultar la guía de campo de la red.</p></li>
-        <li><img src="img/lumbre.jpg" width="1280" height="720" loading="lazy" alt="Lía y la lechuza Lumbre junto a la hoguera del Refugio" /><h3>El Refugio</h3><p>Lleva las tres cartas de los vigías al Correo para despertar a Lumbre. Después puedes contar con su ayuda para liberar a los titanes y llegar hasta Helios.</p></li>
-      </ul>
-      <p>Elige Empezar la historia para jugar la campaña. Usa A y D para moverte, Espacio para saltar y J para atacar. El progreso se guarda en tu navegador.</p>
-      <a class="jugar" href="jugar/lete/">Jugar a Ecos de la Tierra</a>
-      <p><a href="https://github.com/JUANE94/Tatino/blob/main/lete/README.md">Guía completa de la campaña y los controles</a></p>
-    </div>
-  </section>
-
-  <section class="trailer banda" id="trailer">
-    <div class="dentro">
-      <h2>El asalto al Olimpo</h2>
-      <p>Elige un titán para desafiar a Ares, Poseidón y Zeus. Al completar la historia de Ecos de la Tierra también podrás elegir a Lía. Este tráiler muestra la edición anterior.</p>
-      <video controls playsinline preload="none" poster="img/trailer.jpg" src="video/trailer.mp4" aria-label="Tráiler de la edición anterior de Titanomaquia, 32 segundos"></video>
-    </div>
-  </section>
-
-  <section class="titanes" aria-label="Los tres titanes">
-    <article class="atlas"><img src="img/atlas.webp" width="900" height="900" loading="lazy" alt="Atlas, con guanteletes de piedra y la esfera celeste a la espalda" /><h2>Atlas</h2><p>Quiebra la tierra. En su forma divina se vuelve gigante y pega más fuerte.</p></article>
-    <article class="cronos"><img src="img/cronos.webp" width="900" height="900" loading="lazy" alt="Cronos, con casco de cuernos dorados y hoz" /><h2>Cronos</h2><p>Detiene el tiempo. En su forma divina, dos copias repiten cada golpe.</p></article>
-    <article class="prometeo"><img src="img/prometeo.webp" width="900" height="900" loading="lazy" alt="Prometeo, con melena de fuego y antorcha" /><h2>Prometeo</h2><p>Invoca al fénix. En su forma divina corre más y quema a quien se acerca.</p></article>
-  </section>
-
-  <section class="ruta banda">
-    <div class="dentro">
-      <h2>Ningún asalto se repite</h2>
-      <div><h3>Rutas que cambian</h3><p>Cruza el Tártaro y el Reino de las Mareas. Los enemigos, los tesoros y las encrucijadas son distintos en cada intento.</p></div>
-      <div><h3>Maldiciones con precio</h3><p>Una reliquia puede hacerte golpear más fuerte y también sufrir más. Tú decides si la aceptas.</p></div>
-      <div><h3>El desafío del día</h3><p>Cada fecha tiene su propia ruta, la misma para todo el mundo. Al acabar, comparte una imagen con tu tiempo y tu mayor combo.</p></div>
-      <div><h3>Algo duerme bajo el Olimpo</h3><p>Hay un último jefe que no todos llegan a ver. Busca en las encrucijadas del Tártaro.</p></div>
-    </div>
-  </section>
-
-  <section class="controles banda">
-    <div class="dentro">
-      <h2>Controles del asalto</h2>
-      <dl>
-        <dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>Moverte</dd>
-        <dt><kbd>Espacio</kbd></dt><dd>Saltar</dd>
-        <dt><kbd>J</kbd></dt><dd>Golpear. A tiempo, también corta los disparos</dd>
-        <dt><kbd>K</kbd></dt><dd>Esquivar. En el último instante, prepara un contraataque</dd>
-        <dt><kbd>L</kbd></dt><dd>El poder de tu titán</dd>
-        <dt><kbd>U</kbd></dt><dd>Forma divina, con la barra dorada llena</dd>
-      </dl>
       <div>
-        <h3>En el móvil</h3><p>Gíralo en horizontal. La palanca aparece bajo tu pulgar izquierdo.</p>
-        <h3>En iPhone, a pantalla completa</h3><p>Abre el juego en Safari, toca Compartir y elige «Añadir a pantalla de inicio».</p>
-        <h3>Con mando</h3><p>Conéctalo y pulsa un botón.</p>
-        <h3>¿Se te resiste?</h3><p>Elige el modo Relato: más vida y dos oportunidades más. Si va lento, baja la calidad en Ajustes.</p>
+        <h2>La noche duró siete generaciones</h2>
+        <ol id="prologo"></ol>
+      </div>
+      <figure><img src="img/figura-madre.webp" loading="lazy" alt="Mnemósine, con capa de plumas y máscara de lechuza, sostiene la semilla" /><figcaption><small>Mnemósine, madre de Lía</small></figcaption></figure>
+    </div>
+  </section>
+
+  <section class="campana banda" id="campana">
+    <div class="dentro">
+      <h2>El camino hasta el reactor</h2>
+      <p class="intro">Una ciudad interconectada a la que vuelves con nuevas habilidades. Desde el principio puedes seguir la voz de Mnemósine o bajar a la línea nueve.</p>
+      <ol class="ruta" id="ruta"></ol>
+    </div>
+  </section>
+
+  <div id="vigias"></div>
+
+  <section class="linea banda" id="linea">
+    <div class="dentro">
+      <h2>La línea nueve</h2>
+      <p class="intro">Tres galerías opcionales y seis paradas unidas por ascensores. En cada una, sube hasta el relé, baja por el otro pozo y repara el motor para desplegar un puente permanente. Dos engranajes de la misma galería despiertan un poder.</p>
+      <div class="rejilla tres" id="galerias"></div>
+      <div class="lista" id="automatas"></div>
+    </div>
+  </section>
+
+  <section class="refugio banda" id="refugio">
+    <div class="dentro">
+      <h2>El Refugio y las prisiones</h2>
+      <p class="intro">Helios encadenó a tres titanes a las agujas de su reloj. Rompe tres sellos en cada prisión, vence al carcelero y libéralos en el orden que prefieras. Después te esperarán junto a la hoguera.</p>
+      <div class="rejilla dos" id="prisiones"></div>
+      <div class="lista" id="encargos"></div>
+    </div>
+  </section>
+
+  <section class="arsenal banda" id="arsenal">
+    <div class="dentro">
+      <h2>Cuatro armas, doce habilidades</h2>
+      <p class="intro">Las criaturas y los cofres sueltan ecos. Gástalos en la pausa o junto a la hoguera. Golpea para llenar la energía y suelta el poder del arma con L.</p>
+      <img src="img/arsenal.webp" width="960" height="540" loading="lazy" alt="Pantalla de armas y habilidades del juego" style="margin:auto;border-radius:3px" />
+      <ul class="armas" id="armas"></ul>
+    </div>
+  </section>
+
+  <section class="ocultos banda" id="ocultos">
+    <div class="dentro">
+      <h2>Cuatro lugares ocultos</h2>
+      <p class="intro">Hay puertas por encima y por debajo de la Ciudad y del Invernadero. Reúne tres voces en cada lugar para despertar un recuerdo, que te cura y aumenta tu vida máxima.</p>
+      <div class="rejilla dos" id="lugares"></div>
+    </div>
+  </section>
+
+  <section class="coleccion banda">
+    <div class="dentro">
+      <h2>Lo que puedes encontrar</h2>
+      <div class="cuenta" style="margin-top:34px">
+        <p><b>9</b>engranajes. La colección completa suma dos puntos de vida.</p>
+        <p><b>3</b>cartas de los vigías. Dan un punto de vida y despiertan a Lumbre.</p>
+        <p><b>24</b>cofres repletos de ecos para el arsenal.</p>
+        <p><b>2</b>finales. Decides tú, con el hilo en la mano.</p>
+      </div>
+      <div class="rejilla dos" style="margin-top:44px;align-items:center">
+        <img src="img/lumbre.jpg" width="1280" height="720" loading="lazy" alt="La lechuza Lumbre vuela junto a Lía en el Refugio" style="border-radius:3px" />
+        <div><h3>Lumbre, la lechuza del Correo</h3><p style="margin-top:10px">Entrega las tres cartas a la derecha de la hoguera. Desde entonces te acompaña, intercepta un proyectil que fuera a herirte y recupera su luz en ocho segundos.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ascenso banda" id="ascenso">
+    <div class="dentro">
+      <h2>Ascenso y Eclipse</h2>
+      <p class="intro">Otro modo con su propio progreso. Cruza la Ciudad, el Invernadero y el Reactor, vence a tres guardianes y usa sus dones en el siguiente tramo. Cada duelo tiene su propia música.</p>
+      <div class="rejilla tres" id="guardianes"></div>
+      <div class="lista">
+        <div><h4>Eclipse</h4><p>Se abre al derrotar a Helios. Tres duelos seguidos con los tres dones, sin escudos iniciales y con jefes un 35 % más resistentes.</p></div>
+        <div><h4>Seis desvíos</h4><p>Faros de la bruma, Cripta de las mareas, Copas del sueño, Raíces de la noche, Observatorio solar y Fragua de las horas.</p></div>
+        <div><h4>Prueba libre</h4><p>Elige cualquiera de las seis zonas con todos los dones desde el inicio. Puedes activar la invulnerabilidad para practicar.</p></div>
+      </div>
+      <div class="botones" style="margin-top:34px"><button data-jugar="#ascenso">Jugar Ascenso</button><button data-jugar="#prueba">Abrir la prueba libre</button></div>
+    </div>
+  </section>
+
+  <section class="controles banda" id="controles">
+    <div class="dentro">
+      <h2>Controles</h2>
+      <table><thead><tr><th>Acción</th><th>Teclado</th><th>Mando</th><th>Táctil</th></tr></thead><tbody id="teclas"></tbody></table>
+      <div class="ayuda">
+        <div><h4>En el móvil</h4><p>Juega en horizontal. La palanca aparece a la izquierda y los botones a la derecha.</p></div>
+        <div><h4>Modo Relato</h4><p>Tres puntos de vida más, caídas que no hieren y dos oportunidades de levantarte por zona. Está en Ajustes.</p></div>
+        <div><h4>Tu partida</h4><p>Se guarda en este navegador. Elige Continuar para volver al último punto de retorno.</p></div>
+        <div><h4>A tu manera</h4><p>Cambia las teclas, el volumen de música y efectos y la calidad gráfica desde Ajustes.</p></div>
       </div>
     </div>
   </section>
 </main>
 
 <footer class="banda">
-  <h2>El Olimpo no va a caer solo</h2>
-  <a class="jugar" href="jugar/">Jugar ahora</a>
-  <nav aria-label="Más"><a href="https://github.com/JUANE94/Tatino#jugar-sin-conexión">Versión actual sin conexión</a><a href="https://github.com/JUANE94/Tatino/raw/refs/heads/main/promo/Titanomaquia-v35.zip">Descargar la edición anterior (V35)</a><a href="https://github.com/JUANE94/Tatino">Código en GitHub</a></nav>
+  <h2>La campana ya ha dicho tu nombre</h2>
+  <p>Empieza en un andén de la Ciudad sumergida, con la máscara encendida y dos caminos por delante.</p>
+  <div class="botones"><button class="jugar" data-jugar="">Jugar ahora</button></div>
+  <nav aria-label="Más"><a href="https://github.com/JUANE94/Tatino/blob/main/lete/README.md">Guía completa y código en GitHub</a></nav>
 </footer>
+
+<div id="juego" role="dialog" aria-label="Ecos de la Tierra" hidden><div><span>Ecos de la Tierra</span><button id="cerrar">Volver a la página</button></div></div>
+
+<script>
+{
+  const $ = (id) => document.getElementById(id)
+  const fill = (id, list, draw) => ($(id).innerHTML = list.map(draw).join(''))
+  const shot = (src, alt) => `<img src="img/${src}" loading="lazy" width="960" height="540" alt="${alt}" />`
+
+  fill('prologo', [
+    ['El Colapso', 'El mar se tragó las ciudades. En los túneles, los últimos humanos aprendieron a cultivar luz.'],
+    ['Un hechizo encendió el reactor', 'Los ingenieros le dieron a Helios un reloj. Los magos le dieron un sol. Cada amanecer costaba un recuerdo.'],
+    ['Tres titanes intentaron detenerlo', 'Eran los guardianes de la red. Helios los encadenó a las agujas del reloj y encerró sus nombres.'],
+    ['Mnemósine encontró otra fuente de luz', 'Grabó un conjuro en una semilla y guardó su voz en dos campanas. Helios la buscó en vano.'],
+    ['Hoy la lechuza ha hablado', 'La semilla ha echado raíces en la máscara de su hija. Al otro lado de la ciudad, una campana llama a Lía por su nombre.'],
+  ], ([t, d]) => `<li><h4>${t}</h4><p>${d}</p></li>`)
+
+  fill('ruta', [
+    ['Vivero de cristal', 'Sigue el hilo al este, toca la campana del Invernadero y vence a Dalia.', 'El Velo de espinas cruza abismos y rompe barreras rojas.'],
+    ['Estación de bombeo', 'Salta el abismo del oeste, drena la cámara y vence a Bronce.', 'El Impulso de marea da doble salto y activa los surtidores.'],
+    ['Archivo de las horas', 'Abre el sello central, detén el péndulo y vence al Archivista.', 'El Eco del filo refuerza tu tercer golpe y se abre el Refugio.'],
+    ['Refugio', 'Libera a Atlas, Cronos y Prometeo en el orden que quieras.', 'Cada rescate trae un arma, tres habilidades y dos encargos.'],
+    ['Reactor solar', 'Con los tres titanes libres, abre el reloj y enfréntate a Helios.', 'Una última elección lleva a uno de los dos finales.'],
+  ], ([t, a, b]) => `<li><h3>${t}</h3><p>${a}</p><p class="premio">${b}</p></li>`)
+
+  $('vigias').innerHTML = [
+    ['dalia', 'Dalia', 'Vivero de cristal', 'Espinas y embestidas entre rosales. Salta por encima cuando cargue.', 'Te concede el Velo de espinas', 'Lía y Dalia en el invernadero'],
+    ['bronce', 'Bronce', 'Estación de bombeo', 'Un buzo de metal que arrastra un ancla. Espera a que suelte la onda y entonces salta.', 'Te concede el Impulso de marea', 'Lía frente a Bronce en la estación inundada'],
+    ['archivista', 'El Archivista', 'Archivo de las horas', 'Lanza haces de luz y páginas. Sal de los haces y devuélvele las páginas con el sable.', 'Te concede el Eco del filo', 'Lía frente al Archivista entre haces de luz'],
+  ].map(([k, n, z, d, g, alt]) => `<section class="vigia banda ${k}"><div class="dentro"><img src="img/figura-${k}.webp" loading="lazy" alt="${n}" /><div><h3>${n}</h3><p>${z}</p><p>${d}</p><p class="premio">${g}</p>${shot(k + '.jpg', alt)}</div></div></section>`).join('')
+
+  const card = ([img, t, a, b]) => `<article class="ficha">${shot(img, t)}<h3>${t}</h3><p>${a}</p><p class="premio">${b}</p></article>`
+  const note = ([t, a, b]) => `<div><h4>${t}</h4><p>${a}</p>${b ? `<p class="premio">${b}</p>` : ''}</div>`
+
+  fill('galerias', [
+    ['colmena.webp', 'Colmena de Ámbar', 'Abierta desde el inicio, en la cabina donde empieza Lía.', 'Aguijón. El primer impacto aéreo de cada salto hace más daño.'],
+    ['mina.webp', 'Mina del Leviatán', 'Repara el motor de la Colmena y vence a Dalia.', 'Coraza de nácar. Entras en cada sala con un escudo.'],
+    ['observatorio-lunar.webp', 'Observatorio lunar', 'Repara el motor de la Mina y vence a Bronce.', 'Pulso astral. Una onda cada cuatro impactos del sable.'],
+  ], card)
+  fill('automatas', [
+    ['Avispón', 'Unos puntos rojos unen su aguijón contigo. Espera a que fije la trayectoria, salta y ataca a la vuelta.'],
+    ['Bastión', 'Una franja roja avisa del golpe. Pasa por detrás o encadena tres cortes. El mazo rompe su defensa.'],
+    ['Oráculo', 'Una columna marca dónde caerá el haz. Sal de ella y acércate cuando descienda.'],
+  ], note)
+  fill('prisiones', [
+    ['talos.webp', 'Talos, carcelero de Atlas', 'Los Hombros del Mundo. El techo se desprende, así que mira las marcas del suelo.', 'Consigues el Mazo de Atlas.'],
+    ['hidra.webp', 'Hidra, carcelera de Cronos', 'La Torre de las Horas. Las plataformas siguen al péndulo.', 'Consigues la Guadaña de Cronos.'],
+    ['aelo.webp', 'Aelo, carcelera de Prometeo', 'La Roca del Fuego. El suelo se ilumina antes de arder.', 'Consigues la Antorcha de Prometeo.'],
+    ['medusa.webp', 'Medusa, voz del templo', 'El Jardín de Piedra, opcional tras el primer rescate. Cuando abra los ojos, dale la espalda.', 'Consigues la Égida, que devuelve los proyectiles cortados.'],
+  ], card)
+  fill('encargos', [
+    ['Las siete estrellas', 'Atlas. Recógelas en el orden que quieras.', 'Un punto de vida máxima'],
+    ['Contra la hora', 'Cronos. Toca siete relojes en orden en 75 segundos.', 'El Velo se recarga antes'],
+    ['Que no se apague', 'Prometeo. Enciende cinco pebeteros sin perder la llama.', 'Media energía al entrar en cada zona'],
+    ['El peso de tres noches', 'Atlas. Derrota tres oleadas.', 'Mazo despierto'],
+    ['Cuarenta segundos', 'Cronos. Aguanta hasta que termine la cuenta.', 'Guadaña despierta'],
+    ['Los tres carceleros', 'Prometeo. Vence a Talos, la Hidra y Aelo seguidos.', 'Antorcha despierta'],
+  ], note)
+  fill('armas', [
+    ['Filo de Mnemósine', 'Poder: onda de luz', [['Corazón hilado', 30, 'Un punto de vida más'], ['Luz del alba', 50, 'Desbloquea el poder del Filo'], ['Hilo codicioso', 60, 'El doble de ecos de las criaturas']]],
+    ['Mazo de Atlas', 'Poder: seísmo y escudo', [['Piel de mármol', 30, 'Un escudo al entrar en cada zona'], ['Caída del cielo', 50, 'Golpea el suelo desde el aire'], ['Mano de gigante', 80, 'Refuerza el tercer golpe']]],
+    ['Guadaña de Cronos', 'Poder: tiempo detenido', [['Velo doble', 30, 'Dos usos antes de tocar el suelo'], ['Instante', 50, 'La esquiva perfecta detiene a los enemigos'], ['Segundo aliento', 80, 'Te levantas una vez en cada zona']]],
+    ['Antorcha de Prometeo', 'Poder: fénix, tres llamas y curación', [['Estela ardiente', 30, 'El Velo quema a quien cruzas'], ['Chispa', 50, 'La energía se llena antes'], ['Ceniza viva', 80, 'Al vencer, una llama busca a otro enemigo']]],
+  ], ([t, p, s]) => `<li><h3>${t}</h3><p>${p}</p><ul>${s.map(([n, c, d]) => `<li><b>${n}</b><b class="premio">${c} ecos</b><span>${d}</span></li>`).join('')}</ul></li>`)
+  fill('lugares', [
+    ['escarcha.webp', 'La Cumbre de Escarcha', 'Por encima de la Ciudad. El hielo resbala, frena antes del borde.', 'Recuerdo del centinela'],
+    ['nacar.webp', 'Las Grutas de Nácar', 'Por debajo de la Ciudad. Salta una y otra vez para nadar.', 'Recuerdo de la buceadora'],
+    ['luna.webp', 'El Palacio de la Luna', 'Por encima del Invernadero. Pesas menos y saltas más lejos.', 'Recuerdo de la cuidadora'],
+    ['fragua.webp', 'La Fragua Dormida', 'Por debajo del Invernadero. Sal de las marcas antes de que brote el fuego.', 'Recuerdo del herrero'],
+  ], card)
+  fill('guardianes', [
+    ['ceto', 'Ceto', 'Don de la Marea. Una ola te impulsa, golpea a ambos lados y destruye proyectiles.', 'La marea de los muertos'],
+    ['morfeo', 'Morfeo', 'Don del Sueño. Enemigos y proyectiles avanzan a un tercio de su velocidad durante tres segundos.', 'Vals de los durmientes'],
+    ['helios', 'Helios', 'Don del Juicio. Tres rayos buscan al enemigo visible más cercano.', 'Marcha del sol caído'],
+  ], ([k, t, d, m]) => `<article class="ficha">${shot(k + '.webp', 'Duelo contra ' + t)}<h3>${t}</h3><p>${d}</p><audio controls preload="none" src="jugar/lete/assets/${k}.mp3" aria-label="${m}"></audio><small>${m}</small></article>`)
+
+  const keys = (s) => s.split(' ').map((k) => (k === 'o' ? 'o' : `<kbd>${k}</kbd>`)).join(' ')
+  fill('teclas', [
+    ['Moverse', 'A D', 'Palanca o cruceta', 'Palanca'],
+    ['Saltar, mantén para subir más', 'Espacio', 'A', 'Salto'],
+    ['Bajar de una plataforma', 'S', 'Cruceta abajo', 'Bajar'],
+    ['Encadenar cortes', 'J', 'X', 'Corte'],
+    ['Hablar, abrir y usar máquinas', 'E', 'Y', 'Usar'],
+    ['Velo, tras vencer a Dalia', 'K o Mayús', 'B', 'Velo'],
+    ['Poder del arma', 'L', 'RB', 'Poder'],
+    ['Cambiar de arma', 'G', 'LB', 'Toca el arma'],
+    ['Mapa local', 'Tab', 'Ver', 'Toca el minimapa'],
+    ['Pausa, equipo y diario', 'Esc o P', 'Menú', 'Icono de pausa'],
+  ], ([a, k, m, t]) => `<tr><td>${a}</td><td data-l="Teclado">${keys(k)}</td><td data-l="Mando">${m}</td><td data-l="Táctil">${t}</td></tr>`)
+
+  // The game runs in a frame over the page. Its name tells it to offer «Salir» on the title screen.
+  const stage = $('juego')
+  let frame = null, from = null
+  function play(mode, button) {
+    if (frame) return
+    from = button
+    document.querySelectorAll('audio').forEach((a) => a.pause())
+    frame = document.createElement('iframe')
+    frame.name = 'titanomaquia-ecos-portada' + (document.fullscreenEnabled ? '' : '-fija')
+    frame.title = 'Ecos de la Tierra'
+    frame.allow = 'autoplay; fullscreen; gamepad'
+    frame.src = 'jugar/lete/index.html' + mode
+    frame.onload = () => frame?.contentWindow.focus()
+    stage.append(frame)
+    stage.hidden = false
+    document.body.classList.add('jugando')
+  }
+  function close() {
+    if (!frame) return
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+    frame.remove()
+    frame = null
+    stage.hidden = true
+    document.body.classList.remove('jugando')
+    from?.focus({ preventScroll: true })
+  }
+  document.querySelectorAll('[data-jugar]').forEach((b) => b.addEventListener('click', () => play(b.dataset.jugar, b)))
+  $('cerrar').addEventListener('click', close)
+  window.addEventListener('message', (e) => {
+    if (!frame || e.source !== frame.contentWindow) return
+    if (e.data === 'titanomaquia:volver') close()
+    if (e.data === 'titanomaquia:pantalla')
+      (document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen()).catch(() => {})
+  })
+}
+</script>
+</body>
 </html>

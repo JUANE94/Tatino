@@ -207,7 +207,8 @@ const marco = (() => {
       row('Probar los poderes', () => beginTrial(0))
       if (mandos.embedded || selectorURL) {
         list.push(['Ajustes', settings, 268, y, 220, 56])
-        list.push(['Elegir juego', leave, 508, y, 220, 56])
+        // The landing page shows the game on its own, so leaving returns to the page.
+        list.push([window.name.includes('portada') ? 'Salir' : 'Elegir juego', leave, 508, y, 220, 56])
       } else row('Ajustes', settings)
       return list
     }

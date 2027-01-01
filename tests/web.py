@@ -1,4 +1,4 @@
-"""Abre la web como en GitHub Pages, bajo /Tatino/: portada, juego y Ecos de la Tierra."""
+"""Abre la web como en GitHub Pages, bajo /Tatino/: portada de Ecos de la Tierra, selector y aventura."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -39,9 +39,15 @@ with TemporaryDirectory() as root, sync_playwright() as p:
             page.wait_for_timeout(300)
             page.screenshot(path=shots / f'web_{name}.png', full_page=True)
             page.screenshot(path=shots / f'web_{name}_1.png')
-        assert page.request.get(home + 'video/trailer.mp4').ok
+        # The landing page opens the adventure in a frame, and «Salir» closes it.
         page.click('.jugar')
-        page.wait_for_url(home + 'jugar/')
+        page.wait_for_function("frames.length === 1")
+        game = page.frame(url='**/jugar/lete/index.html')
+        game.wait_for_function("typeof scene !== 'undefined' && scene === 'title'")
+        assert game.evaluate("marco.items().some(item => item[0] === 'Salir')")
+        game.evaluate('leave()')
+        page.wait_for_selector('#juego', state='hidden')
+        page.goto(home + 'jugar/')
         page.wait_for_function("mode === 'title'")
         page.wait_for_function("piezas.figure('cronos') && piezas.figure('dios_zeus')")
         app = page.request.get(home + 'jugar/app.webmanifest').json()
