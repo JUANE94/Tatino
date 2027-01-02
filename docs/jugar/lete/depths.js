@@ -163,7 +163,7 @@ function safeBelow() {
     : zone().land.some((tile) => good(...tile))
 }
 function descend() {
-  if (!depths || !p.ground || p.dash || !pressed.s || !safeBelow()) return
+  if (p.under || !depths || !p.ground || p.dash || !pressed.s || !safeBelow()) return
   p.y += 8
   p.vy = 4
   p.ground = false
@@ -188,6 +188,7 @@ function jumpSpeed(speed) {
   return -30
 }
 function cameraTarget() {
+  if (p.hoist || p.under) return subsuelo.view()
   return clamp(
     p.y - 365 - 158 * ease((p.y - 310) / 280) + 78 * ease((p.y - 590) / 260) + clamp(p.vy * 4, -53, 80),
     -958,
@@ -200,6 +201,7 @@ function explore() {
   // Follow the landing side of a jump, keeping the old road in frame when at rest.
   const goal = cameraTarget()
   viewY += (goal - viewY) * 0.114
+  if (p.under || p.hoist) return
   if (p.ground) p.layer = p.y < 185 ? 0 : p.y > 730 ? 1 : null
   if (p.messageTime) p.messageTime--
   depths.prizes.forEach(([x, y], i) => {
@@ -327,9 +329,11 @@ function mapChart(big) {
   pop()
 }
 function zoneTitle() {
+  if (subsuelo.inside()) return subsuelo.name()
   return p.layer == null || biomas.at() ? zone().name : shelves[area].names[p.layer]
 }
 function atlas() {
+  if (subsuelo.open()) return subsuelo.map(true)
   rect(0, 0, 1280, 720, '#010519d9')
   inset(640, 358, 1170, 646, grad(0, 60, 0, 655, '#11223bee', '#040b1cf7'), '#ba965e', 18)
   marco.headline(zone().name, 640, 87, 42)
@@ -355,6 +359,7 @@ function atlas() {
   }
 }
 function explorationTip() {
+  if (subsuelo.inside() || p.hoist) return ''
   if (linea.current()) return linea.tip(linea.current())
   if (vigias.current()) return vigias.tip(vigias.current())
   if (criaturas.tip()) return criaturas.tip().text
@@ -377,7 +382,7 @@ function explorationHud() {
       text('♫   ' + bossSongs[area][1], 640, trial ? 174 : 140, 18, gold, 'Georgia')
     return
   }
-  if (!boss) mapChart(false)
+  if (!boss) subsuelo.open() ? subsuelo.map(false) : mapChart(false)
   if (!boss && !touch) marco.keycap(teclas.name('tab'), 1190, 53, 22)
   if (!trial) {
     const tip = explorationTip()

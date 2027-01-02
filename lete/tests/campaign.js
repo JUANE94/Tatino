@@ -116,7 +116,10 @@ function campaign(finalChoice) {
   }
   historia.forget()
   scene = 'title'
-  // The prologue, page by page, and the map where the story begins
+  // Start directly in the hollow. The prologue at the tree is optional.
+  go('e')
+  if (!subsuelo.inside() || scene!=='play') throw Error('roots')
+  go('')
   go('e')
   for (let i = 0; i < viaje.pages; i++) {
     if (scene !== 'prologo' || viaje.page !== i) throw Error('no prologue ' + scene)
@@ -130,15 +133,18 @@ function campaign(finalChoice) {
     draw()
     go('e')
   }
-  travel(0)
-  go('', 55)
+  if (!subsuelo.inside() || scene!=='play') throw Error('prologue reset the game')
+  go('');go(['tab']);draw();go(['d']);travel(0)
+  walk(823,'a')
+  go('',10);go('e');go('',160)
+  if (p.under || p.y!==590) throw Error('city lift')
+
   walk(1490)
   go('dwj', 39)
   walk(1980)
-  go('', 17)
-  go('e')
-  travel(1)
-  go('', 37)
+  for(let t=0;t<70 && area===0;t++)go('dj')
+  if (area!==1 || scene!=='play' || fade)throw Error('surface connection')
+  go('', 5)
   walk(423)
   go('dwj', 29)
   walk(700)
@@ -152,8 +158,10 @@ function campaign(finalChoice) {
   report()
   go('e')
   chamber(0)
-  travel(2)
+  if (area!==1 || scene!=='play') throw Error('garden bell')
   go('', 32)
+  for(let t=0;t<560 && area===1;t++)go('aj')
+  if(area!==0 || scene!=='play')throw Error('walk back to city')
   report()
   walk(791, 'a')
   go('aw', 15)
@@ -162,7 +170,7 @@ function campaign(finalChoice) {
   go('', 10)
   go('e')
   chamber(1)
-  travel(3)
+  if (area!==0 || scene!=='play') throw Error('city bell')
   go('', 33)
   report()
   walk(1100, 'd')

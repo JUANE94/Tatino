@@ -77,9 +77,17 @@ const biomas = (() => {
   const count = (q) => [0, 1, 2].filter((i) => heard.has(q.n * 3 + i)).length
   const done = (q) => !!q.tale && memories.has(q.tale[0])
 
-  function enter(n) {
-    outer = { area, x: p.x, y: p.y, foes, hp: p.hp }
+  const tunnel = q => q?.n===1 || q?.n===3
+  function enter(n, below = false) {
+    const q = every[n]
+    outer = below ? {area:q.area,x:q.x,y:q.y,hp:p.hp} : { area, x: p.x, y: p.y, foes, hp: p.hp }
     begin(n)
+    if (below) {
+      p.x = 1910
+      p.safe = [1910,590]
+      p.inv = 50
+      cam = q.w-1280
+    }
     p.hp = min(life(), outer.hp + 1)
   }
   function begin(n) {
@@ -96,7 +104,7 @@ const biomas = (() => {
     here = null
     room(o.area, o.x)
     Object.assign(p, { y: o.y, hp, safe: [o.x, o.y], inv: 60, dir: 1, layer: o.y < 185 ? 0 : 1 })
-    foes = o.foes
+    if (o.foes) foes = o.foes
     viewY = cameraTarget()
     outer = null
     note(990, 1.2, 0.2, 'triangle', 0, 330)
@@ -144,6 +152,13 @@ const biomas = (() => {
     vents = vents.filter((v) => v.t < 96)
   }
   function interact() {
+    if (tunnel(here) && p.ground && p.y===590 && p.x>=1840) {
+      const n = here.n
+      return [n===1 ? 'Cueva de las luciérnagas' : 'Fundición hundida', () => {
+        outer = null
+        subsuelo.fromTunnel(n)
+      }]
+    }
     if (here && !outer) return null
     if (here) return p.ground && p.y === 590 && abs(p.x - 96) < 70 ? ['Volver', leave] : null
     if (trial || area > 1) return null
@@ -198,6 +213,7 @@ const biomas = (() => {
       return
     }
     if (here.tale) gate(96, 590, here, true)
+    if (tunnel(here)) gate(1910,590,here,true,0.88)
     if (here.tale) here.voices.forEach(([x, y], i) => {
       if (heard.has(here.n * 3 + i) || !seen(x, y)) return
       const v = y - 56 + 7 * sin(time * 0.05 + i)
@@ -251,6 +267,7 @@ const biomas = (() => {
     if (!here) for (const q of places) q.area === area && dot(q.x, q.y, done(q) ? '#6b7891' : q.hue, 1)
     else {
       dot(96, 590, ice, 1)
+      if (tunnel(here)) dot(1910,590,ice,1)
       here.voices.forEach(([x, y], i) => heard.has(here.n * 3 + i) || dot(x, y, '#ff9d4a', 1))
       if (count(here) === 3 && !done(here)) star(mx(here.memory[0]), my(here.memory[1]) - (big ? 9 : 3), big ? 16 : 6, ice)
     }

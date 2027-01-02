@@ -20,11 +20,11 @@ with sync_playwright() as pw:
     page.evaluate("""()=>{learn();window.go=n=>{for(let i=0;i<n;i++){update();pressed={}}};window.check=(ok,w)=>{if(!ok)throw Error(w)}
       window.state=()=>JSON.stringify([bells,area,p,foes,boss,shots,cam,cleared,[...historia.freed],[...biomas.heard]])
       window.still=(w)=>{const s=state();for(let i=0;i<4;i++){time+=40;draw()}check(state()===s,'drawing changes '+w)}}""")
-    # The prologue: page by page, or left at once. Either way the story begins on its map.
+    # The story starts in the cave. The tree replays the prologue in place.
     page.evaluate("""()=>{const play=()=>{historia.forget();scene='title';marco.items()[0][1]()}
-      play();for(let i=0;i<viaje.pages;i++){check(scene==='prologo'&&viaje.page===i,'page '+i);draw();go(90);draw();tap('e')}
-      check(scene==='viaje'&&viaje.chapter()===0&&viaje.here()===0,'shore');still('the shore');tap('e');check(scene==='play'&&p.x===930&&foes.length,'play '+scene)
-      go(30);tap('escape');tap('q');play();tap('escape');check(scene==='viaje','skip');tap('escape');check(scene==='play','begin')
+      play();check(subsuelo.inside(),'roots');tap('e');go(1);for(let i=0;i<viaje.pages;i++){check(scene==='prologo'&&viaje.page===i,'page '+i);draw();go(90);draw();tap('e')}
+      check(scene==='play'&&subsuelo.inside(),'same cave');viaje.open();check(viaje.chapter()===0&&viaje.here()===0,'roots');still('roots');tap('e');check(scene==='play'&&p.x===1420&&foes.length,'play '+scene)
+      go(30);tap('escape');tap('q');play();tap('e');go(1);tap('escape');check(scene==='play'&&subsuelo.inside(),'skip')
       start();check(scene==='story','the prologue is told once')
       historia.forget();beginTrial(0);viaje.begin();check(!trial,'trial');draw();tap('escape');tap('e');go(5);draw()}""")
     # Every state of the road, from the shore to Olympus

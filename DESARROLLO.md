@@ -24,6 +24,7 @@ El nombre histórico `lete/` identifica la carpeta de **Ecos de la Tierra**. Los
 | --- | --- |
 | [index.html](lete/index.html), [game.js](lete/game.js) | Entrada, simulación a 60 pasos por segundo, escenas, movimiento de Lía, daño y dibujo. |
 | [viaje.js](lete/viaje.js), [historia.js](lete/historia.js) | Prólogo, mapa del viaje, diálogos, Refugio, prisiones, carceleros y guardado. |
+| [subsuelo.js](lete/subsuelo.js) | Cuenca, continuidad entre barrios, mapa, pozos, río, raíces, obstáculos y semillas. |
 | [depths.js](lete/depths.js), [biomas.js](lete/biomas.js) | Plataformas, cámara vertical, mapas locales, reliquias y lugares ocultos. |
 | [vigias.js](lete/vigias.js) | Cámaras, mecanismos, faros, tres duelos, dones, cartas, diario y Lumbre. |
 | [linea.js](lete/linea.js) | Galerías, estaciones, viajes, cabinas, autómatas, colección y poderes de los engranajes. |
@@ -37,7 +38,9 @@ El [index.html de la raíz](index.html) contiene el selector y la simulación de
 
 ## Cómo se conectan las zonas
 
-1. **Entradas y combate.** En `game.js`, `interact()` resuelve la acción disponible. Durante un viaje, `linea.move()` desplaza a Lía con la cabina. En los demás pasos se procesa el movimiento normal. Los autómatas usan `linea.enemy()` para decidir el ataque y `linea.warning()` para dibujar su aviso.
+La campaña comienza con `start(true)` y `subsuelo.restore(0, true)`. El prólogo se puede escuchar en el árbol. `subsuelo.open()` delimita la cuenca. El Invernadero empieza en X = 2120. Al atravesar la pasarela, `shiftTo()` cambia el origen local de la cámara, Lía, enemigos, proyectiles y efectos sin reconstruir la sala. El subsuelo usa el mismo eje y calcula las pendientes y los límites del río en coordenadas globales.
+
+1. **Entradas y combate.** En `game.js`, `interact()` resuelve la acción disponible. En los pozos de la cuenca, `subsuelo.ride()` controla el trayecto vertical. En la línea nueve, `linea.move()` desplaza a Lía con la cabina. En los demás pasos se procesa el movimiento normal. Los autómatas usan `linea.enemy()` para decidir el ataque y `linea.warning()` para dibujar su aviso.
 2. **Salas.** Las cámaras y las galerías construyen una sala a partir de sus datos de plataformas y enemigos. `biomas.visit()` entra en ella y `room()` restablece los efectos transitorios. Los índices de cámaras y galerías se distinguen de los de las prisiones y los lugares ocultos.
 3. **Progresión.** `vigias.has()` comprueba los dones obtenidos. `linea.access()` combina los dones con los motores reparados y las paradas descubiertas. Abrir la Mina exige el primer motor y el don de Dalia. El Observatorio exige el segundo motor y el don de Bronce.
 4. **Mapas.** El atlas local se construye en `depths.js`. Las marcas de cada sala se añaden desde `biomas.js`, `vigias.js` y `linea.js`. El mapa narrativo está en `viaje.js`. El selector de destino que permite viajar pertenece a `linea.js`.
@@ -50,6 +53,8 @@ El [index.html de la raíz](index.html) contiene el selector y la simulación de
 | `lete.ascenso.1` | Progreso propio de Ascenso, escudos y acceso a Eclipse. |
 | `titanomaquia-lia` | Desbloqueo de Lía para el Asalto al terminar la campaña. |
 | `titanomaquia-ecos-teclas`, `titanomaquia-ecos-modo` | Teclas y dificultad. |
+
+El campo opcional `cueva` indica el índice de la última raíz si Lía está bajo tierra. Un valor ausente o nulo conserva el retorno de las partidas anteriores. Las marcas `muro`, `contrapeso`, `vapor`, `brote0` a `brote2` y `jardinRaiz` se conservan en `told`. La vida máxima se calcula a partir de las semillas reunidas.
 
 En la campaña, `camara` y `galeria` conservan la zona especial en curso. El conjunto `historia.told` se serializa como una lista. Guarda, entre otras marcas, `donN`, `faroN`, `dueloN`, `cartaN`, `andenN`, `releN`, `motorN` y `resinaNJ`. En esta última clave, N identifica la galería y J la pieza, ambas desde cero. El puente se reconstruye a partir del motor reparado. Las posiciones de las cabinas y los ataques en curso son transitorios.
 
@@ -82,6 +87,7 @@ Con Python 3, Playwright para Python y Chromium instalados, ejecuta desde la ra�
 | Comando | Cobertura |
 | --- | --- |
 | `python3 lete/tests/check.py` | Compilación autónoma, recursos sin red, dos finales, rutas de plataformas, duelos, Ascenso, Eclipse y salto táctil. |
+| `python3 lete/tests/subsuelo.py` | Inicio, dos rutas con los controles de Lía, buceo, reja, válvula, túneles, semillas, ascensores, pasarela y recarga del guardado. |
 | `python3 lete/tests/vigias.py` | Faros, reintentos, diario táctil, Lumbre y guardados anteriores. |
 | `python3 lete/tests/linea.py` | Acceso a las galerías, cabinas, llamadas desde el otro piso, nueve piezas, puentes, poderes, atajos y recarga del progreso. |
 | `python3 tests/web.py` | Copia para Pages bajo la ruta del repositorio, cuatro tamaños de pantalla, recursos, selector y regreso desde Ecos. |

@@ -6,9 +6,9 @@ El mar cubrió las ciudades y la noche duró siete generaciones. La ciencia y la
 
 Abre [Ecos de la Tierra](https://juane94.github.io/Tatino/jugar/lete/) en el navegador. Para jugar sin red, ejecuta `python3 lete/build.py Ecos-de-la-Tierra.html` desde la raíz y abre el archivo en el navegador. La ruta web y las claves de guardado se conservan para las partidas anteriores.
 
-Lía lleva una máscara de lechuza, una capa de plumas y un sable curvo. En la estación inundada de la Ciudad sumergida, el cristal de la máscara se ilumina cerca de las compuertas. Al ver el aviso, pulsa **E** o toca **Usar**. Sigue el hilo hacia el este y busca la campana al fondo del invernadero. Elige **Empezar la historia** para jugar la campaña.
+Elige **Empezar la historia** para despertar bajo la Raíz Madre. Puedes escuchar a Mnemósine con **E** junto al árbol o explorar directamente. Tu primera meta es la campana del Invernadero.
 
-[Controles](#controles) · [Vigías](#las-cámaras-de-los-vigías) · [Ascensores](#la-línea-nueve) · [Refugio](#el-refugio) · [Encargos](#encargos) · [Ascenso](#ascenso) · [Prueba libre](#prueba-de-poderes)
+[Controles](#controles) · [Cuenca](#la-cuenca-sumergida) · [Vigías](#las-cámaras-de-los-vigías) · [Ascensores](#la-línea-nueve) · [Refugio](#el-refugio) · [Encargos](#encargos) · [Ascenso](#ascenso) · [Prueba libre](#prueba-de-poderes)
 
 ## Controles
 
@@ -19,6 +19,8 @@ En **Ajustes** puedes reasignar teclas y cambiar la dificultad. **Relato** da tr
 | Moverse | A y D o flechas | Palanca o cruceta | Palanca |
 | Saltar | Espacio, W o ↑ | A | Salto |
 | Bajar por un suelo con plataforma debajo | S o ↓ | ↓ | Bajar |
+| Agacharse bajo las raíces o sumergirse | Mantener S o ↓ | ↓ | Bajar |
+| Nadar hacia arriba | Mantener Espacio, W o ↑ | A | Salto |
 | Encadenar cortes | Mantener J | X | Corte |
 | Hablar, usar una máquina o abrir una puerta | E | Y | Usar |
 | Velo, tras vencer a Dalia | K o Mayús | B | Velo |
@@ -29,13 +31,25 @@ En **Ajustes** puedes reasignar teclas y cambiar la dificultad. **Relato** da tr
 
 **Mapa local** muestra las plataformas y los objetos de la zona. Desde ahí pulsa **A** o **D** para ver el **Mapa del viaje**, también disponible en la pausa. El mapa del viaje resume la historia. Para desplazarte entre destinos, usa una cabina de la red.
 
+## La cuenca sumergida
+
+![La cuenca y el río que une los dos pozos](../docs/img/cuenca.jpg)
+
+Con **Tab** verás a Lía, las dos salidas a la superficie, los obstáculos y las semillas pendientes. La Ciudad y el Invernadero se unen por una pasarela que puedes cruzar a pie en ambos sentidos. Las cámaras de los vigías, los lugares ocultos y las galerías de la línea nueve tienen entradas y mapas propios.
+
+- **Al oeste del árbol** hay un ascensor a la Ciudad. Sigue hacia la izquierda y pasa la poza. Rompe el cristal con **J** y avanza con **S** pulsada bajo las raíces. Al fondo de la cueva están la entrada de las Grutas de Nácar y una semilla.
+- **Al este** puedes empujar la vagoneta caminando hacia la derecha. Al encajar en la placa dorada, la reja se abre para siempre. Si llegas desde el otro lado, usa el cerrojo. Cruza las rejillas cuando cese el vapor. Encontrarás el ascensor al Invernadero, otra poza y la válvula que apaga la caldera. Más allá se abre la Fragua Dormida. Busca otra semilla al final de la fundición.
+- **Bajo la montaña** el río conecta las dos pozas. Mantén **S** hasta ver el túnel lateral. Alterna **Espacio** y **S** para esquivar las medusas cuando brillen. Hay una semilla cerca del fondo, a mitad de camino. Para salir, nada hacia arriba por cualquiera de los dos pozos.
+
+Las tres semillas juntas aumentan la vida máxima en un punto. Vuelve al árbol y pulsa **E** para plantarlas. Brotarán pequeños jardines que te dan un escudo al activar otra raíz. Cada cambio de raíz recupera la vida y guarda la partida. Si mueres o sales de la partida bajo tierra, regresas a la última raíz.
+
 ## Campaña y guardado
 
-Si empiezas desde cero, sigue el hilo hacia el este. Cuando tengas el Velo, vuelve al oeste de la Ciudad, corre hasta el borde del abismo y pulsa **K** en el punto más alto del salto. Tras la segunda campana, regresa al sello central de la Ciudad.
+Sube a la superficie y busca la campana al este del Invernadero. Cuando tengas el Velo, vuelve al oeste de la Ciudad, corre hasta el borde del abismo y pulsa **K** en el punto más alto del salto. Tras vencer a Bronce se despliega un puente para volver al sello central de la Ciudad.
 
 Elige **Continuar** para cargar la partida guardada en ese navegador. El juego conserva las campanas, los recuerdos, los dones, las cartas, las compras, los encargos terminados y las conexiones activadas. En una cámara vuelves al último faro encendido. En una galería con el relé activo y el motor aún sin reparar, vuelves al relé. Con el puente abierto, empiezas en el andén de entrada. Las cabinas recuperan su posición inicial.
 
-Fuera de esas zonas, el regreso se hace a la Ciudad o al Refugio según el progreso. Puedes volver a entrar en una prisión desde el Refugio. Si el navegador impide guardar datos, el progreso puede desaparecer al cerrar la página. Borrar los datos del sitio o confirmar **Nueva partida** elimina el guardado anterior.
+En la cuenca subterránea vuelves a la última raíz registrada. Fuera de esas zonas, el regreso se hace a la Ciudad o al Refugio según el progreso. Puedes volver a entrar en una prisión desde el Refugio. Si el navegador impide guardar datos, el progreso puede desaparecer al cerrar la página. Borrar los datos del sitio o confirmar **Nueva partida** elimina el guardado anterior.
 
 ## Las cámaras de los vigías
 
@@ -59,7 +73,7 @@ En combate, salta sobre la embestida de Dalia, espera a que Bronce suelte la ond
 
 ## La línea nueve
 
-Pulsa **E** o **Usar** en la cabina donde empieza Lía para abrir la red de ascensores. Elige destino con las flechas e **Intro**, o tócalo. Con **Tab** en la red puedes consultar la guía de autómatas y habilidades. En las galerías, **Tab** abre el mapa local.
+Desde la Raíz Madre, sube por el ascensor de la izquierda a la Ciudad. A unos pasos a la derecha encontrarás el andén de la línea nueve. Pulsa **E** o **Usar** allí para abrir la red de ascensores. Elige destino con las flechas e **Intro**, o tócalo. Con **Tab** en la red puedes consultar la guía de autómatas y habilidades. En las galerías, **Tab** abre el mapa local.
 
 | Galería opcional | Cómo entrar | Poder de dos engranajes |
 | --- | --- | --- |

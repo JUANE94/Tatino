@@ -3,6 +3,7 @@
 const vida = (() => {
   const { ceil, sign } = Math
   const files = {
+    cavernas: 'assets/cavernas.webp',
     linea: 'assets/linea.webp',
     tornos: 'assets/tornos.webp',
     vigias: 'assets/vigias.webp',

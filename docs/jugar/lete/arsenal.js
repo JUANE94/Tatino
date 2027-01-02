@@ -505,6 +505,9 @@ const arsenal = (() => {
     for (const n of o.woke || []) if (weapons[n]) has.woke.add(n)
   }
   return {
+    translate(dx) {
+      for (const group of [motes, flames, quakes, waves]) for (const item of group) item.x += dx
+    },
     weapons, skills, chests, awake, tremble, reset, enter, arm, knows, scatter, gather, fallen, struck, cut, holds, slam, perfect, lift, step, interact, openChest,
     blade, world, hud, onHud, touchState, open, key, pointer, screen, summary, give, pack, unpack, eco, dress, earn,
     get has() {

@@ -156,9 +156,13 @@ const vigias = (() => {
       arsenal.scatter(p.x, p.y - 78, 35)
       arsenal.gather()
       if (i === 2) biomas.visit(historia.refuge, 330)
-      else room(0, i ? 938 : 970)
+      else {
+        // La salida desemboca junto a la misma campana, con un espacio seguro.
+        room(i===0 ? 1 : 0, i===0 ? 2410 : 152)
+        foes = foes.filter(e => abs(e.x-p.x)>230 || abs(e.y-p.y)>130)
+        p.dir = i===0 ? -1 : 1
+      }
       historia.save()
-      const next = () => i === 2 ? historia.enterRefuge() : viaje.open(i ? 2 : 1)
       const key = touch ? 'Velo' : teclas.name('k')
       reward = i
       read([q.gift, q.skill, [
@@ -167,7 +171,11 @@ const vigias = (() => {
         'El Refugio está abierto. Salva a los tres titanes para detener el reactor.',
       ][i]], () => {
         reward = null
-        next()
+        if (i===2) historia.enterRefuge()
+        else {
+          scene = 'play'
+          guia.say(i===0 ? 'Vuelve al oeste por la vía o la línea nueve' : 'Puente de la Ciudad restaurado',142)
+        }
       })
     })
   }

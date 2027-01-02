@@ -57,7 +57,10 @@ with sync_playwright() as pw:
     before = page.evaluate("()=>[arsenal.has.ecos,arsenal.has.arms.size]")
     load()
     print('Guardado', page.evaluate("""([ecos,arms])=>{check(marco.items()[0][0]==='Continuar','no continue');draw();tap('enter');check(historia.inRefuge()&&historia.freed.size===3&&bells===2&&arsenal.has.ecos===ecos&&arsenal.has.arms.size===arms,'lost');
-      check(scene==='viaje','recap');draw();tap('escape');tap('escape');tap('q');tap('s');tap('enter');check(scene==='title','new game without warning');tap('enter');check(scene==='prologo','no prologue');tap('escape');check(scene==='viaje'&&!arsenal.has.ecos&&!historia.freed.size,'new game '+scene);hit('e');
+      check(scene==='play','resume');draw();tap('escape');tap('q');tap('s');tap('enter')
+      check(scene==='title'&&historia.saved().freed.length===3,'new game without warning')
+      tap('enter');check(scene==='play'&&subsuelo.inside()&&!arsenal.has.ecos&&!historia.freed.size&&historia.saved().cueva===0,'new game '+scene)
+      hit('e');check(scene==='prologo','no prologue');tap('escape');check(scene==='play'&&subsuelo.inside(),'leave prologue')
       localStorage.setItem('titanomaquia-ecos-partida','{"v":1,"bag":3}');return true}""", before))
     load()
     page.evaluate("()=>{check(marco.items()[0][0]==='Empezar la historia','broken save');draw()}")

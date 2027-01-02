@@ -10,12 +10,21 @@ Ecos de la Tierra es una aventura de acción y plataformas 2D con exploración i
 
 ## Tu primera partida
 
-Elige **Empezar la historia**. Tras el prólogo y el mapa, Lía aparece junto a un andén de la Ciudad sumergida. Hay dos caminos desde el principio.
+Elige **Empezar la historia**. Lía despierta bajo la **Raíz Madre**. Ya puedes moverte. Si quieres escuchar el mensaje de Mnemósine, pulsa **E** junto al árbol.
 
-- **Para seguir la voz de Mnemósine**, avanza a la derecha hasta el Invernadero. La primera campana abre el Vivero de cristal. Dalia guarda el poder que permite cruzar el abismo del oeste.
-- **Para explorar la línea nueve**, pulsa **E** junto a la cabina inicial y elige **Colmena de Ámbar**. Puedes volver a la Ciudad por el mismo andén. Esta ruta es opcional.
+![Lía y la señal de su madre bajo las raíces](docs/img/raiz-madre.jpg)
 
-Muévete con **A/D**, mantén **Espacio** para saltar más alto, ataca con **J** y usa **E** para interactuar. **Tab** abre el mapa local y **Esc** muestra el equipo, el mapa del viaje y el diario. En móvil juega en horizontal y toca **Usar** junto a las máquinas. [Todos los controles](lete/README.md#controles).
+Hay tres formas de llegar al Invernadero desde el árbol.
+
+- **Por la superficie.** Ve a la izquierda, sube en el primer ascensor y camina hacia la derecha. Una pasarela une la Ciudad con el Invernadero.
+- **Por la caldera.** Empuja la vagoneta hacia la derecha hasta que encaje en la placa dorada. Cruza cuando baje el vapor y sube por el segundo ascensor.
+- **Por el río.** Pasa de largo el ascensor de la izquierda y mantén **S** en el agua. Nada hacia el este, esquiva las descargas de las medusas y sube por el otro pozo con **Espacio**.
+
+| Mapa de la cuenca | Río de los ecos |
+| --- | --- |
+| ![Ubicación de las cuevas y los dos ascensores](docs/img/cuenca.jpg) | ![Lía bajo el agua junto a una semilla](docs/img/rio.jpg) |
+
+Usa **A/D** para moverte, **Espacio** para saltar, **J** para atacar, **E** para interactuar y **Tab** para consultar el mapa. En móvil juega en horizontal. Si ya tienes partida, pulsa **Continuar** y baja por el ascensor situado justo a la izquierda del andén de la línea nueve en la Ciudad. [Guía de la cuenca y sus secretos](lete/README.md#la-cuenca-sumergida).
 
 ## El camino hasta el reactor
 

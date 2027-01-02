@@ -181,7 +181,7 @@ const historia = (() => {
   let memo
   function save() {
     if (trial) return
-    memo = { v: 1, galeria: linea.current()?.rail ?? null, camara: vigias.current()?.chamber ?? null, bells, memories: [...memories], relics: [...relics], heard: [...biomas.heard], freed: [...freed], told: [...told], quests: [...encargos.done], visits, bag: arsenal.pack() }
+    memo = { v: 1, cueva: subsuelo.inside() ? p.camp : null, galeria: linea.current()?.rail ?? null, camara: vigias.current()?.chamber ?? null, bells, memories: [...memories], relics: [...relics], heard: [...biomas.heard], freed: [...freed], told: [...told], quests: [...encargos.done], visits, bag: arsenal.pack() }
     keep(slotName, JSON.stringify(memo))
   }
   function saved() {
@@ -227,12 +227,14 @@ const historia = (() => {
     visits = places.map((_, i) => floor(o.visits[i]) || 0)
     arsenal.unpack(o.bag)
     for (const n of freed) if (n < 3) arsenal.has.arms.add(n + 1)
-    if (Number.isInteger(o.galeria) && linea.routes[o.galeria]) linea.enter(o.galeria, true)
+    if (subsuelo.valid(o.cueva)) subsuelo.restore(o.cueva)
+    else if (Number.isInteger(o.galeria) && linea.routes[o.galeria]) linea.enter(o.galeria, true)
     else vigias.resume(o)
     chime()
   }
   const summary = () => {
     const o = saved()
+    if (subsuelo.valid(o.cueva)) return subsuelo.camps[o.cueva][1] + '   ·   ' + subsuelo.count(o.told) + ' / 3 semillas'
     if (linea.routes[o.galeria]) return linea.routes[o.galeria].name + '   ·   ' + o.told.filter(k => String(k).startsWith('resina')).length + ' / 9 engranajes'
     if (vigias.chambers[o.camara]) return vigias.chambers[o.camara].name + '   ·   ' + (o.told.includes('duelo' + o.camara) ? 'Sala del vigía' : o.told.includes('faro' + o.camara) ? 'Segundo tramo' : 'Entrada')
     return `${titans(o.freed)} / 3 titanes   ·   ${o.memories.length} recuerdos   ·   ${floor(o.bag.ecos) || 0} ecos`
@@ -247,6 +249,7 @@ const historia = (() => {
     [biomas.places.filter((q) => memories.has(q.tale[0])).length + ' / 4', 'Lugares ocultos'],
   ]
   function goal() {
+    if (subsuelo.inside()) return subsuelo.goal()
     if (linea.current()) return linea.target(linea.current())
     const chamber = vigias.current()
     if (chamber) return chamber.name + '   ·   ' + (boss ? 'Vence a ' + chamber.who : vigias.target(chamber))
