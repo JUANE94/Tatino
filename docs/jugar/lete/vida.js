@@ -3,6 +3,12 @@
 const vida = (() => {
   const { ceil, sign } = Math
   const files = {
+    insignias: 'assets/insignias.webp',
+    cornisas: 'assets/cornisas.webp',
+    bestiario: 'assets/bestiario.webp',
+    monumentos: 'assets/monumentos.webp',
+    prision: 'assets/prision.webp',
+    gorgona: 'assets/gorgona.webp',
     cavernas: 'assets/cavernas.webp',
     linea: 'assets/linea.webp',
     tornos: 'assets/tornos.webp',
@@ -99,6 +105,7 @@ const vida = (() => {
     c.translate(32, 42)
     // Keep the material-specific ledges and landmarks inside the hidden rooms.
     if (!biomas.at() || biomas.at().refuge || vigias.current() || linea.current()) return tierra.deck(w, ground, r.light)
+    if (!ground && zonas.id()) return zonas.trim(w,false)
     if (ground) {
       tile(tint('piedra', 'muro', r.dark, r.side), 0, 30, w, 96, from)
       tile(tint('piedra', 'raiz', r.dark, r.side), 0, 116, w, 86, from)
@@ -685,7 +692,7 @@ const vida = (() => {
       const { x, y } = f.e
       f.e.x = 0
       f.e.y = 28
-      body(-90, zonas.id() ? -156 : -70, 180, zonas.id() ? 226 : 140, () => linea.render(f.e) || zonas.creature(f.e) || monster(f.e), 0.7 * (1 - f.t / 14))
+      body(-100,-148,200,220, () => linea.render(f.e) || zonas.creature(f.e) || monster(f.e), 0.7 * (1 - f.t / 14))
       Object.assign(f.e, { x, y })
       pop()
     }

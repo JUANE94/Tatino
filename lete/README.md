@@ -97,6 +97,23 @@ Las habilidades de los engranajes son pasivas. Para comprobar qué te falta, abr
 
 ![El relé del Observatorio lunar, antes de bajar al motor](../docs/img/observatorio.jpg)
 
+## Bestiario de las ocho regiones
+
+Las criaturas terrestres preparan el ataque en el suelo. Las voladoras se mueven en el aire y pueden disparar. Fíjate en el brillo rojo antes de cada ataque. En el río las medusas permanecen fijas y el círculo muestra el alcance de su descarga.
+
+| Región | En tierra | En el aire o en el agua |
+| --- | --- | --- |
+| Cumbre de Escarcha | Lobo de hielo | Lechuza de escarcha |
+| Grutas de Nácar | Cangrejo ermitaño | Medusa de nácar |
+| Palacio de la Luna | Sacerdote de la guadaña | Polilla lunar |
+| Fragua Dormida | Gólem de caldera | Murciélago de brasa |
+| Hombros del Mundo | Toro de piedra | Grifo de bronce |
+| Torre de las Horas | Chacal del reloj | Avispa mecánica |
+| Roca del Fuego | Salamandra espinosa | Fénix escarlata |
+| Jardín de Piedra | Basilisco | Serpiente alada |
+
+![El lobo y la lechuza entre los cristales de la Cumbre de Escarcha](../docs/img/escarcha.jpg)
+
 ## Recuerdos y reliquias
 
 Escucha a la vendedora en la Ciudad y al alfarero y a la tejedora en el Invernadero. El primer recuerdo que encuentres concede las **Alas del Sueño**, que permiten el doble salto incluso antes de vencer a Bronce. Cada recuerdo aumenta la vida máxima en un punto y te cura.

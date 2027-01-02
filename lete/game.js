@@ -1238,7 +1238,7 @@ function world() {
     if (abs(e.y - viewY - 360) < 550 && abs(e.x - cam - 640) < 760) {
       linea.warning(e)
       criaturas.behind(e)
-      vida.body(e.x - 90, e.y - (zonas.id() ? 184 : 122), 180, zonas.id() ? 222 : 132, () => linea.render(e) || zonas.creature(e) || monster(e), e.hit / 14)
+      vida.body(e.x-100,e.y-176,200,220, () => linea.render(e) || zonas.creature(e) || monster(e), e.hit / 14)
       criaturas.front(e)
     }
   if (trial) trialActors()
@@ -1247,7 +1247,9 @@ function world() {
   if (!trial && boss?.vigia !== undefined) vigias.drawBoss(boss)
   else if (jailed) {
     historia.warnings(boss)
-    vida.body(boss.x - 300, boss.y - 370, 600, 390, () => historia.jailer(boss), boss.hit / 32)
+    // La embestida de la Hidra y el aleteo de Aelo rebasan el cuerpo.
+    const reach = boss.jailer===1 ? 522 : boss.jailer===2 ? 368 : 300
+    vida.body(boss.x-reach,boss.y-438,2*reach,536,() => historia.jailer(boss),boss.hit/32)
   } else if (!trial && boss) judgement(boss)
   if (!trial && boss && boss.vigia === undefined && !jailed) vida.body(boss.x - 330, boss.y - 430, 660, 450, () => warden(boss), boss.hit / 32)
   for (const a of shades) {
@@ -1688,7 +1690,7 @@ function frame(t) {
   between(delta / (1000 / 60), draw)
   music()
 }
-Promise.all([...bg.map((i) => i.decode()), ...Object.entries(vida.images).map(([name, img]) => ['pluma', 'fauna', 'vigias', 'camaras', 'tornos', 'linea', 'cavernas'].includes(name) ? img.decode() : img.decode().catch(() => {})), document.fonts.load('600 23px Templo').catch(() => {})])
+Promise.all([...bg.map((i) => i.decode()), ...Object.entries(vida.images).map(([name, img]) => ['pluma', 'fauna', 'vigias', 'camaras', 'tornos', 'linea', 'cavernas', 'bestiario', 'monumentos', 'prision', 'gorgona', 'cornisas', 'insignias', 'custodios', 'relicario'].includes(name) ? img.decode() : img.decode().catch(() => {})), document.fonts.load('600 23px Templo').catch(() => {})])
   .then(() => {
     scene = 'title'
     resize()

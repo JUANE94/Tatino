@@ -337,13 +337,8 @@ const subsuelo = (() => {
   }
   function gear(a,b,r,turn,hue) {
     push(a,b,r/40,r/40,turn)
-    oval(0,0,34,34,coal,hue,4)
-    for (let j=0;j<12;j++) {
-      c.rotate(PI/6)
-      rect(-4,-41,8,7,hue)
-      if (!(j%2)) line(0,0,0,-34,hue,4)
-    }
-    oval(0,0,11,11,ink,hue,3)
+    if (hue===mint) glow(0,0,60,mint,0.77)
+    grabados.decor('rueda',-42,-42,84,84)
     pop()
   }
   function lift(a) {
@@ -421,10 +416,8 @@ const subsuelo = (() => {
   function sprout(a,y,r) {
     push(a,y,r)
     glow(0,-24,105,mint,0.65)
-    art('M0 0Q-5 -39 27 -67M2 -32Q-9 -52 -37 -52',null,mint,3)
-    art('M-3 -39Q-39 -30 -48 -61Q-13 -67 -3 -39M10 -49Q8 -82 48 -87Q45 -53 10 -49Z','#268e88',mint,2)
-    art('M-41 -55L-4 -39M10 -49L42 -81',null,mint,1.4)
-    star(0,-26,20,ivory)
+    grabados.decor('brote',-42,-94,84,95)
+    glow(0,-26,24,mint,0.68)
     pop()
   }
   function sign(a,caption,d,y=bed) {
@@ -440,15 +433,8 @@ const subsuelo = (() => {
   }
   function cartArt() {
     push(cart,bed)
-    art('M-60 -76L60 -76L48 -23L-48 -23Z','#452b34',coal,5)
-    for (let i=-2;i<=2;i++) {
-      push(i*20,-69,0.7,0.75+0.34*seed(i),i*0.18)
-      art('M-16 0L-14 -32L0 -47L16 -23L14 0Z','#146575',mint,2)
-      art('M0 -47L4 0L14 -19Z','#8ffff8')
-      pop()
-    }
-    for (const y of [-69,-30]) rect(-55,y,110,5,brass)
-    for (const d of [-1,1]) gear(32*d,-16,16,cart/16,brass)
+    c.drawImage(vida.images.cornisas,29,744,311,262,-75,-125,150,127)
+    for (const d of [-1,1]) gear(29*d,-21,16,cart/16,brass)
     glow(0,-66,66,mint,0.4)
     pop()
     rect(2240,bed-8,143,12,has('contrapeso')?mint:brass)
@@ -542,17 +528,13 @@ const subsuelo = (() => {
     pop()
   }
   function roots() {
-    // Columna horadada por las raíces. El borde inferior sigue el desnivel.
-    push(-988,ground(-988)-90)
-    art('M0 0L-45 -158L-4 -316L-72 -694H243L203 -299L274 -206L246 -72Z','#081024','#172c44',3)
-    for (let j=0;j<7;j++) {
-      push(j*34,-j*11)
-      art('M10 0Q-31 -81 1 -188T-48 -495',null,coal,26)
-      art('M10 0Q-31 -81 1 -188T-48 -495',null,'#204452',14)
-      art('M10 0Q-31 -81 1 -188T-48 -495',null,'#53918e',2)
-      if (j%2) glow(4,-40,32,mint,0.28)
+    push(-856,ground(-856)-57,1,1,-0.23)
+    for (let i=2;i>=0;i--) {
+      push(0,-i*152,i%2 ? -1 : 1,1)
+      c.drawImage(vida.images.cornisas,1036,750,484,270,-186,-239,372,222)
       pop()
     }
+    glow(15,-90,105,mint,0.26)
     pop()
   }
   function world() {
@@ -599,12 +581,7 @@ const subsuelo = (() => {
         if (left<2620 && left+1380>1740) cartArt()
         if (!has('muro') && visible(-515)) {
           push(-515,bed)
-          for(let j=-2;j<=2;j++) {
-            push(j*15,0,0.9,1,0.08*j)
-            art('M-21 0L-23 -153L5 -296L21 -183L20 0Z','#36265a',violet,2)
-            art('M5 -296L8 -81L-18 -143Z','#b498ea')
-            pop()
-          }
+          grabados.decor('amatista',-56,-276,112,283)
           glow(0,-75,93,violet,0.53)
           pop()
         }
@@ -625,13 +602,8 @@ const subsuelo = (() => {
           push(a,b)
           glow(0,0,115,danger?rose:violet,danger?0.65:0.35)
           if (heat(a)>74) oval(0,0,94,94,danger?'#e3429744':null,rose,2)
-          for (let j=-2;j<=2;j++) {
-            const z=13*j
-            line(z,1,z+14*sin(j+clock*0.09),58+15*sin(j+clock*0.1),danger?ivory:violet,2)
-          }
-          art('M-43 0C-43 -66 43 -66 43 0Q0 24 -43 0Z','#643c91',violet,3)
-          star(0,-19,20,danger?rose:ivory)
           pop()
+          grabados.jelly(a,b,danger)
         }
       }
       for (const [i,[a,b]] of seeds.entries()) if (!has('brote'+i) && visible(a)) sprout(a,b+25+6*sin(clock*0.05),0.73)

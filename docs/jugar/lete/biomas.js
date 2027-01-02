@@ -179,16 +179,17 @@ const biomas = (() => {
       over = !back && (free || done(q))
     glow(x, y - 92, 190, hue, over ? 0.3 : 0.62)
     push(x, y, size)
-    art('M-74 0V-128Q-74 -214 0 -214Q74 -214 74 -128V0Z', '#141026', ink, 6)
+    // El portal enmarca una vista del destino, también al regresar por el túnel.
+    c.drawImage(vida.images.relicario,0,0,766,1016,-94,-237,188,241)
     push()
     c.beginPath()
-    c.moveTo(-52, 0)
-    c.lineTo(-52, -126)
-    c.quadraticCurveTo(-52, -190, 0, -190)
-    c.quadraticCurveTo(52, -190, 52, -126)
-    c.lineTo(52, 0)
+    c.moveTo(-40,-2)
+    c.lineTo(-40,-114)
+    c.bezierCurveTo(-40,-137,-13,-156,0,-169)
+    c.bezierCurveTo(13,-156,40,-137,40,-114)
+    c.lineTo(40,-2)
     c.clip()
-    rect(-60, -200, 120, 200, hue)
+    rect(-60, -200, 120, 200, '#090e24')
     if (img?.naturalWidth) c.drawImage(img, img.naturalWidth * 0.36, 0, img.naturalHeight * 0.56, img.naturalHeight, -56, -200, 112, 200)
     rect(-60, -200, 120, 200, grad(0, -200, 0, 0, hue + '10', hue + '80'))
     for (let i = 0; i < 9; i++) {
@@ -196,13 +197,8 @@ const biomas = (() => {
       star(sin(i * 4 + t * 0.03) * 40, -t, 5 + (i % 3) * 3, ivory)
     }
     pop()
-    for (const s of [-1, 1]) {
-      rect(s * 63 - 12, -134, 24, 134, grad(s * 63 - 12, 0, s * 63 + 12, 0, '#2a2440', '#8d82a8', '#2a2440'))
-      rect(s * 63 - 17, -146, 34, 13, gold)
-      line(s * 63, -124, s * 63, -6, hue + '99', 2)
-    }
-    art('M-16 -218L0 -240L16 -218L0 -198Z', hue, ink, 3)
-    if (over) star(0, -218, 16, gold)
+    glow(0,-181,37,hue,0.66)
+    if (over) star(0,-181,15,gold)
     pop()
   }
   function world() {

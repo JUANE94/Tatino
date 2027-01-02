@@ -219,25 +219,7 @@ const vigias = (() => {
     guia.say('Lumbre   ·   Proyectil detenido', 75)
     return true
   }
-  function owl(x, y, scale, lit) {
-    const brass = '#efb96a', flame = lit ? '#9cffe2' : '#634e54'
-    push(x, y, scale)
-    if (lit) glow(0, 0, 55, flame, 0.44)
-    for (const d of [-1,1]) {
-      push(d * 7, 0, d, 1, d * (0.32 + sin(clock * 0.32) * 0.69))
-      art('M0 5Q17 5 31 -17Q21 -14 12 -16L14 -13L2 -15L-3 -6Z', '#284761', ink, 2)
-      art('M0 -7L30 -17L23 -9L10 -6L14 -5L0 0Z', '#fdf0cd', '#bc733b', 1)
-      pop()
-    }
-    art('M-13 -2Q-13 12 0 23Q12 13 13 -2L0 -16Z', '#142541', brass, 2)
-    art('M0 6C-11 0 -18 -3 -14 -17Q-1 -16 0 -11Q2 -16 14 -17C18 -3 10 0 0 6Z', '#fff1cb', ink, 2)
-    for (const d of [-1,1]) {
-      oval(d * 6, -7, 6, 6, ink, brass, 1)
-      oval(d * 6, -7, 3.2, 3.2, flame)
-    }
-    star(0, 11, 6, flame)
-    pop()
-  }
+  const owl = grabados.owl
   function companion() {
     if (trial) return
     if (delivery()) {

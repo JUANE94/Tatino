@@ -169,8 +169,8 @@ const historia = (() => {
     visits = [0, 0, 0, 0],
     ghost = null,
     liaPage = null
-  const images = {}
-  for (const f of ['titanes', 'talos', 'hidra', 'sombras']) (images[f] = new Image()).src = { titanes: '../arte/titanes.webp', talos: '../arte/talos.webp', hidra: '../arte/hidra.webp', sombras: '../arte/sombras.webp' }[f]
+  const titanes = new Image()
+  titanes.src = '../arte/titanes.webp'
   const level = () => (trial || biomas.at()?.titan === undefined ? null : biomas.at())
   // Titans already free; Medusa is not one of the three hands of the clock.
   const titans = (list = freed) => [0, 1, 2].filter((n) => (list.has ? list.has(n) : list.includes(n))).length
@@ -609,21 +609,35 @@ const historia = (() => {
   // k: height of the figure in units of the sheet
   function titan(n, x, y, k, dir = 1) {
     if (n === 3) return medusa.figure(x, y, k * 1.72, dir, { calm: 1 })
-    if (!images.titanes.naturalWidth) return
+    if (!titanes.naturalWidth) return
     push(x, y + 1.5 * sin(time * 0.05 + n * 2), dir * k, k)
-    c.drawImage(images.titanes, n * 450, 0, 450, 440, -225, -400, 450, 440)
+    c.drawImage(titanes, n * 450, 0, 450, 440, -225, -400, 450, 440)
     pop()
   }
-  // Painted pieces of the champions of El asalto al Olimpo: x, y, w, h in the sheet, pivot and scale
+  // Recorte, pivote y escala de cada articulación en las dos láminas.
   const rigs = {
-    talos: { head: [367, 0, 156, 326, 81, 240, 0.4], torso: [527, 0, 317, 264, 159, 140, 0.38], arm: [0, 0, 143, 383, 72, 64, 0.32], leg: [147, 0, 216, 348, 69, 40, 0.222] },
-    hidra: { head: [1015, 0, 328, 204, 129, 139, 0.3], open: [0, 0, 328, 273, 129, 139, 0.3], neck: [0, 277, 407, 98, 3, 49, 0.285], body: [332, 0, 679, 247, 470, 173, 0.303] },
-    sombras: { harpy: [517, 0, 217, 306, 135, 192, 0.33], wing: [168, 0, 345, 274, 319, 62, 0.3] },
+    talos: {
+      head: [3,3,396,413,252,297,0.222], torso: [436,5,450,412,224,205,0.248],
+      arm: [934,0,201,416,107,74,0.286], leg: [1257,3,218,413,84,66,0.19]
+    },
+    hidra: {
+      head: [14,432,470,277,137,231,0.22], open: [494,425,443,286,132,235,0.23],
+      neck: [1077,480,382,183], body: [20,723,765,296,307,279,0.257]
+    },
+    aelo: {
+      harpy: [3,801,406,446,251,253,0.275], wing: [370,847,492,363,465,91,0.25]
+    }
   }
   function part(sheet, name, px, py, turn, sx = 1, sy = 1) {
-    const [x, y, w, h, u, v, k] = rigs[sheet][name]
-    push(px, py, k * sx, k * sy, turn)
-    c.drawImage(images[sheet], x, y, w, h, -u, -v, w, h)
+    const [x,y,w,h,u,v,k] = rigs[sheet][name]
+    const img = sheet==='aelo' ? vida.images.gorgona : vida.images.prision
+    push(px,py,k*sx,k*sy,turn)
+    c.translate(-u,-v)
+    // El extremo de la cola y la punta del ala se solapan en la cuadrícula.
+    if (name==='body') c.clip(new Path2D('M0 0H624L765 246V296H0Z'))
+    if (name==='harpy') c.clip(new Path2D('M0 0H406V174L352 213V446H0Z'))
+    if (name==='wing') c.clip(new Path2D('M46 0H492V363H0V126L46 109Z'))
+    c.drawImage(img,x,y,w,h,0,0,w,h)
     pop()
   }
   function neck(x0, y0, x1, y1, bend) {
@@ -637,29 +651,26 @@ const historia = (() => {
         long = hypot(u - x, v - y),
         w = 32 - i * 0.8
       push(x, y, 1, 1, Math.atan2(v - y, u - x))
-      c.drawImage(images.hidra, nx + i * slice, ny, slice, nh, -2, -w / 2, long + 4, w)
+      c.drawImage(vida.images.prision, nx + i * slice, ny, slice, nh, -2, -w / 2, long + 4, w)
       pop()
     }
   }
   function jailer(b) {
     if (b.jailer === 3) return medusa.draw(b)
-    const file = ['talos', 'hidra', 'sombras'][b.jailer]
-    push(b.x, b.y, b.dir * [1.55, 1.7, 2.3][b.jailer], [1.55, 1.7, 2.3][b.jailer])
+    push(b.x, b.y, b.dir * [1.55, 1.7, 1.98][b.jailer], [1.55, 1.7, 1.98][b.jailer])
     glow(0, -72, 130, b.wild ? rose : b.hue, 0.45)
-    if (!images[file].naturalWidth) return pop()
     const aim = b.stage !== 'rest' && b.stage !== 'low'
     if (b.jailer === 0) {
       const lift = b.awe ? 0.8 : b.stage === 'slam' ? clamp((48 - b.t) / 20, 0, 1) * (b.t < 6 ? b.t / 6 : 1) : b.stage === 'rain' ? 0.75 : 0,
         walk = b.stage === 'rest' && !b.awe && !b.held ? sin(time * 0.13) * 12 : 0,
         arm = (x, turn) => {
-          part('talos', 'arm', x, -108, turn)
+          part('talos', 'arm', x, -112, turn, x>0 ? -1 : 1)
         }
       arm(-48, 0.22 + 2.18 * lift + walk * 0.02)
       for (const d of [-1, 1]) part('talos', 'leg', d * 23 - 2, -66, -d * walk * 0.022)
-      part('talos', 'head', 0, -140, 0.02 * sin(time * 0.04))
       part('talos', 'torso', 0, -92, 0)
-      glow(1, -96, 44, aim ? '#ff5a3a' : '#ff9a51', 0.8)
-      star(1, -96, 13)
+      part('talos', 'head', 0, -142, 0.02 * sin(time * 0.04))
+      glow(2, -103, 37, aim ? '#ff5a3a' : '#ff9a51', 0.66)
       arm(50, -0.14 - 2.36 * lift - walk * 0.02)
     } else if (b.jailer === 1) {
       const t = time * (b.held ? 0 : 1),
@@ -670,21 +681,20 @@ const historia = (() => {
         const u = j * 56 - up * 14 + sin(t * 0.067 + j) * 9 + reach * (j ? 110 : 190),
           v = -146 + abs(j) * 42 + 9 * sin(t * 0.086 + j) - 16 * up + reach * (j ? 50 : 104)
         neck(9 + j * 13, -14, u - 8, v + 5, j * 22 - 20)
-        if (up) glow(u + 36, v + 12, 44, '#63ffd9', 0.9)
+        if (up) glow(u+43,v-21,25,'#63ffd9',0.58)
         part('hidra', aim || b.awe ? 'open' : 'head', u, v, -up * 0.24 + reach * 0.3)
-        glow(u + 17, v - 8, 18, aim ? rose : '#fff0a0', 0.8)
+        glow(u+46,v-(up?44:23),15,aim ? rose : '#84ffff',0.66)
       }
-      glow(11, 1, 40, '#63ffd9', 0.75)
-      star(11, 1, 11)
+      glow(-9,-14,36,'#63ffd9',0.58)
     } else {
       const low = b.stage === 'low',
         dive = b.stage === 'dive',
         flap = low ? 0.2 : sin(time * (dive ? 0.5 : 0.24)) * (b.held ? 0 : 1),
         up = b.stage === 'aim' || b.stage === 'feathers' || b.awe ? 1 : 0
-      push(0, low ? -30 : -44, 1, 1, dive ? 0.6 : 0.05 - 0.36 * up)
-      part('sombras', 'wing', -2, -12, 0.85 + 0.5 * flap, 0.8, 0.8)
-      part('sombras', 'harpy', 0, 0, 0)
-      part('sombras', 'wing', -6, -4, 0.45 + 0.6 * flap)
+      push(0, low ? -38 : -32, 1, 1, dive ? 0.6 : 0.05 - 0.36 * up)
+      part('aelo', 'wing', -2, -12, 1.04 + 0.44 * flap, 0.8, 0.8)
+      part('aelo', 'harpy', 0, 0, 0)
+      part('aelo', 'wing', -6, -4, 0.56 + 0.43 * flap)
       if (aim) glow(9, -29, 22, rose, 1)
       pop()
       if (low) for (let i = 0; i < 3; i++) star(26 * cos(time * 0.08 + i * 2.1), -88 + 6 * sin(time * 0.08 + i * 2.1), 7, gold)
@@ -777,8 +787,8 @@ const historia = (() => {
     biomas.gate(110, 590, { area: 0, hue: ice, image: bg[0] }, false, 0.8)
     // The fire of Prometeo's hearth
     glow(330, 540, 260, gold, 0.6)
-    for (const d of [-1, 1]) art(`M${330 + d * 52} 590L${330 - d * 40} 566L${330 - d * 44} 556L${330 + d * 58} 578Z`, '#4a3024', ink, 4)
-    for (const d of [-24, 24, 0]) vida.fire(330 + d, 580, 120 - abs(d) * 1.6, 'fuego', 0, d)
+    grabados.decor('tubos',261,486,138,108)
+    for (const d of [-18,18,0]) vida.fire(329+d,515,74-abs(d)*1.6,'fuego',0,d)
     marco.say('Hoguera', 330, 404, 22, ivory)
     for (let n = 0; n < 3; n++) {
       biomas.gate(gates[n], 590, places[n], false, 1, freed.has(n))
@@ -820,14 +830,9 @@ const historia = (() => {
       tierra.mother(x, y)
     } else if (id === 'helios') {
       glow(x, y - 180, 300, who[id][1], 0.9)
-      push(x, y - 180, 1, 1, time * 0.004)
-      for (const r of [96, 122]) oval(0, 0, r, r, null, who[id][1], 3)
-      for (let i = 0; i < 12; i++) {
-        c.rotate(PI / 6)
-        star(0, 122, i % 3 ? 8 : 18, ivory)
-      }
+      push(x,y,1.16)
+      warden({x:0,y:0,dir:-1,stage:'rest'})
       pop()
-      star(x, y - 180, 74 + 6 * sin(time * 0.05), ivory)
     } else {
       glow(x, y - 170, 260, who[id][1], 0.5)
       titan(id, x, y, 1.02, -1)

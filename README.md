@@ -40,6 +40,16 @@ Usa **A/D** para moverte, **Espacio** para saltar, **J** para atacar, **E** para
 | --- | --- | --- |
 | ![Dalia invoca espinas en el invernadero](docs/img/dalia.jpg) | ![Lía frente a Bronce en la estación inundada](docs/img/bronce.jpg) | ![Haces de luz en la sala del Archivista](docs/img/archivista.jpg) |
 
+## Los carceleros
+
+| Talos en los Hombros del Mundo | Hidra en la Torre de las Horas |
+| --- | --- |
+| ![El núcleo de Talos se ilumina bajo su armadura de bronce](docs/img/talos.jpg) | ![Las tres cabezas de la Hidra se alzan ante el reloj](docs/img/hidra.jpg) |
+| **Aelo en la Roca del Fuego** | **Medusa en el Jardín de Piedra** |
+| ![Aelo vuela sobre la prisión de Prometeo](docs/img/aelo.jpg) | ![Las serpientes de Medusa rodean su máscara de marfil](docs/img/gorgona.jpg) |
+
+En cada prisión, rompe los tres sellos para llegar al carcelero. El Jardín de Piedra se abre tras el primer rescate. [Consulta las criaturas de cada región](lete/README.md#bestiario-de-las-ocho-regiones).
+
 ## La línea nueve
 
 La red enlaza **tres galerías y seis paradas**. Cada galería tiene dos ascensores, un relé que guarda tu avance y un motor que despliega un puente permanente. Puedes llamar a una cabina desde el otro piso. Los faros de las cámaras se convierten en destinos al descubrirlos.

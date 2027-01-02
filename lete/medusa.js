@@ -1,16 +1,14 @@
 // El Jardín de Piedra: la mirada que hay que recibir de espaldas, Medusa y la Égida.
 const medusa = (() => {
   const n = 3 // her place among the prisons
-  const page = new Image()
-  page.src = '../arte/medusa.webp'
-  // Pieces drawn by herramientas/personajes.js: place in the sheet, joint and scale
+  // Los retratos, la estatua y el duelo utilizan la misma lámina.
   const rig = {
-    mask: [0, 0, 200, 302, 90, 257, 0.36],
-    snake: [204, 0, 383, 78, 9, 41, 0.3],
-    bust: [591, 0, 214, 314, 108, 291, 0.36],
-    claw: [809, 0, 117, 243, 45, 19, 0.36],
-    coil: [930, 0, 407, 174, 228, 161, 0.46],
-    statue: [0, 318, 264, 388, 150, 382, 0.36],
+    mask: [18,0,415,431,227,320,0.219],
+    snake: [393,514,528,196,10,153,0.231],
+    bust: [491,4,345,457,173,381,0.254],
+    claw: [915,4,256,436,108,66,0.225],
+    coil: [2,484,390,295,204,290,0.371],
+    statue: [884,440,366,351,168,343,0.396],
   }
   const green = '#7dff9a'
   // Someone who looked, on each path
@@ -136,11 +134,11 @@ const medusa = (() => {
   }
 
   // ---- Drawing
-  const ready = () => page.complete && page.naturalWidth > 0
+  const ready = () => vida.usable('gorgona')
   function part(name, px, py, turn = 0, sx = 1, sy = 1) {
     const [x, y, w, h, u, v, k] = rig[name]
     push(px, py, k * sx, k * sy, turn)
-    c.drawImage(page, x, y, w, h, -u, -v, w, h)
+    c.drawImage(vida.images.gorgona, x, y, w, h, -u, -v, w, h)
     pop()
   }
   // A snake bends along strips; the head moves the most.
@@ -153,7 +151,7 @@ const medusa = (() => {
     for (let i = 0; i < parts; i++) {
       push()
       c.transform(1, (bend(i + 1) - bend(i)) / size, 0, 1, i * size - u, bend(i) - v)
-      c.drawImage(page, x + i * size, y, size, h, 0, 0, size + (i < parts - 1 ? 1.5 : 0), h)
+      c.drawImage(vida.images.gorgona, x + i * size, y, size, h, 0, 0, size + (i < parts - 1 ? 1.5 : 0), h)
       pop()
     }
     pop()
@@ -167,7 +165,7 @@ const medusa = (() => {
     glow(0, -100, 150, green, 0.34 + 0.2 * light)
     part('coil', 0, 2, 0, 1 + 0.012 * sin(time * 0.06), 1 - 0.012 * sin(time * 0.06))
     push(sway * 0.5, -44, 1, 1, lean + sin(time * 0.045) * 0.03)
-    part('claw', -32, -74, 0.5 + 1.9 * up + 0.05 * sin(time * 0.06))
+    part('claw', -32, -74, 0.25 + 1.9 * up + 0.05 * sin(time * 0.06), -1)
     part('bust', 0, 0)
     push(0, -82, 1, 1, -lean * 0.6)
     const heads = 9
@@ -178,7 +176,7 @@ const medusa = (() => {
     part('mask', 0, 6, 0.03 * sin(time * 0.05))
     glow(18, -34, 26 + 60 * light, light ? '#d8ffc9' : green, 0.5 + 0.5 * light)
     pop()
-    part('claw', 34, -72, -0.35 - 1.75 * up + 0.05 * sin(time * 0.06 + 1))
+    part('claw', 34, -72, -0.15 - 1.75 * up + 0.05 * sin(time * 0.06 + 1))
     pop()
     pop()
   }

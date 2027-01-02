@@ -18,8 +18,8 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     html = path.read_text()
     page.set_content('<script>window.requestAnimationFrame=()=>{}</script>' + html)
     page.wait_for_function("scene==='title'", polling=50, timeout=6000)
-    # The offline build must contain both family portraits and the playable character sheets.
-    missing = page.evaluate("""() => ['semilla', 'madre', 'pluma', 'fauna', 'arcos', 'estacion', 'vigias', 'camaras', 'tornos', 'linea', 'cavernas']
+    # Check every atlas, including the six illustrated sheets, without a network.
+    missing = page.evaluate("""() => Object.keys(vida.images)
         .filter(name => !vida.usable(name) || !vida.images[name].src.startsWith('data:image/webp'))""")
     assert not missing, missing
     page.evaluate('learn()')
@@ -72,6 +72,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     for file in ('platforms','duels'):
         page.add_script_tag(content='window.' + file + ' = ' + (here / (file+'.js')).read_text().lstrip(';'))
     print('Ascenso', page.evaluate((here / 'ascent.js').read_text()))
+    page.close()
     phone = browser.new_page(has_touch=True,viewport={'width':844,'height':390})
     phone.on('pageerror', lambda e: errors.append(str(e)))
     phone.context.set_offline(True)

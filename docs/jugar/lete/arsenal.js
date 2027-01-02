@@ -38,8 +38,6 @@ const arsenal = (() => {
   const arm = () => weapons[has.arm]
   const awake = (n) => !trial && has.woke.has(n)
   const knows = (id) => !trial && has.got.has(id)
-  const cofres = new Image()
-  cofres.src = '../arte/cofres.webp'
   const enemies = () => [...foes, ...(boss ? [boss] : [])].filter((e) => e.hp > 0)
   const heart = (e) => [e.x, e.y - (e === boss ? 100 : 36)]
 
@@ -303,7 +301,8 @@ const arsenal = (() => {
       if (abs(x - cam - 640) > 760 || abs(y - viewY - 360) > 520) continue
       const open = has.open.has(id)
       if (!open) glow(x, y - 40, 110, gold, 0.5 + 0.1 * sin(time * 0.06))
-      if (cofres.naturalWidth) c.drawImage(cofres, open ? 172 : 0, 0, 168, 150, x - 50, y - 86, 100, 89)
+      if (open) c.drawImage(vida.images.cornisas,724,753,272,241,x-50,y-86,100,89)
+      else c.drawImage(vida.images.cornisas,391,795,279,197,x-50,y-69,100,72)
       if (!open) star(x, y - 108 + 4 * sin(time * 0.07), 15, gold)
     }
     for (const q of quakes) {
