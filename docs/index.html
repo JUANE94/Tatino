@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Ecos de la Tierra</title>
-<meta name="claude:search" content="Página del videojuego Ecos de la Tierra, una aventura de acción y plataformas 2D de tipo metroidvania que se juega dentro de la propia página. Reúne la historia, la campaña, los jefes, las galerías, las armas, los encargos, los lugares ocultos, la música y los controles. Ilustración nocturna en verde azulado con una heroína con máscara de lechuza y un hilo rojo." />
+<meta name="claude:search" content="Página del videojuego Ecos de la Tierra, una aventura de acción y plataformas 2D de tipo metroidvania que se juega dentro de la propia página. Reúne la historia, la campaña, las cuevas y el río, los jefes, el bestiario, las galerías, las armas, los encargos, los lugares ocultos, la música y los controles. Ilustración nocturna en verde azulado con una heroína con máscara de lechuza y un hilo rojo." />
 <meta name="description" content="Guía a Lía por una Tierra inundada donde cada amanecer cuesta un recuerdo. Aventura de acción y plataformas 2D, gratis en el navegador." />
 <meta name="theme-color" content="#06171f" />
 <link rel="canonical" href="https://juane94.github.io/Tatino/" />
@@ -104,7 +104,14 @@
 
   .lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 28px; margin-top: 44px; padding-top: 30px; border-top: 1px solid #ffffff33 }
   .lista p { margin-top: 4px }
-  .cuenta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px }
+  .cuenta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px 24px }
+  .cuenca { background: #073b45 }
+  .gran { width: 100%; border-radius: 3px; margin-bottom: 34px }
+  .bestiario { background: #24313d }
+  .bestias { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 34px 24px }
+  .bestias div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; height: 130px; margin-bottom: 12px }
+  .bestias img { width: 100%; height: 130px; object-fit: contain }
+  .bestias p { font-size: 16px; margin-top: 4px }
   .cuenta b { display: block; font: 800 clamp(44px, 6vw, 76px)/1 Templo, Georgia, serif; color: var(--brote) }
   .coleccion { background: #0c3b30 }
 
@@ -138,7 +145,7 @@
   @media (max-height: 500px) { #juego div { display: none } }
   #juego:fullscreen div { display: none }
 
-  @media (max-width: 1000px) { .armas, .ayuda { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+  @media (max-width: 1000px) { .armas, .ayuda, .bestias { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
   @media (max-width: 640px) {
     .portada { display: block; min-height: 0 }
     .portada > img { position: static; width: 100%; height: auto; aspect-ratio: 1/1; object-position: 46% 0; -webkit-mask: linear-gradient(#000 70%, #0000); mask: linear-gradient(#000 70%, #0000) }
@@ -156,7 +163,7 @@
     td { border: 0; padding: 2px 0 }
     td:nth-child(n+2)::before { content: attr(data-l) ': '; color: #3d5158 }
   }
-  @media (max-width: 520px) { .armas, .ayuda { grid-template-columns: minmax(0, 1fr) } }
+  @media (max-width: 520px) { .armas, .ayuda, .bestias { grid-template-columns: minmax(0, 1fr) } }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
 </style>
 </head>
@@ -173,7 +180,7 @@
 </header>
 
 <nav class="menu" aria-label="Secciones"><div>
-  <a href="#historia">Historia</a><a href="#campana">Campaña</a><a href="#vigias">Vigías</a><a href="#linea">Línea nueve</a><a href="#refugio">Refugio</a><a href="#arsenal">Arsenal</a><a href="#ocultos">Secretos</a><a href="#ascenso">Ascenso</a><a href="#controles">Controles</a>
+  <a href="#historia">Historia</a><a href="#cuenca">Cuenca</a><a href="#campana">Campaña</a><a href="#vigias">Vigías</a><a href="#linea">Línea nueve</a><a href="#refugio">Refugio</a><a href="#arsenal">Arsenal</a><a href="#ocultos">Secretos</a><a href="#bestiario">Bestiario</a><a href="#ascenso">Ascenso</a><a href="#controles">Controles</a>
   <button data-jugar="">Jugar</button>
 </div></nav>
 
@@ -188,10 +195,20 @@
     </div>
   </section>
 
+  <section class="cuenca banda" id="cuenca">
+    <div class="dentro">
+      <h2>Despiertas bajo la Raíz Madre</h2>
+      <p class="intro">La aventura empieza en la cuenca sumergida, una red de cuevas y agua bajo la Ciudad y el Invernadero. Pulsa E junto al árbol para escuchar a Mnemósine o echa a andar. Tres rutas llevan a la primera campana.</p>
+      <img class="gran" src="img/raiz-madre.jpg" width="1280" height="720" loading="lazy" alt="Lía y la señal de su madre bajo el árbol luminoso de la Raíz Madre" />
+      <div class="rejilla tres" id="rutas"></div>
+      <div class="lista" id="semillas"></div>
+    </div>
+  </section>
+
   <section class="campana banda" id="campana">
     <div class="dentro">
       <h2>El camino hasta el reactor</h2>
-      <p class="intro">Una ciudad interconectada a la que vuelves con nuevas habilidades. Desde el principio puedes seguir la voz de Mnemósine o bajar a la línea nueve.</p>
+      <p class="intro">Una ciudad interconectada a la que vuelves con nuevas habilidades. Las cuevas, las calles y los ascensores se enlazan, y el camino hasta cada vigía lo eliges tú.</p>
       <ol class="ruta" id="ruta"></ol>
     </div>
   </section>
@@ -233,13 +250,23 @@
     </div>
   </section>
 
+  <section class="bestiario banda" id="bestiario">
+    <div class="dentro">
+      <h2>Bestiario de las ocho regiones</h2>
+      <p class="intro">Cada región tiene una criatura de tierra y otra de aire o de agua. Un brillo rojo avisa antes de cada ataque.</p>
+      <ul class="bestias" id="bestias"></ul>
+    </div>
+  </section>
+
   <section class="coleccion banda">
     <div class="dentro">
       <h2>Lo que puedes encontrar</h2>
       <div class="cuenta" style="margin-top:34px">
         <p><b>9</b>engranajes. La colección completa suma dos puntos de vida.</p>
+        <p><b>3</b>semillas en la cuenca. Dan un punto de vida y hacen brotar un jardín.</p>
         <p><b>3</b>cartas de los vigías. Dan un punto de vida y despiertan a Lumbre.</p>
         <p><b>24</b>cofres repletos de ecos para el arsenal.</p>
+        <p><b>16</b>criaturas distintas entre prisiones y lugares ocultos.</p>
         <p><b>2</b>finales. Decides tú, con el hilo en la mano.</p>
       </div>
       <div class="rejilla dos" style="margin-top:44px;align-items:center">
@@ -279,7 +306,7 @@
 
 <footer class="banda">
   <h2>La campana ya ha dicho tu nombre</h2>
-  <p>Empieza en un andén de la Ciudad sumergida, con la máscara encendida y dos caminos por delante.</p>
+  <p>Despierta bajo la Raíz Madre, con la máscara encendida y tres caminos por delante.</p>
   <div class="botones"><button class="jugar" data-jugar="">Jugar ahora</button></div>
   <nav aria-label="Más"><a href="https://github.com/JUANE94/Tatino/blob/main/lete/README.md">Guía completa y código en GitHub</a></nav>
 </footer>
@@ -292,6 +319,9 @@
   const fill = (id, list, draw) => ($(id).innerHTML = list.map(draw).join(''))
   const shot = (src, alt) => `<img src="img/${src}" loading="lazy" width="960" height="540" alt="${alt}" />`
 
+  const card = ([img, t, a, b]) => `<article class="ficha">${shot(img, t)}<h3>${t}</h3><p>${a}</p><p class="premio">${b}</p></article>`
+  const note = ([t, a, b]) => `<div><h4>${t}</h4><p>${a}</p>${b ? `<p class="premio">${b}</p>` : ''}</div>`
+
   fill('prologo', [
     ['El Colapso', 'El mar se tragó las ciudades. En los túneles, los últimos humanos aprendieron a cultivar luz.'],
     ['Un hechizo encendió el reactor', 'Los ingenieros le dieron a Helios un reloj. Los magos le dieron un sol. Cada amanecer costaba un recuerdo.'],
@@ -300,9 +330,23 @@
     ['Hoy la lechuza ha hablado', 'La semilla ha echado raíces en la máscara de su hija. Al otro lado de la ciudad, una campana llama a Lía por su nombre.'],
   ], ([t, d]) => `<li><h4>${t}</h4><p>${d}</p></li>`)
 
+  fill('rutas', [
+    ['cuenca.jpg', 'Por la superficie', 'Ve a la izquierda, sube en el primer ascensor y cruza la Ciudad hacia el este.', 'Una pasarela une las calles con el Invernadero.'],
+    ['caldera.webp', 'Por la caldera', 'Empuja la vagoneta hasta la placa dorada y cruza las rejillas cuando baje el vapor.', 'La reja queda abierta para siempre.'],
+    ['rio.jpg', 'Por el río de los ecos', 'Mantén S para sumergirte y Espacio para subir. Esquiva las medusas cuando brillen.', 'El agua conecta los dos pozos bajo la montaña.'],
+  ], card)
+  fill('semillas', [
+    ['Cueva de las luciérnagas', 'Rompe el cristal con J y avanza agachada bajo las raíces. Al fondo esperan una semilla y la entrada a las Grutas de Nácar.'],
+    ['Fondo del río', 'La segunda semilla está cerca del lecho, a mitad de camino entre las dos pozas.'],
+    ['Fundición hundida', 'La tercera semilla está al este de la caldera, más allá de la puerta de la Fragua Dormida.'],
+    ['El jardín de la raíz', 'Planta las tres semillas junto al árbol. Brotarán jardines que te dan un escudo al activar otra raíz.'],
+    ['Raíces de descanso', 'Cada raíz nueva recupera tu vida y guarda la partida. Si caes bajo tierra, vuelves a la última.'],
+    ['La válvula', 'Ciérrala al este de la segunda poza para apagar la caldera y dejar libre el paso.'],
+  ], note)
+
   fill('ruta', [
-    ['Vivero de cristal', 'Sigue el hilo al este, toca la campana del Invernadero y vence a Dalia.', 'El Velo de espinas cruza abismos y rompe barreras rojas.'],
-    ['Estación de bombeo', 'Salta el abismo del oeste, drena la cámara y vence a Bronce.', 'El Impulso de marea da doble salto y activa los surtidores.'],
+    ['Vivero de cristal', 'Sal de la cuenca, toca la campana al este del Invernadero y vence a Dalia.', 'El Velo de espinas cruza abismos y rompe barreras rojas.'],
+    ['Estación de bombeo', 'Salta el abismo del oeste, drena la cámara y vence a Bronce.', 'El Impulso de marea da doble salto y activa los surtidores. Un puente te devuelve a la Ciudad.'],
     ['Archivo de las horas', 'Abre el sello central, detén el péndulo y vence al Archivista.', 'El Eco del filo refuerza tu tercer golpe y se abre el Refugio.'],
     ['Refugio', 'Libera a Atlas, Cronos y Prometeo en el orden que quieras.', 'Cada rescate trae un arma, tres habilidades y dos encargos.'],
     ['Reactor solar', 'Con los tres titanes libres, abre el reloj y enfréntate a Helios.', 'Una última elección lleva a uno de los dos finales.'],
@@ -314,11 +358,8 @@
     ['archivista', 'El Archivista', 'Archivo de las horas', 'Lanza haces de luz y páginas. Sal de los haces y devuélvele las páginas con el sable.', 'Te concede el Eco del filo', 'Lía frente al Archivista entre haces de luz'],
   ].map(([k, n, z, d, g, alt]) => `<section class="vigia banda ${k}"><div class="dentro"><img src="img/figura-${k}.webp" loading="lazy" alt="${n}" /><div><h3>${n}</h3><p>${z}</p><p>${d}</p><p class="premio">${g}</p>${shot(k + '.jpg', alt)}</div></div></section>`).join('')
 
-  const card = ([img, t, a, b]) => `<article class="ficha">${shot(img, t)}<h3>${t}</h3><p>${a}</p><p class="premio">${b}</p></article>`
-  const note = ([t, a, b]) => `<div><h4>${t}</h4><p>${a}</p>${b ? `<p class="premio">${b}</p>` : ''}</div>`
-
   fill('galerias', [
-    ['colmena.webp', 'Colmena de Ámbar', 'Abierta desde el inicio, en la cabina donde empieza Lía.', 'Aguijón. El primer impacto aéreo de cada salto hace más daño.'],
+    ['colmena.webp', 'Colmena de Ámbar', 'Abierta desde el inicio, en el andén de la Ciudad. Sube por el ascensor al oeste de la Raíz Madre.', 'Aguijón. El primer impacto aéreo de cada salto hace más daño.'],
     ['mina.webp', 'Mina del Leviatán', 'Repara el motor de la Colmena y vence a Dalia.', 'Coraza de nácar. Entras en cada sala con un escudo.'],
     ['observatorio-lunar.webp', 'Observatorio lunar', 'Repara el motor de la Mina y vence a Bronce.', 'Pulso astral. Una onda cada cuatro impactos del sable.'],
   ], card)
@@ -328,10 +369,10 @@
     ['Oráculo', 'Una columna marca dónde caerá el haz. Sal de ella y acércate cuando descienda.'],
   ], note)
   fill('prisiones', [
-    ['talos.webp', 'Talos, carcelero de Atlas', 'Los Hombros del Mundo. El techo se desprende, así que mira las marcas del suelo.', 'Consigues el Mazo de Atlas.'],
-    ['hidra.webp', 'Hidra, carcelera de Cronos', 'La Torre de las Horas. Las plataformas siguen al péndulo.', 'Consigues la Guadaña de Cronos.'],
-    ['aelo.webp', 'Aelo, carcelera de Prometeo', 'La Roca del Fuego. El suelo se ilumina antes de arder.', 'Consigues la Antorcha de Prometeo.'],
-    ['medusa.webp', 'Medusa, voz del templo', 'El Jardín de Piedra, opcional tras el primer rescate. Cuando abra los ojos, dale la espalda.', 'Consigues la Égida, que devuelve los proyectiles cortados.'],
+    ['talos.jpg', 'Talos, carcelero de Atlas', 'Los Hombros del Mundo. El techo se desprende, así que mira las marcas del suelo.', 'Consigues el Mazo de Atlas.'],
+    ['hidra.jpg', 'Hidra, carcelera de Cronos', 'La Torre de las Horas. Las plataformas siguen al péndulo.', 'Consigues la Guadaña de Cronos.'],
+    ['aelo.jpg', 'Aelo, carcelera de Prometeo', 'La Roca del Fuego. El suelo se ilumina antes de arder.', 'Consigues la Antorcha de Prometeo.'],
+    ['gorgona.jpg', 'Medusa, voz del templo', 'El Jardín de Piedra, opcional tras el primer rescate. Cuando abra los ojos, dale la espalda.', 'Consigues la Égida, que devuelve los proyectiles cortados.'],
   ], card)
   fill('encargos', [
     ['Las siete estrellas', 'Atlas. Recógelas en el orden que quieras.', 'Un punto de vida máxima'],
@@ -348,11 +389,21 @@
     ['Antorcha de Prometeo', 'Poder: fénix, tres llamas y curación', [['Estela ardiente', 30, 'El Velo quema a quien cruzas'], ['Chispa', 50, 'La energía se llena antes'], ['Ceniza viva', 80, 'Al vencer, una llama busca a otro enemigo']]],
   ], ([t, p, s]) => `<li><h3>${t}</h3><p>${p}</p><ul>${s.map(([n, c, d]) => `<li><b>${n}</b><b class="premio">${c} ecos</b><span>${d}</span></li>`).join('')}</ul></li>`)
   fill('lugares', [
-    ['escarcha.webp', 'La Cumbre de Escarcha', 'Por encima de la Ciudad. El hielo resbala, frena antes del borde.', 'Recuerdo del centinela'],
+    ['escarcha.jpg', 'La Cumbre de Escarcha', 'Por encima de la Ciudad. El hielo resbala, frena antes del borde.', 'Recuerdo del centinela'],
     ['nacar.webp', 'Las Grutas de Nácar', 'Por debajo de la Ciudad. Salta una y otra vez para nadar.', 'Recuerdo de la buceadora'],
     ['luna.webp', 'El Palacio de la Luna', 'Por encima del Invernadero. Pesas menos y saltas más lejos.', 'Recuerdo de la cuidadora'],
     ['fragua.webp', 'La Fragua Dormida', 'Por debajo del Invernadero. Sal de las marcas antes de que brote el fuego.', 'Recuerdo del herrero'],
   ], card)
+  fill('bestias', [
+    ['hielo', 'Cumbre de Escarcha', 'Lobo de hielo', 'Lechuza de escarcha'],
+    ['nacar', 'Grutas de Nácar', 'Cangrejo ermitaño', 'Medusa de nácar'],
+    ['luna', 'Palacio de la Luna', 'Sacerdote de la guadaña', 'Polilla lunar'],
+    ['fragua', 'Fragua Dormida', 'Gólem de caldera', 'Murciélago de brasa'],
+    ['atlas', 'Hombros del Mundo', 'Toro de piedra', 'Grifo de bronce'],
+    ['cronos', 'Torre de las Horas', 'Chacal del reloj', 'Avispa mecánica'],
+    ['prometeo', 'Roca del Fuego', 'Salamandra espinosa', 'Fénix escarlata'],
+    ['medusa', 'Jardín de Piedra', 'Basilisco', 'Serpiente alada'],
+  ], ([k, z, a, b]) => `<li><div><img src="img/bestia-${k}-0.webp" loading="lazy" alt="${a}" /><img src="img/bestia-${k}-1.webp" loading="lazy" alt="${b}" /></div><h4>${z}</h4><p>${a} y ${b.toLowerCase()}</p></li>`)
   fill('guardianes', [
     ['ceto', 'Ceto', 'Don de la Marea. Una ola te impulsa, golpea a ambos lados y destruye proyectiles.', 'La marea de los muertos'],
     ['morfeo', 'Morfeo', 'Don del Sueño. Enemigos y proyectiles avanzan a un tercio de su velocidad durante tres segundos.', 'Vals de los durmientes'],
@@ -363,7 +414,8 @@
   fill('teclas', [
     ['Moverse', 'A D', 'Palanca o cruceta', 'Palanca'],
     ['Saltar, mantén para subir más', 'Espacio', 'A', 'Salto'],
-    ['Bajar de una plataforma', 'S', 'Cruceta abajo', 'Bajar'],
+    ['Bajar, agacharte o sumergirte', 'S', 'Cruceta abajo', 'Bajar'],
+    ['Nadar hacia arriba', 'Espacio', 'A', 'Salto'],
     ['Encadenar cortes', 'J', 'X', 'Corte'],
     ['Hablar, abrir y usar máquinas', 'E', 'Y', 'Usar'],
     ['Velo, tras vencer a Dalia', 'K o Mayús', 'B', 'Velo'],
