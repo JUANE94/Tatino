@@ -22,7 +22,9 @@ const viaje = (() => {
   let page = 0,
     since = 0,
     told = false // the prologue has just been seen
-  function begin() {
+  let memory = false
+  function begin(replay = false) {
+    memory = replay
     trial = ascent = null
     document.body.classList.remove('trial', 'blessed')
     for (const q of historia.places) biomas.load(q.n)
@@ -36,6 +38,13 @@ const viaje = (() => {
     since = time
     note(392 + 50 * page, 0.9, 0.12)
     if (!all && ++page < pages.length) return
+    if (memory) {
+      memory = false
+      scene = 'play'
+      keys = {}
+      pressed = {}
+      return
+    }
     told = true
     start()
   }
@@ -177,6 +186,7 @@ const viaje = (() => {
   // ---- Where the story is
   const freed = (n) => historia.freed.has(n)
   function chapter() {
+    if (subsuelo.inside() && !bells) return 0
     if (bells < 2) return bells ? 2 : area === 1 ? 1 : 0
     return area === 2 ? (cleared ? 5 : 4) : 3
   }
@@ -200,7 +210,7 @@ const viaje = (() => {
   ]
   function here() {
     const q = biomas.at()
-    if (linea.current()) return 0
+    if (linea.current() || subsuelo.inside()) return 0
     if (vigias.current()) return [1,2,0][q.chamber]
     if (q && !q.refuge && q.titan === undefined) return -1 - biomas.places.indexOf(q)
     if (q?.titan === 3) return -5

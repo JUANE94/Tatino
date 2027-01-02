@@ -156,9 +156,13 @@ const vigias = (() => {
       arsenal.scatter(p.x, p.y - 78, 35)
       arsenal.gather()
       if (i === 2) biomas.visit(historia.refuge, 330)
-      else room(0, i ? 938 : 970)
+      else {
+        // La salida desemboca junto a la misma campana, con un espacio seguro.
+        room(i===0 ? 1 : 0, i===0 ? 2410 : 152)
+        foes = foes.filter(e => abs(e.x-p.x)>230 || abs(e.y-p.y)>130)
+        p.dir = i===0 ? -1 : 1
+      }
       historia.save()
-      const next = () => i === 2 ? historia.enterRefuge() : viaje.open(i ? 2 : 1)
       const key = touch ? 'Velo' : teclas.name('k')
       reward = i
       read([q.gift, q.skill, [
@@ -167,7 +171,11 @@ const vigias = (() => {
         'El Refugio está abierto. Salva a los tres titanes para detener el reactor.',
       ][i]], () => {
         reward = null
-        next()
+        if (i===2) historia.enterRefuge()
+        else {
+          scene = 'play'
+          guia.say(i===0 ? 'Vuelve al oeste por la vía o la línea nueve' : 'Puente de la Ciudad restaurado',142)
+        }
       })
     })
   }
@@ -211,25 +219,7 @@ const vigias = (() => {
     guia.say('Lumbre   ·   Proyectil detenido', 75)
     return true
   }
-  function owl(x, y, scale, lit) {
-    const brass = '#efb96a', flame = lit ? '#9cffe2' : '#634e54'
-    push(x, y, scale)
-    if (lit) glow(0, 0, 55, flame, 0.44)
-    for (const d of [-1,1]) {
-      push(d * 7, 0, d, 1, d * (0.32 + sin(clock * 0.32) * 0.69))
-      art('M0 5Q17 5 31 -17Q21 -14 12 -16L14 -13L2 -15L-3 -6Z', '#284761', ink, 2)
-      art('M0 -7L30 -17L23 -9L10 -6L14 -5L0 0Z', '#fdf0cd', '#bc733b', 1)
-      pop()
-    }
-    art('M-13 -2Q-13 12 0 23Q12 13 13 -2L0 -16Z', '#142541', brass, 2)
-    art('M0 6C-11 0 -18 -3 -14 -17Q-1 -16 0 -11Q2 -16 14 -17C18 -3 10 0 0 6Z', '#fff1cb', ink, 2)
-    for (const d of [-1,1]) {
-      oval(d * 6, -7, 6, 6, ink, brass, 1)
-      oval(d * 6, -7, 3.2, 3.2, flame)
-    }
-    star(0, 11, 6, flame)
-    pop()
-  }
+  const owl = grabados.owl
   function companion() {
     if (trial) return
     if (delivery()) {

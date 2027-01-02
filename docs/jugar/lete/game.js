@@ -51,6 +51,7 @@ const zones = [
     land: [
       [0, 590, 365],
       [755, 590, 840],
+      [1595, 590, 155, 'track'],
       [1750, 590, 370],
       [1435, 476, 155],
       [1665, 436, 140],
@@ -64,7 +65,9 @@ const zones = [
       [0, 590, 475],
       [565, 495, 180],
       [835, 420, 186],
+      [475, 590, 595, 'track'],
       [1070, 590, 595],
+      [1665, 590, 505, 'track'],
       [1770, 504, 145],
       [2010, 431, 140],
       [2170, 590, 380],
@@ -103,7 +106,7 @@ const whispers = [
   ],
 ]
 whispers.push(...biomas.whispers)
-const life = () => 5 + memories.size + (!trial && linea.total() === 9 ? 2 : 0) + vigias.lifeBonus() + extraLife() + Number(arsenal.knows('corazon')) + Number(encargos.has('a1'))
+const life = () => 5 + memories.size + Number(!trial && subsuelo.gathered() === 3) + (!trial && linea.total() === 9 ? 2 : 0) + vigias.lifeBonus() + extraLife() + Number(arsenal.knows('corazon')) + Number(encargos.has('a1'))
 const endings = [
   [
     'La primera noche',
@@ -263,6 +266,7 @@ function room(i, x, keep = false) {
     foe(2350, 590)
   }
   criaturas.crown()
+  if (subsuelo.open()) subsuelo.populate(foe)
   if (i === 2 && !cleared)
     boss = { x: 990, y: 590, dir: -1, hp: 20 + 6 * historia.titans(), max: 20 + 6 * historia.titans(), hit: 0, stage: 'rest', t: 100, turn: 0, marks: [] }
   keys = {}
@@ -277,7 +281,7 @@ function room(i, x, keep = false) {
   marco.reset()
   scene = 'play'
 }
-function start() {
+function start(roots = false) {
   trial = null
   relics.clear()
   biomas.reset()
@@ -285,6 +289,13 @@ function start() {
   historia.reset()
   bells = 0
   cleared = false
+  if (roots) {
+    document.body.classList.remove('trial', 'blessed')
+    ascent = null
+    for (const q of historia.places) biomas.load(q.n)
+    subsuelo.restore(0, true)
+    return
+  }
   room(0, 930)
   chime()
   const wake = () => {
@@ -341,6 +352,7 @@ function damage(x, pit = false, idle = false) {
   }
 }
 function target() {
+  if (subsuelo.inside()) return subsuelo.goal()
   if (biomas.at()) return biomas.target()
   if (area === 2) return cleared ? 'Elige el destino del reloj' : ''
   if (area === 1) return bells ? 'Regresa a la ciudad  •  Oeste' : 'Busca la campana  •  Este'
@@ -348,6 +360,8 @@ function target() {
   return ['Sigue el hilo  •  Este', 'Cruza el abismo  •  Oeste', 'Entra en el Refugio  •  Ciudad'][bells]
 }
 function interact() {
+  const path = subsuelo.action()
+  if (path || subsuelo.inside() || p.hoist) return path
   const lift = linea.interact()
   if (lift || linea.current()) return lift
   if (vigias.current()) return vigias.interact()
@@ -398,12 +412,11 @@ function interact() {
               ),
           ]
     if (near(152) && bells === 1) return ['La estación de bombeo', () => vigias.enter(1)]
-    if (near(152) && bells === 2) return ['Volver a la ciudad', () => room(0, 938)]
-    if (near(2020)) return ['Ir al invernadero', () => (room(1, 108), bells || viaje.open(0))]
+    if (near(152) && bells === 2) return ['Volver a la estación', () => vigias.enter(1)]
   }
   if (area === 1) {
     if (near(2410) && !bells) return ['El vivero de cristal', () => vigias.enter(0)]
-    if (near(90) || (near(2410) && bells)) return ['Volver a la ciudad', () => room(0, 1920)]
+    if (near(2410) && bells) return ['Volver al vivero', () => vigias.enter(0)]
   }
   if (area === 2 && cleared && near(640))
     return [
@@ -452,7 +465,7 @@ function heroStep() {
     p.wing = 0
     if (p.plunge) arsenal.slam()
   }
-  if (pressed.w) p.buffer = 7
+  if (pressed.w && !p.dive && !p.crawl) p.buffer = 7
   if (d && !p.dash && !p.slash) p.dir = d
   if (p.buffer && (p.coyote || ((memories.size || vigias.has(1) || biomas.swims()) && p.extra)) && !p.dash) {
     if (!p.coyote) {
@@ -469,7 +482,7 @@ function heroStep() {
   }
   if (!p.updraft && !keys.w && p.vy < -6) p.vy += 0.74
   if (p.dashWait) p.dashWait--
-  if (pressed.k && bells && !p.used && !p.dash && !p.dashWait) {
+  if (pressed.k && !p.crawl && !p.dive && bells && !p.used && !p.dash && !p.dashWait) {
     guia.dashed(p.inv)
     p.dash = 12
     p.dashWait = encargos.has('c1') ? 21 : 29
@@ -489,7 +502,7 @@ function heroStep() {
   } else {
     p.vx += (d * 6.45 - p.vx) * biomas.grip()
     p.vy = p.plunge ? 24 : min(biomas.sink(), p.vy + biomas.weight())
-    if (pressed.j && keys.s && !p.ground && !p.plunge && arsenal.knows('caida')) {
+    if (pressed.j && keys.s && !p.dive && !p.ground && !p.plunge && arsenal.knows('caida')) {
       p.plunge = true
       p.wait = 20
       p.inv = max(p.inv, 10)
@@ -501,15 +514,9 @@ function heroStep() {
       golpes.start(p.chain)
     }
   }
-  p.x = clamp(p.x + p.vx, 25, zone().w - 25)
-  if (p.x < 29 && !biomas.at() && area === 1 && abs(p.y - 590) < 90) {
-    room(0, 1900)
-    return
-  }
-  if (p.x > 2089 && !biomas.at() && !area && abs(p.y - 590) < 90) {
-    room(1, 108)
-    return
-  }
+  const before = p.x
+  if (subsuelo.open()) subsuelo.horizontal()
+  else p.x = clamp(p.x + p.vx, 25, zone().w - 25)
   const prev = p.y
   p.y += p.vy
   if (!depths && p.y < 121) {
@@ -517,7 +524,8 @@ function heroStep() {
     p.vy = max(0, p.vy)
   }
   p.ground = false
-  for (const [x, y, w, kind] of zone().land) {
+  if (p.under) subsuelo.contact(prev, before)
+  else for (const [x, y, w, kind] of zone().land) {
     if (p.vy >= 0 && prev <= y && p.y >= y && p.x > x - 8 && p.x < x + w + 8) {
       if (p.vy > 9) burst(p.x, y, zone().hue, 7, 3)
       p.y = y
@@ -527,7 +535,7 @@ function heroStep() {
     }
   }
   if (p.ground) p.step += abs(p.vx) * 0.042
-  if (p.y > (depths ? 1550 : 812)) damage(p.x, true)
+  if (!p.under && p.y > (depths ? 1550 : 812)) damage(p.x, true)
   golpes.step()
   if (golpes.swinging()) {
     for (const e of boss ? [boss] : foes) {
@@ -673,7 +681,7 @@ function update() {
   fade = max(0, fade - 0.033)
   if (arrival) arrival--
   if (shake) shake--
-  if (!linea.move()) {
+  if (!subsuelo.ride() && !linea.move()) {
     descend()
     if (trial) trialStep()
     else heroStep()
@@ -682,6 +690,7 @@ function update() {
   explore()
   biomas.step()
   linea.step()
+  subsuelo.step()
   vigias.step()
   if (scene !== 'play') return
   guia.step()
@@ -728,7 +737,7 @@ function update() {
   vida.step()
   criaturas.step()
   furia.step()
-  cam += (clamp(p.x - 640 + p.dir * (trial ? 134 : 80), 0, zone().w - 1280) - cam) * 0.083
+  cam += (subsuelo.camera(p.x - 640 + p.dir * (trial ? 134 : 80)) - cam) * 0.083
 }
 // Ink, gilding and silhouettes
 function push(x = 0, y = 0, s = 1, h = s, r = 0) {
@@ -815,7 +824,8 @@ function plant(x, y, h, tint, i) {
 }
 // Platforms are painted once. Flowers and motes on them keep moving.
 const ledges = new Map()
-function ledge(x, y, w) {
+function ledge(x, y, w, kind) {
+  if (kind === 'track' || kind === 'drawbridge') return subsuelo.track(x,y,w)
   const k = biomas.slot() + '-' + w + '-' + (y === 590),
     tint = zone().hue
   if (!vida.usable('piedra') && !ledges.has(k)) {
@@ -915,14 +925,14 @@ function ledge(x, y, w) {
 // The picture, its veils and, where the view does not move, its dark corners: one page instead of four layers.
 const still = () => zone().w <= 1280
 const cloths = new Map()
-function backcloth(w, menu) {
+function backcloth(w, menu, sector = area) {
   const exterior = menu || !biomas.at()
   const picture = exterior ? bg[menu ? 0 : area] : biomas.picture()
   if (!picture.complete || !picture.naturalWidth) return bg[area]
   const duel = !menu && !!trial?.duel,
     dark = !menu && still(),
     wild = !menu && furia.full(),
-    key = [biomas.slot(), exterior, menu, w, canvas.width, duel, dark, wild].join()
+    key = [biomas.slot(), sector, exterior, menu, w, canvas.width, duel, dark, wild].join()
   if (!cloths.has(key)) {
     if (cloths.size > 5) cloths.clear()
     const page = document.createElement('canvas'),
@@ -933,8 +943,8 @@ function backcloth(w, menu) {
     c = page.getContext('2d')
     c.imageSmoothingQuality = 'high'
     c.scale(page.width / w, page.height / 720)
-    if ((menu || (!area && exterior)) && vida.usable('estacion')) c.drawImage(vida.images.estacion, 0, 0, w, 720)
-    else if (exterior) tierra.vista(area, w, 720)
+    if ((menu || (!sector && exterior)) && vida.usable('estacion')) c.drawImage(vida.images.estacion, 0, 0, w, 720)
+    else if (exterior) tierra.vista(sector, w, 720)
     else if (linea.current()) c.drawImage(picture, 0, linea.current().rail * 540 + 3, 971, 533, 0, 0, w, 720)
     else if (vigias.current()) c.drawImage(picture, 0, vigias.current().chamber * 540 + 2, 971, 535, 0, 0, w, 720)
     else c.drawImage(picture, 0, 0, w, 720)
@@ -948,7 +958,7 @@ function backcloth(w, menu) {
       c.drawImage(far, 0, 0, w, 720)
       c.globalAlpha = 1
       rect(0, 0, w, 720, '#0a122c2e')
-      rect(0, 250, w, 370, grad(0, 250, 0, 620, zone().hue + '00', zone().hue + '3c'))
+      rect(0, 250, w, 370, grad(0, 250, 0, 620, (exterior ? zones[sector] : zone()).hue + '00', (exterior ? zones[sector] : zone()).hue + '3c'))
     }
     rect(0, 0, w, 720, grad(0, 0, 0, 720, '#03081d68', '#0b183016', '#14204919', '#071428a5'))
     if (duel) rect(0, 0, w, 720, '#070d2431')
@@ -976,6 +986,7 @@ function petals(menu) {
   pop()
 }
 function atmosphere(menu = false) {
+  if (!menu && subsuelo.sky()) return
   const w = menu || area === 2 ? 1280 : 1510
   c.drawImage(backcloth(w, menu), (-cam / (zone().w - 1280 || 1)) * (w - 1280), 0, w, 720)
   if (!menu && !biomas.at()) altitudeArt()
@@ -1107,7 +1118,7 @@ function lia(x, y, d, s, q, ghost) {
     oval(0, 0, 32, 5, '#03081bc0')
     ribbon(false)
   }
-  if (q?.inv && time % 6 < 3 && !linea.riding()) c.globalAlpha *= 0.55
+  if (q?.inv && time % 6 < 3 && !linea.riding() && !q.hoist) c.globalAlpha *= 0.55
   cuerpo.figure(q, ghost)
   if (atk && !blow) {
     push(3, -45, 1, 1, -1.34 + (17 - atk) * 0.149)
@@ -1163,7 +1174,7 @@ function hud() {
   const action = interact()
   if (action)
     hint((touch ? 'Usar' : teclas.name('e')) + '   ·   ' + action[0], clamp(p.x - cam, 175, 1105), p.y - viewY - 152)
-  if (!touch && !area && !bells && !biomas.at() && clock < 460) {
+  if (!touch && !area && !bells && !biomas.at() && clock < 460 && !subsuelo.inside() && !p.hoist) {
     rect(0, 630, 1280, 90, grad(0, 630, 0, 705, '#01071600', '#010716fa'))
     text(
       teclas.line(['ad', 'Mover'], ['w', 'Saltar'], ['j', 'Cortar'], ['e', 'Usar'], ['escape', 'Pausa']),
@@ -1203,12 +1214,6 @@ function world() {
       monument(640, true)
       glow(640, 444, 180, gold, 0.5)
     }
-    if (area !== 2 && !biomas.at()) {
-      const x = area ? 98 : 2020
-      glow(x, 490, 103, zone().hue, 0.35)
-      text(area ? '‹  Ciudad' : 'Invernadero  ›', x, 425, 24, ivory, 'Templo', 2)
-      star(x, 513, 24 + sin(time * 0.071) * 6)
-    }
     for (const tile of zone().land) if (tile[1] > viewY - 200 && tile[1] < viewY + 784) ledge(...tile)
     for (const [id, x, y, name] of whispers) {
       if (id !== biomas.slot() || memories.has(name) || biomas.silent(name)) continue
@@ -1220,6 +1225,7 @@ function world() {
       pop()
     }
   }
+  subsuelo.world()
   biomas.world()
   vigias.world()
   linea.world()
@@ -1232,7 +1238,7 @@ function world() {
     if (abs(e.y - viewY - 360) < 550 && abs(e.x - cam - 640) < 760) {
       linea.warning(e)
       criaturas.behind(e)
-      vida.body(e.x - 90, e.y - (zonas.id() ? 184 : 122), 180, zonas.id() ? 222 : 132, () => linea.render(e) || zonas.creature(e) || monster(e), e.hit / 14)
+      vida.body(e.x-100,e.y-176,200,220, () => linea.render(e) || zonas.creature(e) || monster(e), e.hit / 14)
       criaturas.front(e)
     }
   if (trial) trialActors()
@@ -1241,7 +1247,9 @@ function world() {
   if (!trial && boss?.vigia !== undefined) vigias.drawBoss(boss)
   else if (jailed) {
     historia.warnings(boss)
-    vida.body(boss.x - 300, boss.y - 370, 600, 390, () => historia.jailer(boss), boss.hit / 32)
+    // La embestida de la Hidra y el aleteo de Aelo rebasan el cuerpo.
+    const reach = boss.jailer===1 ? 522 : boss.jailer===2 ? 368 : 300
+    vida.body(boss.x-reach,boss.y-438,2*reach,536,() => historia.jailer(boss),boss.hit/32)
   } else if (!trial && boss) judgement(boss)
   if (!trial && boss && boss.vigia === undefined && !jailed) vida.body(boss.x - 330, boss.y - 430, 660, 450, () => warden(boss), boss.hit / 32)
   for (const a of shades) {
@@ -1253,6 +1261,7 @@ function world() {
   if (trial) giftArt()
   vigias.companion()
   drawCourier()
+  subsuelo.front()
   for (const s of shots) {
     if (vida.shot(s)) continue
     glow(s.x, s.y, 36, s.reflected ? ice : rose, 0.88)
@@ -1271,7 +1280,7 @@ function world() {
   pop()
   biomas.air()
   medusa.screen()
-  foreground()
+  if (!subsuelo.inside()) foreground()
   vida.shine()
   pop()
   if (scene === 'play') {
@@ -1283,6 +1292,7 @@ function world() {
       furia.title()
       if (!trial) viaje.hud()
       vigias.hud()
+      subsuelo.hud()
     }
   }
   if (scene === 'map') atlas()
@@ -1680,7 +1690,7 @@ function frame(t) {
   between(delta / (1000 / 60), draw)
   music()
 }
-Promise.all([...bg.map((i) => i.decode()), ...Object.entries(vida.images).map(([name, img]) => ['pluma', 'fauna', 'vigias', 'camaras', 'tornos', 'linea'].includes(name) ? img.decode() : img.decode().catch(() => {})), document.fonts.load('600 23px Templo').catch(() => {})])
+Promise.all([...bg.map((i) => i.decode()), ...Object.entries(vida.images).map(([name, img]) => ['pluma', 'fauna', 'vigias', 'camaras', 'tornos', 'linea', 'cavernas', 'bestiario', 'monumentos', 'prision', 'gorgona', 'cornisas', 'insignias', 'custodios', 'relicario'].includes(name) ? img.decode() : img.decode().catch(() => {})), document.fonts.load('600 23px Templo').catch(() => {})])
   .then(() => {
     scene = 'title'
     resize()

@@ -1,29 +1,12 @@
-// Las criaturas y los guardianes, dibujados por piezas (herramientas/criaturas.js). Solo dibuja.
+// Los guardianes de Ascenso comparten recortes con los retratos y el reactor.
 const bestias = (() => {
-  const page = new Image()
-  page.src = '../arte/bestias.webp'
-  // Place in the sheet, joint and scale
-  const rig = {
-    ala: [0, 0, 169, 234, 3, 138, 0.4267],
-    polilla: [173, 0, 128, 214, 64, 94, 0.4267],
-    escarabajo: [305, 0, 351, 247, 159, 170, 0.4],
-    pata: [660, 0, 40, 65, 24, 4, 0.4],
-    pata2: [704, 0, 39, 65, 22, 4, 0.4],
-    cuello: [747, 0, 446, 693, 36, 193, 1],
-    mandibula: [0, 697, 522, 241, 460, 23, 0.9091],
-    craneo: [526, 697, 668, 461, 484, 381, 0.9091],
-    alta: [0, 1162, 363, 343, 5, 309, 1],
-    baja: [367, 1162, 226, 246, 5, 9, 1],
-    morfeo: [597, 1162, 308, 555, 154, 271, 1],
-    garra: [909, 1162, 48, 101, 22, 16, 1],
-    halo: [961, 1162, 387, 424, 175, 212, 1.1111],
-    oro: [0, 1721, 222, 414, 7, 256, 1.1111],
-    azul: [226, 1721, 133, 213, 15, 123, 1.1111],
-    cuerpo: [363, 1721, 292, 543, 144, 288, 1.0526],
-    lanza: [659, 1721, 156, 550, 78, 321, 1.1111],
+  // Coordenadas de origen y tamaño de cada pieza respecto a su articulación.
+  const insignias = {
+    cuello:[41,0,800,687,-96,-155,536,615],
+    garra:[692,648,290,546,-31,-18,64,117],
+    halo:[4,589,620,640,-228,-233,456,470],
+    lanza:[1030,0,212,1254,-48,-363,105,632]
   }
-  // Source rectangles on custodios.webp and bounds relative to each moving joint.
-  // Ceto's two rows of teeth meet at the same hinge even when the skull turns.
   const guardians = {
     craneo: [12, 0, 495, 400, -439, -346, 620, 420],
     mandibula: [519, 180, 485, 216, -417, -32, 481, 206],
@@ -43,18 +26,13 @@ const bestias = (() => {
     c.drawImage(vida.images.custodios, ...portraits[name], 0, 0, 90, 90)
     return true
   }
-  const ready = () => page.complete && page.naturalWidth > 0
+  const ready = () => vida.usable('insignias') && vida.usable('custodios')
   function part(name, px = 0, py = 0, turn = 0, sx = 1, sy = 1) {
-    if (guardians[name] && vida.usable('custodios')) {
-      push(px, py, sx, name === 'baja' ? -sy : sy, turn)
-      c.drawImage(vida.images.custodios, ...guardians[name])
-      pop()
-      return
-    }
-    if (!ready()) return
-    const [x, y, w, h, u, v, k] = rig[name]
-    push(px, py, k * sx, k * sy, turn)
-    c.drawImage(page, x, y, w, h, -u, -v, w, h)
+    const img = guardians[name] ? vida.images.custodios : vida.images.insignias
+    push(px,py,sx,name==='baja' ? -sy : sy,turn)
+    if (name==='cuello') c.clip(new Path2D('M-96 -155H440V460H204V353H-96Z'))
+    if (name==='halo') c.clip(new Path2D('M-228 -233H96V-158H228V237H-228Z'))
+    c.drawImage(img,...(guardians[name]||insignias[name]))
     pop()
   }
 
@@ -82,8 +60,7 @@ const bestias = (() => {
       for (let j = 0; j < 6; j++) {
         const x = (j % 3 - 1) * 29
         push(x, -25, x > 0 ? -1 : 1, 1, cue ? 0 : sin(clock * 0.15 + 2.4 * j) * 0.32)
-        art('M-8 -2L-15 9L-8 26L-4 12L9 4Z', '#25243a', ink, 2.6)
-        art('M-13 9L-10 5L-6 7L-10 10Z', '#ebc585')
+        c.drawImage(vida.images.gorgona,915,4,256,436,-11,-6,20,33)
         pop()
       }
       push(0, -13 + 1.6 * pulse, 1, cue ? 0.87 : 1)
@@ -104,16 +81,6 @@ const bestias = (() => {
     push(x, y, s * 1.03, s * 1.03, rot)
     push(90, 20, 1, 1, 0.02 * sin(t * 1.4))
     part('cuello')
-    if (vida.usable('custodios')) {
-      // The overlapping scales turn with the neck, independently of the jaw.
-      for (let i = 0; i < 6; i++) {
-        push(50 + i * 44, -142 + i * 42, 0.84, 0.84, 0.59)
-        art('M-42 -12Q-4 -46 67 -6L49 64L-18 134Q-4 60 -42 -12Z', grad(-30, 0, 62, 70, '#082340', '#176280', '#07152b'), '#050c20', 6)
-        art('M-39 -10Q-4 -41 63 -5L52 7Q0 -17 -39 -10Z', grad(0, -26, 0, 6, '#ffeead', '#b57638', '#48243a'))
-        art('M-2 15L25 1L4 57L-11 71Z', '#2bc7e2', '#0d3a56', 4)
-        pop()
-      }
-    }
     pop()
     const jaw = -0.42 * open + 0.05,
       skull = 0.13 * open
@@ -153,11 +120,10 @@ const bestias = (() => {
     oval(0, 0, 73, 10, '#000418ac')
     push(0, -160 + sin(time * 0.053) * 6, 0.62, 0.62, rush ? 0.42 : aim ? 0.14 : 0)
     glow(0, -60, 290, hue, 0.42)
-    part('halo', 0, -110, time * 0.004)
+    part('halo', 0, -110, time * 0.004,0.88,0.88)
     for (const d of [-1, 1]) {
       const turn = d * (0.07 * beat - 0.16 * spread)
       part('oro', d * 48, -40, turn, d * (1.06 + 0.1 * spread), 1.06)
-      part('azul', d * 48, -40, turn * 0.5, d, 1)
     }
     part('cuerpo')
     glow(0, -112, 60, hue, 0.6)

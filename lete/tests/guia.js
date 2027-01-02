@@ -22,7 +22,7 @@
   learned = false
   const next = altar.next
   altar.next = 0
-  tap('enter')
+  guia.school(() => start(true))
   check(trial?.lesson && scene === 'play', 'The first game does not open the room')
   const seen = []
   for (let i = 0; i < 4000 && trial?.lesson; i++) {
@@ -47,16 +47,13 @@
   check(scene === 'story' && !trial && learned, 'The room does not end')
   draw()
   tap('e')
-  check(scene === 'prologo' && viaje.page === 0, 'The story does not follow the room')
-  tap('escape')
+  check(subsuelo.inside(), 'The lesson must lead to the roots')
   draw()
-  check(scene === 'viaje', 'The journey does not open')
-  tap('e')
   check(scene === 'play' && !trial && p.hp === 5, 'The story does not start')
   scene = 'title'
   historia.forget()
   tap('enter')
-  check(!trial, 'The room opens twice')
+  check(!trial && subsuelo.inside(), 'The story must not force a lesson')
   // It can be paused, skipped and left.
   for (const [k, ends] of [
     ['r', () => scene === 'title' && !trial],

@@ -77,9 +77,17 @@ const biomas = (() => {
   const count = (q) => [0, 1, 2].filter((i) => heard.has(q.n * 3 + i)).length
   const done = (q) => !!q.tale && memories.has(q.tale[0])
 
-  function enter(n) {
-    outer = { area, x: p.x, y: p.y, foes, hp: p.hp }
+  const tunnel = q => q?.n===1 || q?.n===3
+  function enter(n, below = false) {
+    const q = every[n]
+    outer = below ? {area:q.area,x:q.x,y:q.y,hp:p.hp} : { area, x: p.x, y: p.y, foes, hp: p.hp }
     begin(n)
+    if (below) {
+      p.x = 1910
+      p.safe = [1910,590]
+      p.inv = 50
+      cam = q.w-1280
+    }
     p.hp = min(life(), outer.hp + 1)
   }
   function begin(n) {
@@ -96,7 +104,7 @@ const biomas = (() => {
     here = null
     room(o.area, o.x)
     Object.assign(p, { y: o.y, hp, safe: [o.x, o.y], inv: 60, dir: 1, layer: o.y < 185 ? 0 : 1 })
-    foes = o.foes
+    if (o.foes) foes = o.foes
     viewY = cameraTarget()
     outer = null
     note(990, 1.2, 0.2, 'triangle', 0, 330)
@@ -144,6 +152,13 @@ const biomas = (() => {
     vents = vents.filter((v) => v.t < 96)
   }
   function interact() {
+    if (tunnel(here) && p.ground && p.y===590 && p.x>=1840) {
+      const n = here.n
+      return [n===1 ? 'Cueva de las luciérnagas' : 'Fundición hundida', () => {
+        outer = null
+        subsuelo.fromTunnel(n)
+      }]
+    }
     if (here && !outer) return null
     if (here) return p.ground && p.y === 590 && abs(p.x - 96) < 70 ? ['Volver', leave] : null
     if (trial || area > 1) return null
@@ -164,16 +179,17 @@ const biomas = (() => {
       over = !back && (free || done(q))
     glow(x, y - 92, 190, hue, over ? 0.3 : 0.62)
     push(x, y, size)
-    art('M-74 0V-128Q-74 -214 0 -214Q74 -214 74 -128V0Z', '#141026', ink, 6)
+    // El portal enmarca una vista del destino, también al regresar por el túnel.
+    c.drawImage(vida.images.relicario,0,0,766,1016,-94,-237,188,241)
     push()
     c.beginPath()
-    c.moveTo(-52, 0)
-    c.lineTo(-52, -126)
-    c.quadraticCurveTo(-52, -190, 0, -190)
-    c.quadraticCurveTo(52, -190, 52, -126)
-    c.lineTo(52, 0)
+    c.moveTo(-40,-2)
+    c.lineTo(-40,-114)
+    c.bezierCurveTo(-40,-137,-13,-156,0,-169)
+    c.bezierCurveTo(13,-156,40,-137,40,-114)
+    c.lineTo(40,-2)
     c.clip()
-    rect(-60, -200, 120, 200, hue)
+    rect(-60, -200, 120, 200, '#090e24')
     if (img?.naturalWidth) c.drawImage(img, img.naturalWidth * 0.36, 0, img.naturalHeight * 0.56, img.naturalHeight, -56, -200, 112, 200)
     rect(-60, -200, 120, 200, grad(0, -200, 0, 0, hue + '10', hue + '80'))
     for (let i = 0; i < 9; i++) {
@@ -181,13 +197,8 @@ const biomas = (() => {
       star(sin(i * 4 + t * 0.03) * 40, -t, 5 + (i % 3) * 3, ivory)
     }
     pop()
-    for (const s of [-1, 1]) {
-      rect(s * 63 - 12, -134, 24, 134, grad(s * 63 - 12, 0, s * 63 + 12, 0, '#2a2440', '#8d82a8', '#2a2440'))
-      rect(s * 63 - 17, -146, 34, 13, gold)
-      line(s * 63, -124, s * 63, -6, hue + '99', 2)
-    }
-    art('M-16 -218L0 -240L16 -218L0 -198Z', hue, ink, 3)
-    if (over) star(0, -218, 16, gold)
+    glow(0,-181,37,hue,0.66)
+    if (over) star(0,-181,15,gold)
     pop()
   }
   function world() {
@@ -198,6 +209,7 @@ const biomas = (() => {
       return
     }
     if (here.tale) gate(96, 590, here, true)
+    if (tunnel(here)) gate(1910,590,here,true,0.88)
     if (here.tale) here.voices.forEach(([x, y], i) => {
       if (heard.has(here.n * 3 + i) || !seen(x, y)) return
       const v = y - 56 + 7 * sin(time * 0.05 + i)
@@ -251,6 +263,7 @@ const biomas = (() => {
     if (!here) for (const q of places) q.area === area && dot(q.x, q.y, done(q) ? '#6b7891' : q.hue, 1)
     else {
       dot(96, 590, ice, 1)
+      if (tunnel(here)) dot(1910,590,ice,1)
       here.voices.forEach(([x, y], i) => heard.has(here.n * 3 + i) || dot(x, y, '#ff9d4a', 1))
       if (count(here) === 3 && !done(here)) star(mx(here.memory[0]), my(here.memory[1]) - (big ? 9 : 3), big ? 16 : 6, ice)
     }

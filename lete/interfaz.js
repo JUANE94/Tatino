@@ -186,7 +186,7 @@ const marco = (() => {
     shown = '',
     sure = false
   const onTitle = () => scene === 'title' || (scene === 'ajustes' && guia.back === 'title')
-  const again = () => linea.current() ? linea.enter(linea.current().rail, true) : vigias.current() ? vigias.enter(vigias.current().chamber, true) : (encargos.active() ? encargos.retry() : biomas.at() ? biomas.begin(biomas.at().n) : room(area, [930, 108, 170][area]))
+  const again = () => subsuelo.inside() ? subsuelo.restore(p.camp) : linea.current() ? linea.enter(linea.current().rail, true) : vigias.current() ? vigias.enter(vigias.current().chamber, true) : (encargos.active() ? encargos.retry() : biomas.at() ? biomas.begin(biomas.at().n) : room(area, [930, 108, 170][area]))
   const settings = () => guia.open()
   function items() {
     if (onTitle()) {
@@ -197,11 +197,11 @@ const marco = (() => {
         list.push([name, fn, 388, y, big ? 500 : 460, big ? 74 : 60])
         y += big ? 80 : 70
       }
-      if (saved) row('Continuar', () => (historia.resume(), viaje.open()), true)
+      if (saved) row('Continuar', () => historia.resume(), true)
       row(saved ? (sure ? '¿Borrar la partida? Pulsa otra vez' : 'Nueva partida') : 'Empezar la historia', () => {
         if (saved && !sure) return (sure = true)
         sure = false
-        guia.begin(viaje.begin)
+        start(true)
       }, !saved)
       row(altar.next === 6 ? 'Eclipse' : altar.next ? 'Continuar ascenso' : 'Ascenso', () => guia.begin(openAscent))
       row('Probar los poderes', () => beginTrial(0))

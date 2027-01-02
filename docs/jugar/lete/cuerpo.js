@@ -148,6 +148,17 @@ const cuerpo = (() => {
     return o
   }
   function wanted(q) {
+    if (q.dive && !q.slash) {
+      const beat = sin(clock*0.16)
+      const tilt = 1.09 + q.vy*0.049
+      return make({hip:[-6,-37],lean:tilt,head:-0.68,front:[-27,-30+beat*10],back:[-29,-30-beat*10],
+        hand:[15,13],off:[-14,6+beat*11],turn:2.86,crest:-0.48,...back})
+    }
+    if (q.crawl) {
+      const stride = 11*sin(q.step)
+      return make({hip:[0,-17],lean:0.99,head:-0.56,front:[10+stride,0],back:[-17-stride,-1],
+        hand:[10,8],off:[-10,15],turn:2.96,crest:-0.3,...back})
+    }
     if (q.plunge) return plunge
     if (q.dash) return dash
     if (golpes.mine()) return strike(q)

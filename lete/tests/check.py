@@ -18,8 +18,8 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     html = path.read_text()
     page.set_content('<script>window.requestAnimationFrame=()=>{}</script>' + html)
     page.wait_for_function("scene==='title'", polling=50, timeout=6000)
-    # The offline build must contain both family portraits and the playable character sheets.
-    missing = page.evaluate("""() => ['semilla', 'madre', 'pluma', 'fauna', 'arcos', 'estacion', 'vigias', 'camaras', 'tornos', 'linea']
+    # Check every atlas, including the six illustrated sheets, without a network.
+    missing = page.evaluate("""() => Object.keys(vida.images)
         .filter(name => !vida.usable(name) || !vida.images[name].src.startsWith('data:image/webp'))""")
     assert not missing, missing
     page.evaluate('learn()')
@@ -72,6 +72,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     for file in ('platforms','duels'):
         page.add_script_tag(content='window.' + file + ' = ' + (here / (file+'.js')).read_text().lstrip(';'))
     print('Ascenso', page.evaluate((here / 'ascent.js').read_text()))
+    page.close()
     phone = browser.new_page(has_touch=True,viewport={'width':844,'height':390})
     phone.on('pageerror', lambda e: errors.append(str(e)))
     phone.context.set_offline(True)
@@ -79,19 +80,19 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     phone.wait_for_function("scene==='title'", timeout=6000)
     phone.evaluate('learn()')
     phone.touchscreen.tap(286,201)
+    phone.wait_for_function("scene==='play' && subsuelo.inside()", timeout=4000)
+    phone.locator('[data-k=e]').tap()
     phone.wait_for_function("scene==='prologo'", timeout=4000)
     for n in range(1, phone.evaluate('viaje.pages')):
         phone.touchscreen.tap(420,220)
         phone.wait_for_function(f'viaje.page==={n}', timeout=4000)
     phone.touchscreen.tap(420,220)
-    phone.wait_for_function("scene==='viaje'", timeout=4000)
-    phone.touchscreen.tap(420,220)
-    phone.wait_for_function("scene==='play'", timeout=4000)
+    phone.wait_for_function("scene==='play' && subsuelo.inside()", timeout=4000)
     phone.locator('[data-k=w]').tap()
-    phone.wait_for_function('p.y<575',timeout=2000)
+    phone.wait_for_function('p.y<2290',timeout=2000)
     phone.wait_for_function("!keys.w&&p.ground",timeout=3000)
     phone.evaluate("()=>{tap('escape');tap('q')}")
-    phone.touchscreen.tap(286,283)
+    phone.touchscreen.tap(286,298)
     phone.wait_for_function('trial&&trial.index===0')
     # Resolve the target once so a second layout check cannot outlast the jump.
     button = phone.locator('[data-k=w]')
@@ -122,7 +123,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     phone.touchscreen.tap(695,70)
     phone.wait_for_function("trial.divine.selected===2",timeout=2000)
     phone.evaluate("()=>tap('q')")
-    phone.touchscreen.tap(286,245)
+    phone.touchscreen.tap(286,260)
     phone.wait_for_function("scene==='invitation'",timeout=2000)
     phone.touchscreen.tap(515,295)
     phone.wait_for_function("scene==='play' && ascent && !trial.divine.count",timeout=2000)
